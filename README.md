@@ -13,7 +13,7 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
 - **History** – date switcher for past days, delete individual meals.
 - **Month overview** – calendar button in the header opens a month page: summary (days logged, average kcal, days on target, balance vs goal) and a per-day grid showing each day's calories and how it compares to the daily goal, with back navigation through all previous months. Tap a day to open it.
 - **Settings** – API key, base URL, model, daily targets and theme stored in `localStorage`.
-- **Themes** – three per-device themes, picked at the top of Settings: **Princess** (soft pink, default), **Dark Princess** (dark mode with pink accents) and **Black & Red** (black with red accents).
+- **Themes** – three per-device themes, picked at the top of Settings: **Princess** (soft pink, default), **Dark Princess** (dark mode with pink accents) and **Demon** (black with red accents).
 - **Backup** – one-click JSON export and import (iPhone clears unused web-app storage after 7 days).
 - **Offline shell** – service worker caches the app; only AI requests need the network.
 

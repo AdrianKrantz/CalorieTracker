@@ -1,17 +1,17 @@
 'use strict';
 
-const CACHE = 'calorietracker-v8';
+const CACHE = 'calorietracker-v10';
 const ASSETS = [
   './',
   './index.html',
   './styles.css?v=9',
   './app.js?v=9',
   './manifest.json',
-  './icons/icon-192.png?v=2',
-  './icons/icon-512.png?v=2',
-  './icons/icon-maskable-512.png?v=2',
-  './icons/apple-touch-icon.png?v=2',
-  './icons/favicon.svg?v=2',
+  './icons/icon-192.png?v=4',
+  './icons/icon-512.png?v=4',
+  './icons/icon-maskable-512.png?v=4',
+  './icons/apple-touch-icon.png?v=4',
+  './icons/favicon.svg?v=4',
 ];
 
 self.addEventListener('install', (event) => {
