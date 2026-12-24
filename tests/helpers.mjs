@@ -87,6 +87,7 @@ export async function openApp(browser, baseUrl, opts = {}) {
     isMobile: true,
     hasTouch: true,
     reducedMotion: opts.reducedMotion || 'no-preference',
+    colorScheme: opts.colorScheme || 'light',
     userAgent: MOBILE_UA,
   });
   await context.addInitScript(

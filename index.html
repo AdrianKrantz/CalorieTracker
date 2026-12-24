@@ -6,7 +6,7 @@
   <title>CalorieTracker – Calories &amp; Macros</title>
   <meta name="description" content="Snap a photo of your meal and log calories, protein, carbs and fat. Installs to your home screen and works offline.">
   <meta name="theme-color" content="#ffeef6">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="light">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,20 +22,22 @@
         var saved = JSON.parse(localStorage.getItem('calorietracker.settings.v1') || '{}') || {};
         var theme = saved.theme;
         var dark = theme === 'princess-dark' || theme === 'black-red' || theme === 'midnight';
-        if (!dark) return;
-        var resolved = theme === 'midnight' ? 'black-red' : theme;
+        var resolved = dark ? (theme === 'midnight' ? 'black-red' : theme) : 'princess';
+        var colors = dark
+          ? { 'princess-dark': '#1a0f16', 'black-red': '#09090b' }
+          : { princess: '#ffeef6' };
         document.documentElement.dataset.theme = resolved;
-        var colors = { 'princess-dark': '#1a0f16', 'black-red': '#09090b' };
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', colors[resolved] || '#1a0f16');
+        if (meta) meta.setAttribute('content', colors[resolved] || (dark ? '#1a0f16' : '#ffeef6'));
         var scheme = document.querySelector('meta[name="color-scheme"]');
-        if (scheme) scheme.setAttribute('content', 'dark');
+        if (scheme) scheme.setAttribute('content', dark ? 'dark' : 'light');
         var manifest = document.querySelector('link[rel="manifest"]');
-        if (manifest) manifest.setAttribute('href', 'manifest-dark.json');
+        if (manifest) manifest.setAttribute('href', dark ? 'manifest-dark.json' : 'manifest.json');
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=41">
+  <link rel="stylesheet" href="styles.css?v=42">
 </head>
 <body>
   <div id="seasonBackdrop" class="season-backdrop" hidden aria-hidden="true"></div>
@@ -373,33 +375,33 @@
     <button id="toastAction" class="toast-action" type="button" hidden></button>
   </div>
 
-  <script src="js/utils.js?v=41" defer></script>
-  <script src="js/calendar.js?v=41" defer></script>
-  <script src="js/content.js?v=41" defer></script>
-  <script src="js/seasons/registry.js?v=41" defer></script>
-  <script src="js/seasons/christmas.js?v=41" defer></script>
-  <script src="js/seasons/new-year.js?v=41" defer></script>
-  <script src="js/seasons/kings-day.js?v=41" defer></script>
-  <script src="js/seasons/easter.js?v=41" defer></script>
-  <script src="js/seasons/lente.js?v=41" defer></script>
-  <script src="js/seasons/zomer.js?v=41" defer></script>
-  <script src="js/seasons/chaharshanbe-suri.js?v=41" defer></script>
-  <script src="js/seasons/nowruz.js?v=41" defer></script>
-  <script src="js/seasons/sizdah-bedar.js?v=41" defer></script>
-  <script src="js/seasons/yalda.js?v=41" defer></script>
-  <script src="js/seasons/sadeh.js?v=41" defer></script>
-  <script src="js/seasons/sepandarmazgan.js?v=41" defer></script>
-  <script src="js/seasons/mehregan.js?v=41" defer></script>
-  <script src="js/seasons/index.js?v=41" defer></script>
-  <script src="js/backup.js?v=41" defer></script>
-  <script src="js/theme.js?v=41" defer></script>
-  <script src="js/state.js?v=41" defer></script>
-  <script src="js/decor.js?v=41" defer></script>
-  <script src="js/ui.js?v=41" defer></script>
-  <script src="js/celebrate.js?v=41" defer></script>
-  <script src="js/ai.js?v=41" defer></script>
-  <script src="js/editor.js?v=41" defer></script>
-  <script src="js/settings.js?v=41" defer></script>
-  <script src="js/app.js?v=41" defer></script>
+  <script src="js/utils.js?v=42" defer></script>
+  <script src="js/calendar.js?v=42" defer></script>
+  <script src="js/content.js?v=42" defer></script>
+  <script src="js/seasons/registry.js?v=42" defer></script>
+  <script src="js/seasons/christmas.js?v=42" defer></script>
+  <script src="js/seasons/new-year.js?v=42" defer></script>
+  <script src="js/seasons/kings-day.js?v=42" defer></script>
+  <script src="js/seasons/easter.js?v=42" defer></script>
+  <script src="js/seasons/lente.js?v=42" defer></script>
+  <script src="js/seasons/zomer.js?v=42" defer></script>
+  <script src="js/seasons/chaharshanbe-suri.js?v=42" defer></script>
+  <script src="js/seasons/nowruz.js?v=42" defer></script>
+  <script src="js/seasons/sizdah-bedar.js?v=42" defer></script>
+  <script src="js/seasons/yalda.js?v=42" defer></script>
+  <script src="js/seasons/sadeh.js?v=42" defer></script>
+  <script src="js/seasons/sepandarmazgan.js?v=42" defer></script>
+  <script src="js/seasons/mehregan.js?v=42" defer></script>
+  <script src="js/seasons/index.js?v=42" defer></script>
+  <script src="js/backup.js?v=42" defer></script>
+  <script src="js/theme.js?v=42" defer></script>
+  <script src="js/state.js?v=42" defer></script>
+  <script src="js/decor.js?v=42" defer></script>
+  <script src="js/ui.js?v=42" defer></script>
+  <script src="js/celebrate.js?v=42" defer></script>
+  <script src="js/ai.js?v=42" defer></script>
+  <script src="js/editor.js?v=42" defer></script>
+  <script src="js/settings.js?v=42" defer></script>
+  <script src="js/app.js?v=42" defer></script>
 </body>
 </html>

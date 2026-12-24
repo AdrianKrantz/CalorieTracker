@@ -29,6 +29,7 @@ function applyTheme(theme) {
   const name = forcedOrange ? 'orange' : normalizeTheme(theme);
   const dark = isDarkTheme(name);
   document.documentElement.dataset.theme = name;
+  document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', THEME_COLORS[name]);
   const schemeMeta = document.querySelector('meta[name="color-scheme"]');

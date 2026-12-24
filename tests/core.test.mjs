@@ -6,7 +6,21 @@ test('boot renders the app cleanly with camera + library inputs and no backup ba
   const server = await startServer();
   const browser = await launchBrowser();
   try {
-    const { context, page, errors } = await openApp(browser, server.url, { date: [2026, 8, 15, 10, 30] });
+    // App light theme must stay light even when the phone system is in dark mode.
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      colorScheme: 'dark',
+    });
+    const bootTheme = await page.evaluate(() => ({
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+      metaScheme: document.querySelector('meta[name="color-scheme"]').getAttribute('content'),
+      inlineScheme: document.documentElement.style.colorScheme,
+      themeColor: document.querySelector('meta[name="theme-color"]').getAttribute('content'),
+    }));
+    assert.strictEqual(bootTheme.scheme, 'light');
+    assert.strictEqual(bootTheme.metaScheme, 'light');
+    assert.strictEqual(bootTheme.inlineScheme, 'light');
+    assert.strictEqual(bootTheme.themeColor, '#ffeef6');
     assert.strictEqual((await page.textContent('.brand-name')).trim(), 'CalorieTracker');
     assert.strictEqual(await page.isVisible('#greeting'), true, 'princess greeting visible');
     assert.strictEqual(await page.isVisible('#seasonGarland'), false, 'no decor on a normal date');
@@ -408,6 +422,7 @@ test('settings persist theme, targets and API key across reloads', async () => {
       bodyBg: getComputedStyle(document.body).backgroundColor,
       scheme: getComputedStyle(document.documentElement).colorScheme,
       metaScheme: document.querySelector('meta[name="color-scheme"]').getAttribute('content'),
+      inlineScheme: document.documentElement.style.colorScheme,
       themeColor: document.querySelector('meta[name="theme-color"]').getAttribute('content'),
       manifest: document.querySelector('link[rel="manifest"]').getAttribute('href'),
       manifestColors: await (await fetch('manifest-dark.json')).json().then((m) => [m.background_color, m.theme_color]),
@@ -420,6 +435,7 @@ test('settings persist theme, targets and API key across reloads', async () => {
       'dark',
       'meta color-scheme follows the app theme for Android system bars'
     );
+    assert.strictEqual(darkSurfaces.inlineScheme, 'dark');
     assert.strictEqual(darkSurfaces.themeColor, '#1a0f16');
     assert.strictEqual(darkSurfaces.manifest, 'manifest-dark.json', 'dark manifest used for Android system bars');
     assert.deepStrictEqual(darkSurfaces.manifestColors, ['#0c0c0f', '#0c0c0f']);
@@ -442,6 +458,7 @@ test('settings persist theme, targets and API key across reloads', async () => {
       rootBg: getComputedStyle(document.documentElement).backgroundColor,
       scheme: getComputedStyle(document.documentElement).colorScheme,
       metaScheme: document.querySelector('meta[name="color-scheme"]').getAttribute('content'),
+      inlineScheme: document.documentElement.style.colorScheme,
       themeColor: document.querySelector('meta[name="theme-color"]').getAttribute('content'),
       manifest: document.querySelector('link[rel="manifest"]').getAttribute('href'),
     }));
@@ -449,6 +466,7 @@ test('settings persist theme, targets and API key across reloads', async () => {
     assert.strictEqual(lightSurfaces.rootBg, 'rgb(251, 251, 253)', 'root/safe-area background returns to light');
     assert.strictEqual(lightSurfaces.scheme, 'light');
     assert.strictEqual(lightSurfaces.metaScheme, 'light');
+    assert.strictEqual(lightSurfaces.inlineScheme, 'light');
     assert.strictEqual(lightSurfaces.themeColor, '#ffeef6');
     assert.strictEqual(lightSurfaces.manifest, 'manifest.json', 'light manifest restored for Android system bars');
     assert.deepStrictEqual(errors, []);
