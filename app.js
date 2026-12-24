@@ -13,8 +13,6 @@ const DEFAULT_SETTINGS = {
 };
 
 const THEME_COLORS = { princess: '#ffeef6', 'princess-dark': '#1a0f16', 'black-red': '#09090b' };
-const THEME_ORDER = ['princess', 'princess-dark', 'black-red'];
-const THEME_LABELS = { princess: 'Princess', 'princess-dark': 'Dark Princess', 'black-red': 'Black & Red' };
 
 const MAX_IMAGE_EDGE = 800;
 const JPEG_QUALITY = 0.8;
@@ -33,7 +31,6 @@ const $ = (id) => document.getElementById(id);
 const el = {
   app: document.querySelector('.app'),
   installBtn: $('installBtn'),
-  themeBtn: $('themeBtn'),
   settingsBtn: $('settingsBtn'),
   iosHint: $('iosHint'),
   iosHintDismiss: $('iosHintDismiss'),
@@ -109,16 +106,11 @@ function normalizeTheme(value) {
   return 'princess';
 }
 
-function nextTheme(name) {
-  return THEME_ORDER[(THEME_ORDER.indexOf(name) + 1) % THEME_ORDER.length];
-}
-
 function applyTheme(theme) {
   const name = normalizeTheme(theme);
   document.documentElement.dataset.theme = name;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', THEME_COLORS[name]);
-  el.themeBtn.setAttribute('aria-label', `Switch to ${THEME_LABELS[nextTheme(name)]} theme`);
 }
 
 let settings = loadSettings();
@@ -844,14 +836,6 @@ function bindEvents() {
     fillSettingsForm();
     el.installHint.textContent = installHintText();
     el.settingsDialog.showModal();
-  });
-
-  el.themeBtn.addEventListener('click', () => {
-    settings.theme = nextTheme(normalizeTheme(settings.theme));
-    saveSettings();
-    applyTheme(settings.theme);
-    if (el.settingsDialog.open) fillSettingsForm();
-    toast(`${THEME_LABELS[settings.theme]} theme on`);
   });
 
   el.settingsForm.addEventListener('submit', (event) => {
