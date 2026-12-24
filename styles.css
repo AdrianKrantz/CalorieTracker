@@ -1,52 +1,52 @@
-/* Default theme: Princess (light pink). */
+/* Default theme: Princess (clean white with pink accents). */
 :root {
-  --bg: #ffeef6;
-  --bg-soft: #fff6fb;
+  --bg: #fbfbfd;
+  --bg-soft: #ffffff;
   --card: #ffffff;
-  --card-2: #ffe1ee;
-  --border: #ffc4dc;
-  --text: #4a1d38;
-  --muted: #a3577f;
-  --muted-2: #b8749a;
-  --accent: #e8439a;
+  --card-2: #f4f4f6;
+  --border: #e7e7ec;
+  --text: #1d1d22;
+  --muted: #6e6e7a;
+  --muted-2: #8c8c98;
+  --accent: #ec4899;
   --accent-2: #f472b6;
   --danger: #e11d48;
-  --glow-a: rgba(244, 114, 182, 0.3);
-  --glow-b: rgba(251, 191, 36, 0.2);
-  --card-grad: linear-gradient(180deg, #ffffff, #fff7fb);
-  --card-shadow: 0 10px 26px rgba(190, 24, 93, 0.12);
-  --topbar-bg: rgba(255, 238, 246, 0.9);
-  --topbar-border: rgba(255, 196, 220, 0.9);
-  --bar-track: #ffe0ee;
-  --fill-cal: linear-gradient(90deg, #f472b6, #fda4af);
+  --glow-a: rgba(236, 72, 153, 0.04);
+  --glow-b: transparent;
+  --card-grad: #ffffff;
+  --card-shadow: 0 10px 26px rgba(24, 24, 32, 0.07);
+  --topbar-bg: rgba(255, 255, 255, 0.92);
+  --topbar-border: #e7e7ec;
+  --bar-track: #f0f0f3;
+  --fill-cal: linear-gradient(90deg, #f472b6, #fb7185);
   --fill-protein: linear-gradient(90deg, #db2777, #f9a8d4);
-  --fill-carbs: linear-gradient(90deg, #a78bfa, #d8b4fe);
-  --fill-fat: linear-gradient(90deg, #f59e0b, #fcd34d);
+  --fill-carbs: linear-gradient(90deg, #a78bfa, #c4b5fd);
+  --fill-fat: linear-gradient(90deg, #f59e0b, #fbbf24);
   --fill-over: linear-gradient(90deg, #dc2626, #f87171);
   --primary-grad: linear-gradient(135deg, #f472b6, #fb7185);
   --primary-text: #ffffff;
-  --primary-shadow: 0 8px 22px rgba(236, 72, 153, 0.3);
-  --focus-ring: rgba(232, 67, 154, 0.18);
-  --chip-border: rgba(232, 67, 154, 0.45);
-  --chip-bg: rgba(244, 114, 182, 0.16);
+  --primary-shadow: 0 8px 22px rgba(236, 72, 153, 0.26);
+  --focus-ring: rgba(236, 72, 153, 0.16);
+  --chip-border: rgba(236, 72, 153, 0.4);
+  --chip-bg: rgba(236, 72, 153, 0.08);
   --chip-text: #be185d;
-  --banner-border: rgba(217, 119, 6, 0.35);
-  --banner-bg: rgba(251, 191, 36, 0.22);
+  --banner-border: rgba(217, 119, 6, 0.3);
+  --banner-bg: #fff7e6;
   --banner-text: #92400e;
-  --status-border: rgba(232, 67, 154, 0.3);
-  --status-bg: rgba(244, 114, 182, 0.12);
+  --status-border: rgba(236, 72, 153, 0.3);
+  --status-bg: rgba(236, 72, 153, 0.07);
   --status-text: #be185d;
-  --spinner-track: rgba(232, 67, 154, 0.2);
-  --spinner-head: #e8439a;
+  --spinner-track: rgba(236, 72, 153, 0.18);
+  --spinner-head: #ec4899;
   --error-border: rgba(225, 29, 72, 0.3);
-  --error-bg: rgba(225, 29, 72, 0.08);
+  --error-bg: rgba(225, 29, 72, 0.06);
   --error-text: #9f1239;
-  --danger-border: rgba(225, 29, 72, 0.28);
-  --danger-bg: rgba(225, 29, 72, 0.08);
+  --danger-border: rgba(225, 29, 72, 0.24);
+  --danger-bg: rgba(225, 29, 72, 0.06);
   --danger-text: #be123c;
-  --toast-bg: #5b2140;
+  --toast-bg: #1d1d22;
   --toast-text: #ffffff;
-  --swatch-edge: rgba(74, 29, 56, 0.15);
+  --swatch-edge: rgba(24, 24, 32, 0.14);
   --good: #059669;
   --radius: 18px;
   --safe-top: env(safe-area-inset-top, 0px);
@@ -55,54 +55,54 @@
   --safe-left: env(safe-area-inset-left, 0px);
 }
 
-/* Dark mode with the same pink accents. */
+/* Dark mode: clean near-black with pink accents. */
 :root[data-theme="princess-dark"] {
-  --bg: #1c0f19;
-  --bg-soft: #22121e;
-  --card: #2a1626;
-  --card-2: #3a1c34;
-  --border: #5a2848;
-  --text: #fbe7f3;
-  --muted: #cf93b5;
-  --muted-2: #b57aa0;
+  --bg: #0c0c0f;
+  --bg-soft: #121216;
+  --card: #18181d;
+  --card-2: #202027;
+  --border: #2b2b33;
+  --text: #f5f5f7;
+  --muted: #a3a3af;
+  --muted-2: #85858f;
   --accent: #f472b6;
   --accent-2: #fb7185;
   --danger: #fb7185;
-  --glow-a: rgba(244, 114, 182, 0.22);
-  --glow-b: rgba(192, 132, 252, 0.12);
-  --card-grad: linear-gradient(180deg, rgba(58, 28, 52, 0.9), rgba(42, 22, 38, 0.9));
-  --card-shadow: 0 12px 30px rgba(20, 4, 16, 0.5);
-  --topbar-bg: rgba(28, 15, 25, 0.88);
-  --topbar-border: rgba(90, 40, 72, 0.75);
-  --bar-track: #3a1c34;
-  --fill-cal: linear-gradient(90deg, #e8439a, #fda4af);
+  --glow-a: rgba(244, 114, 182, 0.06);
+  --glow-b: transparent;
+  --card-grad: #18181d;
+  --card-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  --topbar-bg: rgba(12, 12, 15, 0.9);
+  --topbar-border: #23232a;
+  --bar-track: #26262d;
+  --fill-cal: linear-gradient(90deg, #ec4899, #fb7185);
   --fill-protein: linear-gradient(90deg, #db2777, #f9a8d4);
-  --fill-carbs: linear-gradient(90deg, #a78bfa, #d8b4fe);
-  --fill-fat: linear-gradient(90deg, #f59e0b, #fcd34d);
+  --fill-carbs: linear-gradient(90deg, #a78bfa, #c4b5fd);
+  --fill-fat: linear-gradient(90deg, #f59e0b, #fbbf24);
   --fill-over: linear-gradient(90deg, #dc2626, #f87171);
   --primary-grad: linear-gradient(135deg, #ec4899, #fb7185);
   --primary-text: #ffffff;
-  --primary-shadow: 0 8px 22px rgba(236, 72, 153, 0.35);
-  --focus-ring: rgba(244, 114, 182, 0.25);
-  --chip-border: rgba(244, 114, 182, 0.5);
-  --chip-bg: rgba(244, 114, 182, 0.16);
+  --primary-shadow: 0 8px 22px rgba(236, 72, 153, 0.32);
+  --focus-ring: rgba(244, 114, 182, 0.22);
+  --chip-border: rgba(244, 114, 182, 0.45);
+  --chip-bg: rgba(244, 114, 182, 0.1);
   --chip-text: #fbcfe8;
-  --banner-border: rgba(251, 191, 36, 0.4);
-  --banner-bg: rgba(251, 191, 36, 0.14);
-  --banner-text: #fde68a;
-  --status-border: rgba(244, 114, 182, 0.35);
-  --status-bg: rgba(244, 114, 182, 0.12);
+  --banner-border: rgba(245, 158, 11, 0.3);
+  --banner-bg: rgba(245, 158, 11, 0.1);
+  --banner-text: #fcd34d;
+  --status-border: rgba(244, 114, 182, 0.3);
+  --status-bg: rgba(244, 114, 182, 0.08);
   --status-text: #fbcfe8;
-  --spinner-track: rgba(251, 207, 232, 0.25);
+  --spinner-track: rgba(251, 207, 232, 0.2);
   --spinner-head: #f9a8d4;
-  --error-border: rgba(251, 113, 133, 0.4);
-  --error-bg: rgba(251, 113, 133, 0.12);
+  --error-border: rgba(251, 113, 133, 0.35);
+  --error-bg: rgba(251, 113, 133, 0.1);
   --error-text: #fecdd3;
-  --danger-border: rgba(251, 113, 133, 0.35);
-  --danger-bg: rgba(251, 113, 133, 0.12);
+  --danger-border: rgba(251, 113, 133, 0.3);
+  --danger-bg: rgba(251, 113, 133, 0.1);
   --danger-text: #fda4af;
-  --toast-bg: #3a1c34;
-  --toast-text: #fbe7f3;
+  --toast-bg: #1c1c22;
+  --toast-text: #f5f5f7;
   --swatch-edge: rgba(255, 255, 255, 0.18);
   --good: #34d399;
 }
@@ -840,7 +840,7 @@ dialog.sheet::backdrop {
 }
 
 .theme-swatch.princess-dark {
-  background: linear-gradient(135deg, #2a1626 48%, #f472b6 48%);
+  background: linear-gradient(135deg, #18181d 48%, #f472b6 48%);
 }
 
 .theme-swatch.black-red {
