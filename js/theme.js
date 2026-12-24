@@ -1,0 +1,35 @@
+'use strict';
+
+function normalizeTheme(value) {
+  if (value === 'princess-dark') return 'princess-dark';
+  if (value === 'black-red' || value === 'midnight') return 'black-red';
+  return 'princess';
+}
+
+function isKingsDayActive(date) {
+  const season = seasonInfo(date || new Date());
+  return Boolean(season && season.key === 'kings-day');
+}
+
+function syncThemeLock(forced) {
+  document.querySelectorAll('input[name="theme"]').forEach((radio) => {
+    radio.disabled = forced;
+  });
+  if (el.themeLockHint) el.themeLockHint.hidden = !forced;
+}
+
+function applyTheme(theme) {
+  // On King's Day every theme is orange and cannot be changed.
+  const forcedOrange = isKingsDayActive();
+  const name = forcedOrange ? 'orange' : normalizeTheme(theme);
+  document.documentElement.dataset.theme = name;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', THEME_COLORS[name]);
+  syncThemeLock(forcedOrange);
+  updateGreeting(forcedOrange ? 'princess' : name);
+}
+
+function isPrincessTheme(theme) {
+  const name = normalizeTheme(theme);
+  return name === 'princess' || name === 'princess-dark';
+}

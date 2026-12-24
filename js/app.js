@@ -1,0 +1,228 @@
+'use strict';
+
+/* ---------- events ---------- */
+
+function bindEvents() {
+  el.prevDay.addEventListener('click', () => {
+    if (currentDate <= MIN_DATE_KEY) return;
+    currentDate = shiftKey(currentDate, -1);
+    renderAll();
+  });
+
+  el.nextDay.addEventListener('click', () => {
+    if (currentDate >= todayKey()) return;
+    currentDate = shiftKey(currentDate, 1);
+    renderAll();
+  });
+
+  el.todayBtn.addEventListener('click', () => {
+    currentDate = todayKey();
+    renderAll();
+  });
+
+  el.monthBtn.addEventListener('click', () => setView(view === 'month' ? 'day' : 'month'));
+  el.monthBack.addEventListener('click', () => setView('day'));
+  el.prevMonth.addEventListener('click', () => {
+    if (monthCursor.getFullYear() <= 1970 && monthCursor.getMonth() === 0) return;
+    monthCursor = new Date(monthCursor.getFullYear(), monthCursor.getMonth() - 1, 1);
+    renderMonth();
+  });
+  el.nextMonth.addEventListener('click', () => {
+    const now = new Date();
+    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    if (monthCursor.getTime() >= thisMonth.getTime()) return;
+    monthCursor = new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1);
+    renderMonth();
+  });
+  el.thisMonthBtn.addEventListener('click', () => {
+    monthCursor = monthStart(new Date());
+    renderMonth();
+  });
+  el.monthGrid.addEventListener('click', (event) => {
+    const cell = event.target.closest('[data-day]');
+    if (!cell || cell.disabled) return;
+    currentDate = cell.getAttribute('data-day');
+    setView('day');
+  });
+
+  const onPhotoPicked = async (event) => {
+    const input = event.target;
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await compressImage(file);
+      showEditor({ source: 'photo', dataUrl });
+    } catch (err) {
+      toast((err && err.message) || 'Could not read that photo.');
+    }
+  };
+  el.photoInput.addEventListener('change', onPhotoPicked);
+  el.cameraInput.addEventListener('change', onPhotoPicked);
+
+  el.textLogBtn.addEventListener('click', () => {
+    el.textInput.value = '';
+    el.textDialog.showModal();
+    setTimeout(() => el.textInput.focus(), 60);
+  });
+
+  el.textForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const description = el.textInput.value.trim().slice(0, LIMITS.description);
+    if (!description) {
+      toast('Describe the meal first.');
+      return;
+    }
+    el.textDialog.close();
+    showEditor({ source: 'text', description });
+  });
+
+  el.textClose.addEventListener('click', () => el.textDialog.close());
+  el.textCancel.addEventListener('click', () => el.textDialog.close());
+
+  el.editorForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (editor.busy) return;
+    saveEditorMeal();
+  });
+
+  el.editorClose.addEventListener('click', () => el.editorDialog.close());
+  el.editorCancel.addEventListener('click', () => el.editorDialog.close());
+  el.retryBtn.addEventListener('click', () => runEditorAnalysis());
+
+  el.mealList.addEventListener('click', (event) => {
+    const editButton = event.target.closest('[data-edit]');
+    if (editButton) {
+      const id = editButton.getAttribute('data-edit');
+      const meal = mealsFor(currentDate).find((item) => item.id === id);
+      if (meal) openEditMeal(meal);
+      return;
+    }
+    const button = event.target.closest('[data-delete]');
+    if (!button) return;
+    const id = button.getAttribute('data-delete');
+    const meals = mealsFor(currentDate);
+    const next = meals.filter((meal) => meal.id !== id);
+    if (next.length) log[currentDate] = next;
+    else delete log[currentDate];
+    saveLog();
+    renderAll();
+    toast('Meal deleted');
+  });
+
+  el.settingsBtn.addEventListener('click', () => {
+    fillSettingsForm();
+    el.installHint.textContent = installHintText();
+    el.settingsDialog.showModal();
+  });
+
+  el.settingsForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    saveSettingsForm();
+    el.settingsDialog.close();
+    toast('Settings saved');
+  });
+
+  // Live preview while picking; revert to the saved theme if the dialog is dismissed.
+  document.querySelectorAll('input[name="theme"]').forEach((radio) => {
+    radio.addEventListener('change', () => {
+      if (!radio.checked) return;
+      applyTheme(isKingsDayActive() ? settings.theme : radio.value);
+    });
+  });
+  el.settingsDialog.addEventListener('close', () => applyTheme(settings.theme));
+
+  el.settingsClose.addEventListener('click', () => el.settingsDialog.close());
+  el.settingsCancel.addEventListener('click', () => el.settingsDialog.close());
+
+  el.exportBtn.addEventListener('click', exportBackup);
+
+  el.importBtn.addEventListener('click', () => el.importInput.click());
+  el.importInput.addEventListener('change', () => {
+    const file = el.importInput.files && el.importInput.files[0];
+    el.importInput.value = '';
+    if (file) importBackup(file);
+  });
+
+  el.installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    try {
+      await deferredPrompt.userChoice;
+    } catch {
+      /* ignore */
+    }
+    deferredPrompt = null;
+    el.installBtn.hidden = true;
+  });
+
+  el.iosHintDismiss.addEventListener('click', () => {
+    el.iosHint.hidden = true;
+    try {
+      localStorage.setItem(IOS_HINT_KEY, '1');
+    } catch {
+      /* storage blocked */
+    }
+  });
+
+  // Debounced so orientation changes re-place the decor without reacting to every address-bar shift.
+  let decorResizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(decorResizeTimer);
+    decorResizeTimer = setTimeout(updateSeason, 180);
+  });
+
+  // Flush a pending mirror write if the app is being closed or backgrounded.
+  window.addEventListener('pagehide', () => {
+    if (mirrorTimer) {
+      clearTimeout(mirrorTimer);
+      mirrorTimer = 0;
+      writeMirror();
+    }
+  });
+
+  // Keep "today" fresh if the app stays open past midnight.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    const now = todayKey();
+    if (now !== lastToday) {
+      if (currentDate === lastToday) currentDate = now;
+      lastToday = now;
+      applyTheme(settings.theme);
+      renderAll();
+    } else {
+      renderDate();
+    }
+  });
+}
+
+/* ---------- boot ---------- */
+
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  const register = () =>
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      /* offline support is optional */
+    });
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register);
+}
+
+async function init() {
+  try {
+    await restoreFromMirror();
+  } catch {
+    /* never block the app on mirror errors */
+  }
+  applyTheme(settings.theme);
+  renderWeekdayRow();
+  bindEvents();
+  setupInstallUI();
+  renderAll();
+  registerServiceWorker();
+  requestPersistentStorage();
+  writeMirror();
+  if (restoredFromMirror) setTimeout(() => toast('Backup restored'), 250);
+}
+
+init();

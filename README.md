@@ -90,21 +90,50 @@ Backup files contain `{ app: "CalorieTracker", version: 1, exportedAt, targets, 
 
 ## Project layout
 
-- `index.html` – app shell and dialogs.
+The app is vanilla HTML/CSS/JS with **no build step**. Scripts are plain `<script defer>` files loaded in dependency order from `index.html` (shared global scope, zero dependencies at runtime).
+
+- `index.html` – app shell, dialogs, ordered script tags.
 - `styles.css` – theme variables (`:root` = Princess, `[data-theme="princess-dark"]`, `[data-theme="black-red"]`, `[data-theme="orange"]`) and layout.
-- `app.js` – state, AI requests, day/month views, themes, seasonal calendar (Gregorian Easter computus, Solar Hijri/Jalali conversion, Dutch & Persian days), greetings and praise messages.
-- `sw.js` – network-first service worker with offline cache.
-- `manifest.json`, `icons/` – PWA metadata and the strawberry logo (SVG sources + rendered PNGs).
+- `js/utils.js` – small pure helpers.
+- `js/calendar.js` – dates: Gregorian Easter computus, Solar Hijri (Jalali) ↔ Gregorian conversion, Nowruz, Chaharshanbe Suri, King's Day rule, date-key helpers.
+- `js/content.js` – base (non-seasonal) greetings and praise.
+- `js/seasons/` – one self-contained data pack per seasonal theme (`christmas.js`, `new-year.js`, `kings-day.js`, `easter.js`, `lente.js`, `zomer.js`, `chaharshanbe-suri.js`, `nowruz.js`, `sizdah-bedar.js`, `yalda.js`, `sadeh.js`, `sepandarmazgan.js`, `mehregan.js`) + `registry.js`/`index.js` which merge them by priority and expose `seasonInfo(date)`.
+- `js/backup.js` – snapshot mirror (IndexedDB + Cache Storage) and JSON export/import.
+- `js/state.js` – keys, defaults, limits, element map (`el`), mutable state, settings/log persistence.
+- `js/theme.js` – theme selection and the forced orange King's Day theme.
+- `js/decor.js` – lights string, faint non-overlapping backdrop motifs, seasonal decor refresh.
+- `js/ui.js` – greeting/praise rendering, day and month views, toast.
+- `js/ai.js` – prompt, image compression (800 px JPEG 0.8), OpenAI-compatible request and response parsing.
+- `js/editor.js` – review/edit dialog for new and existing meals.
+- `js/settings.js` – settings form and install hints.
+- `js/app.js` – event wiring, service-worker registration, `init()`.
+- `sw.js` – network-first service worker with offline cache (`ASSETS` lists every script, style and icon).
+- `manifest.json`, `icons/` – PWA metadata and PNG icons (`favicon-32`, `icon-192`, `icon-512`, `apple-touch-icon`, `icon-maskable-512`), generated from the app icon artwork.
+- `tests/` – `node:test` + `playwright-core` suites: `core`, `seasons`, `calendar`, `backup`, `content`.
+- `scripts/` – `dev.mjs` (local server), `bump.mjs` (version bump), `check-assets.mjs`, `preview-themes.mjs`.
+- `AGENTS.md` – conventions, invariants and step-by-step recipes for AI/contributor edits.
 - `README.md` – this file.
 
 ## Run locally
 
 ```powershell
-python -m http.server 8123
-# open http://localhost:8123
+npm install      # dev tools only (playwright-core, eslint, prettier)
+npm run dev      # http://127.0.0.1:8123
 ```
 
-A service worker and install prompt need HTTPS or `localhost`.
+`python -m http.server 8123` also works. A service worker and install prompt need HTTPS or `localhost`.
+
+## Tests & checks
+
+```powershell
+npm test             # full browser + unit suite (needs Chrome)
+npm run lint         # eslint + prettier --check
+npm run check:assets # index.html ↔ sw.js ASSETS ↔ cache version consistency
+npm run bump         # bump ?v=N + CACHE version everywhere
+npm run preview:themes # screenshots every season into previews/
+```
+
+The suite verifies the logging flow, settings, month view, every seasonal theme (dates, greetings, praise, palettes, non-overlapping decor, no Dutch outside King's Day, forced orange on King's Day), Easter/Jalali calendars across 2025–2200, backup/restore and content invariants. A ready GitHub Actions workflow lives in `scripts/ci-workflow.yml`: copy it to `.github/workflows/ci.yml` (push with a workflow-scoped token) to run `check:assets`, `lint` and `test` on pushes and PRs.
 
 ## Deploy to GitHub Pages
 
@@ -119,8 +148,12 @@ A service worker and install prompt need HTTPS or `localhost`.
 
 ## Making changes
 
-The service worker fetches network-first, and assets are versioned with `?v=N` query strings so a device with an old cache never mixes old JS/CSS with new HTML. When you change files:
+The service worker fetches network-first, and assets are versioned so a device with an old cache never mixes old JS/CSS with new HTML. One version `?v=N` is shared by `styles.css` and every `js/**/*.js`, and must match `CACHE = 'calorietracker-vN'`.
 
-1. Bump `styles.css?v=N` / `app.js?v=N` in `index.html` and the matching entries in the `ASSETS` list in `sw.js`.
-2. Bump the icon query (`icons/…?v=N`) in `index.html`, `manifest.json` and `sw.js` when icon files change.
-3. Bump the `CACHE` name in `sw.js`.
+1. Edit the focused file(s) under `js/` (seasonal content lives in `js/seasons/<key>.js`).
+2. If you added a script, add it to the ordered `<script>` tags in `index.html` and to `ASSETS` in `sw.js`.
+3. Run `npm run bump` (updates every `?v=N` in `index.html` and `sw.js`, and the cache name). Never bump by hand.
+4. Run `npm run check:assets`, `npm run lint` and `npm test`.
+5. When icons change, regenerate the PNG set in `icons/` and bump the icon query `?v=N` (currently `?v=6`) in `index.html`, `manifest.json` and `sw.js`.
+
+See [AGENTS.md](./AGENTS.md) for the invariants (King's Day forced orange, Dutch only on King's Day, no first-person praise, no hardcoded years, season priority order, decor rules, data schema) and a checklist for adding a new seasonal theme.

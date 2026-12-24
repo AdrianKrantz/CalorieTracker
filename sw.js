@@ -1,18 +1,44 @@
 'use strict';
 
-const CACHE = 'calorietracker-v34';
+const CACHE = 'calorietracker-v35';
 const MIRROR_CACHE = 'calorietracker-mirror';
 const ASSETS = [
-  './',
-  './index.html',
-  './styles.css?v=19',
-  './app.js?v=31',
-  './manifest.json',
-  './icons/icon-192.png?v=4',
-  './icons/icon-512.png?v=4',
-  './icons/icon-maskable-512.png?v=4',
-  './icons/apple-touch-icon.png?v=4',
-  './icons/favicon.svg?v=4',
+'./',
+'./index.html',
+'./styles.css?v=35',
+'./js/utils.js?v=35',
+'./js/calendar.js?v=35',
+'./js/content.js?v=35',
+'./js/seasons/registry.js?v=35',
+'./js/seasons/christmas.js?v=35',
+'./js/seasons/new-year.js?v=35',
+'./js/seasons/kings-day.js?v=35',
+'./js/seasons/easter.js?v=35',
+'./js/seasons/lente.js?v=35',
+'./js/seasons/zomer.js?v=35',
+'./js/seasons/chaharshanbe-suri.js?v=35',
+'./js/seasons/nowruz.js?v=35',
+'./js/seasons/sizdah-bedar.js?v=35',
+'./js/seasons/yalda.js?v=35',
+'./js/seasons/sadeh.js?v=35',
+'./js/seasons/sepandarmazgan.js?v=35',
+'./js/seasons/mehregan.js?v=35',
+'./js/seasons/index.js?v=35',
+'./js/backup.js?v=35',
+'./js/theme.js?v=35',
+'./js/state.js?v=35',
+'./js/decor.js?v=35',
+'./js/ui.js?v=35',
+'./js/ai.js?v=35',
+'./js/editor.js?v=35',
+'./js/settings.js?v=35',
+'./js/app.js?v=35',
+'./manifest.json',
+'./icons/icon-192.png?v=6',
+'./icons/icon-512.png?v=6',
+'./icons/icon-maskable-512.png?v=6',
+'./icons/apple-touch-icon.png?v=6',
+'./icons/favicon-32.png?v=6'
 ];
 
 self.addEventListener('install', (event) => {
