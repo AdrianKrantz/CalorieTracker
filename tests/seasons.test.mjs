@@ -263,6 +263,61 @@ test("Demon theme shows decor only and plain toast outside King's Day", async ()
   }
 });
 
+test("seasonal themes can be turned off, including forced King's Day orange", async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 3, 27, 10, 30],
+    });
+    assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.theme), 'orange');
+    assert.strictEqual(await page.evaluate(() => seasonInfo(new Date()).key), 'kings-day');
+    assert.strictEqual(await page.isVisible('#seasonGarland'), true);
+
+    await page.click('#settingsBtn');
+    await page.waitForSelector('#settingsDialog[open]');
+    assert.strictEqual(await page.isChecked('#sSeasonalThemes'), true);
+    await page.uncheck('#sSeasonalThemes');
+    await page.click('#settingsForm button[type="submit"]');
+    await page.waitForFunction(() => !document.getElementById('settingsDialog').open);
+
+    assert.strictEqual(await page.evaluate(() => seasonInfo(new Date())), null, 'no seasonal theme applies');
+    assert.strictEqual(await page.isVisible('#seasonGarland'), false, 'seasonal garland removed');
+    assert.strictEqual(await page.isVisible('#seasonBackdrop'), false, 'seasonal backdrop removed');
+    assert.strictEqual(
+      await page.evaluate(() => document.documentElement.dataset.theme),
+      'princess',
+      "King's Day orange is disabled together with seasonal themes"
+    );
+    assert.strictEqual(await page.isVisible('#greeting'), true, 'normal greeting remains');
+    assert.strictEqual(
+      await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.settings.v1')).showSeasonalThemes),
+      false
+    );
+    const unlocked = await page.evaluate(() => ({
+      disabled: Array.from(document.querySelectorAll('input[name="theme"]')).map((r) => r.disabled),
+      hintHidden: document.getElementById('themeLockHint').hidden,
+    }));
+    assert.deepStrictEqual(unlocked.disabled, [false, false, false], 'theme picker unlocks');
+    assert.strictEqual(unlocked.hintHidden, true, "King's Day lock hint hidden");
+
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForTimeout(250);
+    assert.strictEqual(await page.evaluate(() => seasonInfo(new Date())), null);
+    assert.strictEqual(await page.isVisible('#seasonGarland'), false);
+    assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.theme), 'princess');
+    await page.click('#settingsBtn');
+    await page.waitForSelector('#settingsDialog[open]');
+    assert.strictEqual(await page.isChecked('#sSeasonalThemes'), false);
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
 test('reduced motion disables the twinkle and service worker caches the current build', async () => {
   const server = await startServer();
   const browser = await launchBrowser();

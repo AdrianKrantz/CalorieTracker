@@ -19,6 +19,11 @@ SEASON_ORDER.forEach((pack) => {
 });
 
 function seasonInfo(date) {
+  try {
+    if (settings.showSeasonalThemes === false) return null;
+  } catch {
+    /* settings not ready yet */
+  }
   const j = jalaliOf(date);
   for (const pack of SEASON_ORDER) {
     if (pack.matches(date, SEASON_CONTEXT, j)) return { key: pack.key, year: date.getFullYear() };

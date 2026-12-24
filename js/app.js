@@ -153,8 +153,13 @@ function bindEvents() {
 
   el.settingsForm.addEventListener('submit', (event) => {
     event.preventDefault();
-    saveSettingsForm();
+    const themeChanged = saveSettingsForm();
     el.settingsDialog.close();
+    // Native system bars (Android manifest / iOS toolbar) only re-read on a fresh load.
+    if (themeChanged) {
+      window.location.reload();
+      return;
+    }
     toast('Settings saved');
   });
 

@@ -6,6 +6,8 @@ function fillSettingsForm() {
   el.sApiKey.value = settings.apiKey || '';
   el.sBaseUrl.value = settings.baseUrl || DEFAULT_SETTINGS.baseUrl;
   el.sModel.value = settings.model || DEFAULT_SETTINGS.model;
+  el.sFavourites.checked = settings.showFavourites !== false;
+  el.sSeasonalThemes.checked = settings.showSeasonalThemes !== false;
   el.sCal.value = String(settings.targets.calories);
   el.sPro.value = String(settings.targets.protein);
   el.sCarb.value = String(settings.targets.carbs);
@@ -16,9 +18,12 @@ function fillSettingsForm() {
 }
 
 function saveSettingsForm() {
+  const previousTheme = settings.theme;
   settings.apiKey = el.sApiKey.value.trim().slice(0, LIMITS.apiKey);
   settings.baseUrl = el.sBaseUrl.value.trim().slice(0, LIMITS.baseUrl) || DEFAULT_SETTINGS.baseUrl;
   settings.model = el.sModel.value.trim().slice(0, LIMITS.model) || DEFAULT_SETTINGS.model;
+  settings.showFavourites = el.sFavourites.checked;
+  settings.showSeasonalThemes = el.sSeasonalThemes.checked;
   const themeRadio = document.querySelector('input[name="theme"]:checked');
   // King's Day locks the orange theme; the saved choice must stay untouched for the next day.
   if (!isKingsDayActive()) settings.theme = normalizeTheme(themeRadio ? themeRadio.value : settings.theme);
@@ -31,6 +36,7 @@ function saveSettingsForm() {
   saveSettings();
   applyTheme(settings.theme);
   renderAll();
+  return settings.theme !== previousTheme;
 }
 
 /* ---------- install / platform hints ---------- */

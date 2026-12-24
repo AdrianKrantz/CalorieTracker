@@ -85,8 +85,8 @@ test('automatic mirror writes snapshots and restores them after localStorage is 
     await page.waitForSelector('#settingsDialog[open]');
     await page.click('.theme-option:has-text("Dark Princess")');
     await page.fill('#sCal', '2100');
-    await page.click('#settingsForm button[type="submit"]');
-    await page.waitForFunction(() => !document.getElementById('settingsDialog').open);
+    await Promise.all([page.waitForEvent('load'), page.click('#settingsForm button[type="submit"]')]);
+    await page.waitForLoadState('networkidle');
     await page.waitForTimeout(450);
 
     const before = await page.evaluate(() => ({

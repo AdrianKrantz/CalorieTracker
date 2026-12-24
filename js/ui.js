@@ -135,7 +135,7 @@ function favouriteMeals() {
 
 function renderFavourites() {
   favouriteCache = favouriteMeals();
-  const show = favouriteCache.length > 0;
+  const show = settings.showFavourites !== false && favouriteCache.length > 0;
   el.favouritesSection.hidden = !show;
   el.favouriteList.innerHTML = '';
   if (!show) return;

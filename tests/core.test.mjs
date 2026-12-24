@@ -129,6 +129,24 @@ test('favourites log again, meal groups and undo delete keep the day tidy', asyn
     assert.strictEqual((await page.textContent('#calValue')).trim(), '500 / 2000 kcal');
     assert.strictEqual((await page.textContent('#toastText')).trim(), 'Meal restored');
 
+    await page.click('#settingsBtn');
+    await page.waitForSelector('#settingsDialog[open]');
+    assert.strictEqual(await page.isChecked('#sFavourites'), true);
+    await page.uncheck('#sFavourites');
+    await page.click('#settingsForm button[type="submit"]');
+    await page.waitForFunction(() => !document.getElementById('settingsDialog').open);
+    assert.strictEqual(await page.isVisible('#favouritesSection'), false, 'favourites can be turned off');
+    assert.strictEqual(
+      await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.settings.v1')).showFavourites),
+      false
+    );
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForSelector('.meal');
+    assert.strictEqual(await page.isVisible('#favouritesSection'), false, 'favourites stay hidden after reload');
+    await page.click('#settingsBtn');
+    await page.waitForSelector('#settingsDialog[open]');
+    assert.strictEqual(await page.isChecked('#sFavourites'), false);
+
     assert.deepStrictEqual(errors, []);
     await context.close();
   } finally {
@@ -378,8 +396,10 @@ test('settings persist theme, targets and API key across reloads', async () => {
     await page.click('.theme-option:has-text("Dark Princess")');
     await page.fill('#sCal', '2100');
     await page.fill('#sApiKey', 'sk-test-key');
-    await page.click('#settingsForm button[type="submit"]');
-    await page.waitForFunction(() => !document.getElementById('settingsDialog').open);
+    // A theme change reloads once so native system bars re-read meta/manifest colours.
+    await Promise.all([page.waitForEvent('load'), page.click('#settingsForm button[type="submit"]')]);
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(150);
 
     assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.theme), 'princess-dark');
     assert.strictEqual((await page.textContent('#calValue')).trim(), '0 / 2100 kcal');
@@ -412,6 +432,25 @@ test('settings persist theme, targets and API key across reloads', async () => {
     await page.waitForSelector('#settingsDialog[open]');
     assert.strictEqual(await page.inputValue('#sApiKey'), 'sk-test-key');
     assert.strictEqual(await page.inputValue('#sCal'), '2100');
+
+    await page.click('.theme-option:has(input[value="princess"])');
+    await Promise.all([page.waitForEvent('load'), page.click('#settingsForm button[type="submit"]')]);
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(150);
+    const lightSurfaces = await page.evaluate(() => ({
+      theme: document.documentElement.dataset.theme,
+      rootBg: getComputedStyle(document.documentElement).backgroundColor,
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+      metaScheme: document.querySelector('meta[name="color-scheme"]').getAttribute('content'),
+      themeColor: document.querySelector('meta[name="theme-color"]').getAttribute('content'),
+      manifest: document.querySelector('link[rel="manifest"]').getAttribute('href'),
+    }));
+    assert.strictEqual(lightSurfaces.theme, 'princess');
+    assert.strictEqual(lightSurfaces.rootBg, 'rgb(251, 251, 253)', 'root/safe-area background returns to light');
+    assert.strictEqual(lightSurfaces.scheme, 'light');
+    assert.strictEqual(lightSurfaces.metaScheme, 'light');
+    assert.strictEqual(lightSurfaces.themeColor, '#ffeef6');
+    assert.strictEqual(lightSurfaces.manifest, 'manifest.json', 'light manifest restored for Android system bars');
     assert.deepStrictEqual(errors, []);
     await context.close();
   } finally {

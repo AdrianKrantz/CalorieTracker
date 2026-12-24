@@ -9,6 +9,8 @@ const DEFAULT_SETTINGS = {
   baseUrl: 'https://api.deepseek.com/v1',
   model: 'deepseek-chat',
   theme: 'princess',
+  showFavourites: true,
+  showSeasonalThemes: true,
   targets: { calories: 2000, protein: 120, carbs: 250, fat: 70 },
 };
 
@@ -105,6 +107,8 @@ const el = {
   sApiKey: $('sApiKey'),
   sBaseUrl: $('sBaseUrl'),
   sModel: $('sModel'),
+  sFavourites: $('sFavourites'),
+  sSeasonalThemes: $('sSeasonalThemes'),
   sCal: $('sCal'),
   sPro: $('sPro'),
   sCarb: $('sCarb'),
@@ -160,6 +164,8 @@ function loadSettings() {
       baseUrl: String(raw.baseUrl || '').slice(0, LIMITS.baseUrl),
       model: String(raw.model || '').slice(0, LIMITS.model),
       theme: normalizeTheme(raw.theme),
+      showFavourites: raw.showFavourites !== false,
+      showSeasonalThemes: raw.showSeasonalThemes !== false,
       targets: {
         calories: positiveOr(targets.calories, DEFAULT_SETTINGS.targets.calories, LIMITS.targetCalories),
         protein: positiveOr(targets.protein, DEFAULT_SETTINGS.targets.protein, LIMITS.targetMacro),
