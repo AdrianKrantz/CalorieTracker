@@ -626,16 +626,37 @@ function buildSeasonBackdrop(season) {
   return pieces.join('');
 }
 
+function bulbColours(season, count) {
+  if (season === 'christmas') {
+    // Alternate red and green shades so there is never a run of one colour.
+    const reds = ['#ef4444', '#dc2626', '#f87171'];
+    const greens = ['#16a34a', '#22c55e', '#4ade80'];
+    const redFirst = Math.random() < 0.5;
+    return Array.from({ length: count }, (_, i) => ((i % 2 === 0) === redFirst ? randomFrom(reds) : randomFrom(greens)));
+  }
+  const palette = SEASON_BULB_COLORS[season];
+  const sequence = [];
+  for (let i = 0; i < count; i++) {
+    let color = randomFrom(palette);
+    // Never put the same bulb colour twice in a row; the rest stays random.
+    if (i > 0) {
+      while (color === sequence[i - 1]) color = randomFrom(palette);
+    }
+    sequence.push(color);
+  }
+  return sequence;
+}
+
 function buildSeasonGarland(season) {
-  const colors = SEASON_BULB_COLORS[season];
-  const bulbs = [];
   const count = 13;
+  const colors = bulbColours(season, count);
+  const bulbs = [];
   for (let i = 0; i < count; i++) {
     const t = i / (count - 1);
     // Quadratic curve matching the wire path M0 3 Q50 15 100 3 so bulbs hang from the wire.
     const wireY = 3 * ((1 - t) * (1 - t) + t * t) + 30 * t * (1 - t);
     bulbs.push(
-      `<span class="season-bulb" style="left:${(t * 100).toFixed(2)}%;top:${(wireY + 1.5).toFixed(1)}px;--bulb:${randomFrom(colors)};animation-delay:${(Math.random() * 2.6).toFixed(2)}s"></span>`
+      `<span class="season-bulb" style="left:${(t * 100).toFixed(2)}%;top:${(wireY + 1.5).toFixed(1)}px;--bulb:${colors[i]};animation-delay:${(Math.random() * 2.6).toFixed(2)}s"></span>`
     );
   }
   return (
