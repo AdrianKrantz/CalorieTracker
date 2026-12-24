@@ -1,12 +1,12 @@
 'use strict';
 
-const CACHE = 'calorietracker-v31';
+const CACHE = 'calorietracker-v32';
 const MIRROR_CACHE = 'calorietracker-mirror';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=18',
-  './app.js?v=28',
+  './styles.css?v=19',
+  './app.js?v=29',
   './manifest.json',
   './icons/icon-192.png?v=4',
   './icons/icon-512.png?v=4',

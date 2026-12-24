@@ -12,7 +12,7 @@ const DEFAULT_SETTINGS = {
   targets: { calories: 2000, protein: 120, carbs: 250, fat: 70 },
 };
 
-const THEME_COLORS = { princess: '#ffeef6', 'princess-dark': '#1a0f16', 'black-red': '#09090b' };
+const THEME_COLORS = { princess: '#ffeef6', 'princess-dark': '#1a0f16', 'black-red': '#09090b', orange: '#fff3e6' };
 
 const GREETING_TERMS = [
   'beautiful angel',
@@ -274,6 +274,352 @@ const NEW_YEAR_PRAISE_MESSAGES = [
   'Cheers to the most gorgeous girl 🥂👑',
 ];
 
+const KINGS_DAY_GREETING_TERMS = [
+  'oranje koningin',
+  'Oranje prinses',
+  'Oranje princess',
+  'Oranje queen',
+  'Koningsdag koningin',
+  'Koningsdag prinses',
+  'Koningsdag princess',
+  'Koningsdag queen',
+  'Koningsdag barbie',
+  'Koningsdag beauty',
+  'Koningsdag sweetheart',
+  'Koningsnacht prinses',
+  'Koningsnacht queen',
+  'Koningsnacht barbie',
+  'oranje barbie',
+  'oranje barbie girl',
+  'oranje beauty',
+  'oranje angel',
+  'oranje sweetheart',
+  'oranje schatje',
+  'oranje lieverd',
+  'oranje meisje',
+  'oranje zonnetje',
+  'oranje ster',
+  'oranje bloem',
+  'oranje roos',
+  'oranje parel',
+  'oranje droom',
+  'oranje tompouce',
+  'oranje roze koek',
+  'koningin van de dag',
+  'koningin van het feest',
+  'vrijmarkt princess',
+  'vrijmarkt queen',
+  'Oranje Boven prinses',
+  'Oranje Boven queen',
+  'koninklijke schat',
+  'koninklijke prinses',
+  'mooie meid',
+  'schatje',
+  'lieverd',
+  'azizam',
+  'eshgham',
+  'jiggaram',
+];
+
+const KINGS_DAY_EMOJIS = ['🧡', '👑', '🇳🇱', '🎈', '🌷', '✨', '💗', '💖', '🎉', '⭐', '💅', '☕'];
+
+const KINGS_DAY_PRAISE_MESSAGES = [
+  'Oranje staat je goed 🧡👑',
+  'Koningin van de dag 🧡👑',
+  'Slay in oranje 🧡💅',
+  'Oranje Boven, queen 🧡👑',
+  'Koningsdag princess energy 🧡👑',
+  'Oranje beauty 🧡✨',
+  'You are the whole parade 🧡🎉',
+  'Stralend in oranje ✨🧡',
+  'Koninklijke schoonheid 👑🧡',
+  'Mooie meid in oranje 🧡💅',
+  'Schatje, je bent goud waard 🧡✨',
+  'Lieverd, that body is tea ☕🧡',
+  'Zoete schat, gorgeous as always 🧡✨',
+  'Jij bent het feestje 🧡🎉',
+  'Vrijmarkt queen 👑🧡',
+  'Koningsnacht hottie 🧡💅',
+  'Roze koek sweet 🧡🍪',
+  'Oranje glow, gorgeous girl 🧡✨',
+  'Oranje tompouce, but sweeter 🧡🍰',
+  'Koningin van het feest 🧡👑',
+  'Mooiste meid van Nederland 🧡👑',
+  'Orange is your colour 🧡💅',
+  'Koninklijk mooi 👑🧡',
+  'Jij bent het kroonjuweel 🧡👑',
+  'Slay, Oranje prinses 🧡💅',
+  'Baddest koningin 🧡👑',
+  'Pretty face, oranje glow 🧡✨',
+  'Oranje koningin, no contest 🧡👑',
+  'Je straalt vandaag 🧡✨',
+  'Oranje zonnetje 🧡☀️',
+  'Zo lief en zo mooi 🧡💗',
+  'Koningsdag kween 🧡👑',
+  'You ate that, oranje girl 🧡💅',
+  'Kroontje staat je goed 👑🧡',
+  'Cute in oranje 🧡🎈',
+  'Oranje schatje, you are stunning 🧡👑',
+  'Sugar, spice and oranje 🧡💅',
+  'Koningsdag ster 🧡⭐',
+  'Vlaggen buiten, queen inside 🧡👑',
+  'Oranje hart, gorgeous girl 🧡💗',
+  'Koningsdag beauty, no contest 🧡✨',
+];
+
+const EASTER_GREETING_TERMS = [
+  'paashaas prinses',
+  'paashaas princess',
+  'paashaas koningin',
+  'paashaas queen',
+  'paashaasje',
+  'Pasen prinses',
+  'Pasen princess',
+  'Pasen queen',
+  'Easter princess',
+  'Easter queen',
+  'Easter angel',
+  'Easter barbie',
+  'Easter beauty',
+  'Easter sweetheart',
+  'Easter star',
+  'Easter bunny barbie',
+  'Easter bunny princess',
+  'paashart',
+  'paasbloem',
+  'paasei prinses',
+  'paasei queen',
+  'lente paashaas',
+  'zoete paashaas',
+  'Pasen schatje',
+  'Pasen lieverd',
+  'Pasen mooiste',
+  'schatje',
+  'lieverd',
+  'mooie meid',
+  'azizam',
+  'eshgham',
+  'jiggaram',
+];
+
+const EASTER_EMOJIS = ['🐰', '🐣', '🥚', '🌷', '✨', '💗', '💖', '👑', '🌸', '💐', '🍫', '⭐'];
+
+const EASTER_PRAISE_MESSAGES = [
+  'Cute as a bunny 🐰',
+  'Easter queen 🥚👑',
+  'Paashaas prinses 🐰👑',
+  'Zoet als een paasei 🥚💖',
+  'Spring princess energy 🌷👑',
+  'Easter beauty 🐣✨',
+  'Paashaasje, je bent schattig 🐰💗',
+  'Zoete schat, that body is tea ☕🐰',
+  'Pretty face, Easter glow 🐣✨',
+  'You are the cutest egg 🥚💖',
+  'Lente in je ogen 🌷✨',
+  'Easter barbie 🐰💅',
+  'Fluffy, pretty, gorgeous 🐰✨',
+  'Egg hunt champion, always 🥚👑',
+  'Paas koningin 🥚👑',
+  'Zo lief, zo mooi 🐰💖',
+  'Bunny soft, queen strong 🐰👑',
+  'Mooie meid, zoet als chocolade 🍫💖',
+  'Lieverd, je straalt 🐣✨',
+  'Easter hottie 🐣💅',
+  'Spring has sprung and so have you 🌷💅',
+  'Gorgeous in pastel 🌸✨',
+  'Smiling like spring 🌷💖',
+  'Cute bunny, prettier than the eggs 🥚🐰',
+  'Pasen prinses 👑🌷',
+  'You are the sweetest treat 🍫💗',
+  'Eggstra gorgeous today 🥚💖',
+  'Paas schatje 🐰💗',
+  'Flower crown queen 🌸👑',
+  'Mooiste meid van de lente 🌷👑',
+  'Easter star ✨🐣',
+  'Softest heart, prettiest face 🐰💖',
+  'Chocolate sweet 🍫💖',
+  'Paashaas knows you are the best 🐰👑',
+  'Pasen beauty 👑🐣',
+  'Paashaas prinsesje 🐰👸',
+  'Bunny hop, slay queen 🐰👑',
+  'Paas hottie 🥚💅',
+  'Lente koningin met een paasglow 🌷🐣',
+];
+
+const LENTE_GREETING_TERMS = [
+  'tulpenprinses',
+  'tulpenprincess',
+  'tulpenkoningin',
+  'tulpenqueen',
+  'tulpenbarbie',
+  'tulpen beauty',
+  'tulpen schatje',
+  'tulpen lieverd',
+  'lente prinses',
+  'lente prinsesje',
+  'lente koningin',
+  'lente queen',
+  'lente barbie',
+  'lente beauty',
+  'lente schatje',
+  'lente lieverd',
+  'lente zonnetje',
+  'lente ster',
+  'lente angel',
+  'lente wonder',
+  'lente bloem',
+  'lentebloem',
+  'bloemenprinses',
+  'bloemenkoningin',
+  'bloemetjes meisje',
+  'bloemenbarbie',
+  'bloesem prinses',
+  'bloesem queen',
+  'mooie meid',
+  'schatje',
+  'lieverd',
+  'azizam',
+  'eshgham',
+  'jiggaram',
+];
+
+const LENTE_EMOJIS = ['🌷', '🌸', '🌼', '💐', '🦋', '✨', '💗', '💖', '👑', '🌿', '☀️', '💅'];
+
+const LENTE_PRAISE_MESSAGES = [
+  'Fresh as a tulp 🌷',
+  'Spring queen 👑🌷',
+  'Tulpenprinses 🌷👑',
+  'Bloeit als een bloem 🌸💖',
+  'Lente beauty 🌷✨',
+  'Gorgeous in bloom 🌷👑',
+  'Lente schatje, you are glowing ☀️💖',
+  'Pretty as a bloemenveld 🌷✨',
+  'Tulpen kunnen niet tippen aan jou 🌷👑',
+  'Mooie meid, blij en bloeiend 🌷💅',
+  'Butterfly pretty 🦋✨',
+  'Sunshine on legs ☀️💅',
+  'Lente koningin 👑🌷',
+  'Making spring look good 🌷💖',
+  'Bloemetjes meisje 🌸👑',
+  'Your smile is springtime ☀️💖',
+  'Schatje, je straalt als de zon ☀️💖',
+  'That body is tea, lente edition ☕🌷',
+  'Pretty face, pretty lente 🌷👸',
+  'Fresh energy, fresh flowers 🌷✨',
+  'Bloemenkoningin 👑🌸',
+  'Zo mooi als de lente 🌷💖',
+  'Blossom babe 🌸💅',
+  'Spring has your face 🌸✨',
+  'Lentebloem queen 🌼👑',
+  'Everything is blooming and so are you 🌷💖',
+  'Mooiste meid van de lente 🌷👑',
+  'Lente hottie 🌷💅',
+  'Cute as a bloem 🌼💗',
+  'Sunny and stunning ☀️👑',
+  'Tulpenprinses, slay 🌷💅',
+  'Zo fris, zo mooi 🌿💖',
+  'Lieverd, je bent een bloem 🌷💗',
+  'Tulp sweet, queen strong 🌷👑',
+  'Spring barbie 🌸💅',
+  'Lente lieverd, gorgeous girl 🌷✨',
+  'Bloeiende beauty 🌷💖',
+  'Windmill views, goddess energy 🌷✨',
+  'Lente angel 🌷👸',
+  'Bloesem koningin 👑🌸',
+  'Tulpen prinses, pretty face 🌷👑',
+];
+
+const ZOMER_GREETING_TERMS = [
+  'zomerkoningin',
+  'zomer prinses',
+  'zomer princess',
+  'zomer queen',
+  'zomer barbie',
+  'zomer beauty',
+  'zomer sweetheart',
+  'zomer schatje',
+  'zomer lieverd',
+  'zomer zonnetje',
+  'zomer ster',
+  'zomer angel',
+  'zomer bloem',
+  'vakantie prinses',
+  'vakantie princess',
+  'vakantie koningin',
+  'vakantie queen',
+  'vakantie barbie',
+  'vakantie schatje',
+  'vakantie lieverd',
+  'ijsje prinses',
+  'ijsje princess',
+  'ijsje queen',
+  'strand prinses',
+  'strand princess',
+  'strand queen',
+  'strandbarbie',
+  'zon prinses',
+  'zonnebloem prinses',
+  'zonnebloem queen',
+  'summer princess',
+  'summer queen',
+  'summer barbie',
+  'summer beauty',
+  'summer sweetheart',
+  'mooie meid',
+  'schatje',
+  'lieverd',
+  'azizam',
+  'eshgham',
+  'jiggaram',
+];
+
+const ZOMER_EMOJIS = ['☀️', '🍦', '🍉', '🌊', '🏖️', '🕶️', '✨', '💗', '💖', '👑', '🌸', '💅'];
+
+const ZOMER_PRAISE_MESSAGES = [
+  'Summer glow, gorgeous ☀️💖',
+  'Zomerkoningin 👑☀️',
+  'Ijsje sweet 🍦💖',
+  'Zomer hottie ☀️💅',
+  'Beach barbie 🏖️👑',
+  'Golden hour all day for you ☀️👑',
+  'That body is summer tea ☕☀️',
+  'Arms, legs and sunshine ☀️💅',
+  'Vitamin sunshine ☀️💖',
+  'Zomer schatje, you are radiant ☀️✨',
+  'Pretty face, sunny days 🕶️✨',
+  'Sunkissed and stunning ☀️👑',
+  'Vakantie prinses 🏖️👑',
+  'Summer queen, no contest 👑☀️',
+  'Watermelon sweet 🍉💖',
+  'Zonnetje 🌞💖',
+  'Beach day beauty 🏖️💅',
+  'Zomer lieverd ☀️💗',
+  'IJsje on the beach, prettier than the view 🍦✨',
+  'Mooiste meid van de zomer ☀️👑',
+  'Stralend als de zon ☀️👑',
+  'Summer princess energy 👑🍦',
+  'Zonnebloem queen 🌻👑',
+  'Lazy days, glowing girl ☀️💖',
+  'Cold drink, gorgeous girl 🍹💅',
+  'Strand prinses 🏖️👑',
+  'Summer barbie 🍦💅',
+  'Zomer ster ☀️⭐',
+  'You make summer look good ☀️💅',
+  'Sunshine smile 🕶️💖',
+  'Zomer beauty ☀️✨',
+  'Beach ball cutie 🏖️💗',
+  'Zon, zee en jij 🌊👑',
+  'Gorgeous all summer ☀️💖',
+  'Vakantie queen 🏖️👑',
+  'Zomers mooi ☀️💖',
+  'That figure, that sunshine ☀️💅',
+  'Ice cream princess 🍦👸',
+  'Summer angel ☀️👸',
+  'Zon in je ogen, zomer in je hart ☀️💖',
+  'Strandbarbie 🏖️💅',
+  'Zomer sweetheart 👑🍉',
+  'Wind in your hair, sun on your skin ☀️💖',
+];
 
 const PRAISE_MESSAGES = [
   'Slay queen 💅',
@@ -504,14 +850,72 @@ function greetingPeriod(hour) {
   return 'evening';
 }
 
+function dayNumber(date) {
+  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+}
+
+function easterSunday(year) {
+  // Anonymous Gregorian computus (Meeus/Jones/Butcher), valid for every Gregorian year.
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month - 1, day);
+}
+
+function isKingsDayWindow(date) {
+  const year = date.getFullYear();
+  const april27 = new Date(year, 3, 27);
+  // King's Day is 27 April, or 26 April when the 27th is a Sunday. Koningsnacht is the evening before.
+  const observed = april27.getDay() === 0 ? new Date(year, 3, 26) : april27;
+  const diff = dayNumber(date) - dayNumber(observed);
+  return diff === -1 || diff === 0;
+}
+
 function seasonInfo(date) {
   const month = date.getMonth();
   const day = date.getDate();
-  // Christmas runs 1-26 December; New Year starts at 00:00 on 1 January and runs to 15 January. Any year.
-  if (month === 11 && day <= 26) return { key: 'christmas', year: date.getFullYear() };
-  if (month === 0 && day <= 15) return { key: 'new-year', year: date.getFullYear() };
+  const year = date.getFullYear();
+  // Priority: Koningsdag > Easter (Good Friday to Easter Monday) > Lente > Zomer > Christmas > New Year.
+  if (isKingsDayWindow(date)) return { key: 'kings-day', year };
+  if (month >= 2 && month <= 4) {
+    const diff = dayNumber(date) - dayNumber(easterSunday(year));
+    if (diff >= -2 && diff <= 1) return { key: 'easter', year };
+  }
+  if ((month === 2 && day >= 20) || month === 3 || month === 4) return { key: 'lente', year };
+  if (month >= 5 && month <= 7) return { key: 'zomer', year };
+  if (month === 11 && day <= 26) return { key: 'christmas', year };
+  if (month === 0 && day <= 15) return { key: 'new-year', year };
   return null;
 }
+
+const SEASON_GREETINGS = {
+  christmas: { terms: CHRISTMAS_GREETING_TERMS, emojis: CHRISTMAS_EMOJIS },
+  'new-year': { terms: NEW_YEAR_GREETING_TERMS, emojis: NEW_YEAR_EMOJIS },
+  'kings-day': { terms: KINGS_DAY_GREETING_TERMS, emojis: KINGS_DAY_EMOJIS },
+  easter: { terms: EASTER_GREETING_TERMS, emojis: EASTER_EMOJIS },
+  lente: { terms: LENTE_GREETING_TERMS, emojis: LENTE_EMOJIS },
+  zomer: { terms: ZOMER_GREETING_TERMS, emojis: ZOMER_EMOJIS },
+};
+
+const SEASON_PRAISE = {
+  christmas: CHRISTMAS_PRAISE_MESSAGES,
+  'new-year': NEW_YEAR_PRAISE_MESSAGES,
+  'kings-day': KINGS_DAY_PRAISE_MESSAGES,
+  easter: EASTER_PRAISE_MESSAGES,
+  lente: LENTE_PRAISE_MESSAGES,
+  zomer: ZOMER_PRAISE_MESSAGES,
+};
 
 const SEASON_MOTIFS = {
   christmas: [
@@ -565,16 +969,106 @@ const SEASON_MOTIFS = {
       paths: '<path d="M8 3h6l-.8 6.5a2.2 2.2 0 0 1-4.4 0L8 3zM11 12v6M8 20h6M10 5.5h2"/>',
     },
   ],
+  'kings-day': [
+    { rotate: false, paths: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-1.5 10h-15L3 8zM6 21h12"/>' },
+    { rotate: false, paths: '<path d="M6 3v18M6 4h12v9H6M6 7h12M6 10h12"/>' },
+    {
+      rotate: false,
+      paths: '<path d="M12 3a5 5 0 0 1 5 5c0 3.2-3 6-5 7.5C10 14 7 11.2 7 8a5 5 0 0 1 5-5zM12 15.5V19M10 21c1.2 1 2.8 1 4 0"/>',
+    },
+    { rotate: true, paths: '<circle cx="12" cy="12" r="8.5"/><path d="M6.2 14.2c3.2-1.7 8.4-1.7 11.6 0"/>' },
+    { rotate: false, paths: '<path d="M3 6h18M6 6l2 5 2-5M11 6l2 5 2-5M16 6l2 5 2-5"/>' },
+    { rotate: false, paths: '<path d="M4 9h16v7H4zM4 12.5h16M8 9v7M16 9v7"/>' },
+  ],
+  easter: [
+    {
+      rotate: true,
+      paths: '<path d="M12 3c3.6 0 6 5.2 6 9.2A6 6 0 0 1 6 12.2C6 8.2 8.4 3 12 3zM8 11c2.2-1.4 5.8-1.4 8 0M8.6 15.2c1.8-1 4.8-1 6.8 0"/>',
+    },
+    {
+      rotate: false,
+      paths: '<path d="M9 8C7.4 5.8 7.6 3 9 3s2 2.6 2 5M15 8c1.6-2.2 1.4-5 0-5s-2 2.6-2 5M7.5 13a4.5 4.5 0 0 1 9 0c0 3-2 5-4.5 5s-4.5-2-4.5-5zM10 12.2v.6M14 12.2v.6M11 15h2"/>',
+    },
+    {
+      rotate: false,
+      paths: '<circle cx="12" cy="13.5" r="5"/><path d="M12 8.5V6M9.5 6 12 4l2.5 2M10.2 13h.6M13.2 13h.6M10 15.5l2 1.6 2-1.6M7 13.5l-2.2-1M17 13.5l2.2-1M10.5 20l-1 1.5M13.5 20l1 1.5"/>',
+    },
+    { rotate: false, paths: '<path d="M4 10h16l-1.5 9h-13L4 10zM7 10a5 5 0 0 1 10 0M9 14v3M12 14v4M15 14v3"/>' },
+    {
+      rotate: true,
+      paths: '<path d="M12 3v5M12 16v5M3 12h5M16 12h5M5.6 5.6l3.5 3.5M14.9 14.9l3.5 3.5M18.4 5.6l-3.5 3.5M9.1 14.9l-3.5 3.5"/><circle cx="12" cy="12" r="3"/>',
+    },
+  ],
+  lente: [
+    {
+      rotate: false,
+      paths: '<path d="M12 21v-8M5.5 7c0 4.4 3 6.8 6.5 6.8S18.5 11.4 18.5 7c-1.8 0-3 1-4 2.3C13.6 7.3 12.8 6 12 5c-.8 1-1.6 2.3-2.5 4.3C8.5 8 7.3 7 5.5 7zM8.5 21h7"/>',
+    },
+    {
+      rotate: false,
+      paths: '<path d="M12 12V3M12 12h9M12 12l6.5 6.5M12 12l-6.5 6.5M12 12H3M12 12 5.5 5.5M10 21h4l-.8-7h-2.4L10 21z"/>',
+    },
+    {
+      rotate: false,
+      paths: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l2 7M15 9h2M11 5h2"/>',
+    },
+    {
+      rotate: true,
+      paths: '<path d="M12 12V7.5M12 12c-2-4-6-4-6-1s3 5 6 1zM12 12c2-4 6-4 6-1s-3 5-6 1zM12 12c-2 3-5 4-4 6s4 0 4-6zM12 12c2 3 5 4 4 6s-4 0-4-6z"/>',
+    },
+    {
+      rotate: true,
+      paths: '<path d="M12 3v5M12 16v5M3 12h5M16 12h5M5.6 5.6l3.5 3.5M14.9 14.9l3.5 3.5M18.4 5.6l-3.5 3.5M9.1 14.9l-3.5 3.5"/><circle cx="12" cy="12" r="3"/>',
+    },
+    {
+      rotate: false,
+      paths: '<path d="M5 21V9l4-4 4 4v12M13 21v-9h6v9M8 12h2M8 16h2M16 15h1M16 18h1M3 21h18"/>',
+    },
+  ],
+  zomer: [
+    {
+      rotate: true,
+      paths: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+    },
+    {
+      rotate: false,
+      paths: '<path d="M8 10a4 4 0 0 1 8 0M8 10h8l-4 10-4-10zM9.2 13c1.6 1 4 1 5.6 0M10.2 7.2c0-1.4 1.4-2 2.4-1.2 1-.8 2.4-.2 2.4 1.2"/>',
+    },
+    {
+      rotate: true,
+      paths: '<circle cx="12" cy="12" r="8"/><path d="M12 4c2.4 2.6 2.4 13.4 0 16M4.6 14c3.6-2.2 11.2-2.2 14.8 0M6.6 6.8c2.8 1.8 7.8 8.4 8.4 14.4"/>',
+    },
+    {
+      rotate: false,
+      paths: '<path d="M3 9h18M5 9c0 4 2 6 4.2 6S12 13 12 9M12 9c0 4 1.8 6 4.2 6S20.2 13 20.2 9"/>',
+    },
+    {
+      rotate: true,
+      paths: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7M12 6.5v11M6.5 12h11"/>',
+    },
+    {
+      rotate: false,
+      paths: '<path d="M7 6h10l-1.2 14H8.2L7 6zM7.6 10h8.8M10.5 10l1.5 10M13.5 10 12 20M10 4h4"/>',
+    },
+  ],
 };
 
 const SEASON_MOTIF_COLORS = {
   christmas: ['#dc2626', '#16a34a', '#ef4444', '#15803d', '#b91c1c', '#22c55e'],
   'new-year': ['#f59e0b', '#6366f1', '#c4b5fd', '#f472b6', '#fbbf24', '#94a3b8'],
+  'kings-day': ['#f97316', '#2563eb', '#fb923c', '#ef4444', '#facc15', '#ec4899'],
+  easter: ['#f472b6', '#fbbf24', '#a78bfa', '#34d399', '#fb923c', '#60a5fa'],
+  lente: ['#f472b6', '#f59e0b', '#22c55e', '#38bdf8', '#fb7185', '#eab308'],
+  zomer: ['#f59e0b', '#38bdf8', '#fb7185', '#facc15', '#fb923c', '#34d399'],
 };
 
 const SEASON_BULB_COLORS = {
   christmas: ['#ef4444', '#16a34a', '#dc2626', '#22c55e', '#f87171', '#4ade80'],
   'new-year': ['#fbbf24', '#fde68a', '#94a3b8', '#6366f1', '#c4b5fd', '#f472b6'],
+  'kings-day': ['#f97316', '#2563eb', '#fb923c', '#60a5fa', '#ef4444', '#facc15'],
+  easter: ['#f9a8d4', '#fde68a', '#c4b5fd', '#86efac', '#fbcfe8', '#a5b4fc'],
+  lente: ['#f472b6', '#f59e0b', '#fb7185', '#34d399', '#eab308', '#f9a8d4'],
+  zomer: ['#facc15', '#38bdf8', '#fb923c', '#f472b6', '#4ade80', '#fde047'],
 };
 
 function pickSeasonSpot(radius, placed, width, height, gap) {
@@ -699,36 +1193,34 @@ function pickGreeting(date) {
   const now = date || new Date();
   const opener = randomFrom(GREETING_OPENERS[greetingPeriod(now.getHours())]);
   const season = seasonInfo(now);
-  if (season && season.key === 'christmas') {
-    return `${opener} ${randomFrom(CHRISTMAS_GREETING_TERMS)} ${randomFrom(CHRISTMAS_EMOJIS)}`;
-  }
-  if (season && season.key === 'new-year') {
-    const term = randomFrom(NEW_YEAR_GREETING_TERMS).replace('{year}', String(season.year));
-    return `${opener} ${term} ${randomFrom(NEW_YEAR_EMOJIS)}`;
+  const set = season ? SEASON_GREETINGS[season.key] : null;
+  if (set) {
+    const term = randomFrom(set.terms).replace('{year}', String(season.year));
+    return `${opener} ${term} ${randomFrom(set.emojis)}`;
   }
   return `${opener} ${randomFrom(GREETING_TERMS)} ${randomFrom(GREETING_EMOJIS)}`;
 }
 
 function praiseMessage() {
-  if (!isPrincessTheme(settings.theme)) return 'Meal saved';
   const season = seasonInfo(new Date());
-  if (season && season.key === 'christmas') return randomFrom(CHRISTMAS_PRAISE_MESSAGES);
-  if (season && season.key === 'new-year') {
-    return randomFrom(NEW_YEAR_PRAISE_MESSAGES).replace('{year}', String(season.year));
-  }
+  // King's Day is orange for everyone, so its praise is forced for every theme too.
+  if (season && season.key === 'kings-day') return randomFrom(SEASON_PRAISE['kings-day']);
+  if (!isPrincessTheme(settings.theme)) return 'Meal saved';
+  if (season) return randomFrom(SEASON_PRAISE[season.key]).replace('{year}', String(season.year));
   return randomFrom(PRAISE_MESSAGES);
 }
 
 function updateGreeting(theme) {
   const activeTheme = normalizeTheme(theme === undefined ? settings.theme : theme);
-  if (!isPrincessTheme(activeTheme)) {
+  const now = new Date();
+  const season = seasonInfo(now);
+  // Forced greeting on King's Day, even for the Demon theme.
+  if (!(season && season.key === 'kings-day') && !isPrincessTheme(activeTheme)) {
     el.greeting.hidden = true;
     el.greeting.textContent = '';
     greetingSignature = '';
     return;
   }
-  const now = new Date();
-  const season = seasonInfo(now);
   const signature = `${greetingPeriod(now.getHours())}|${activeTheme}|${season ? `${season.key}${season.year}` : 'none'}`;
   if (signature !== greetingSignature) {
     el.greeting.textContent = pickGreeting(now);
@@ -848,6 +1340,7 @@ const el = {
   importInput: $('importInput'),
   installHint: $('installHint'),
   toast: $('toast'),
+  themeLockHint: $('themeLockHint'),
   greeting: $('greeting'),
   seasonGarland: $('seasonGarland'),
   seasonBackdrop: $('seasonBackdrop'),
@@ -874,12 +1367,27 @@ function normalizeTheme(value) {
   return 'princess';
 }
 
+function isKingsDayActive(date) {
+  const season = seasonInfo(date || new Date());
+  return Boolean(season && season.key === 'kings-day');
+}
+
+function syncThemeLock(forced) {
+  document.querySelectorAll('input[name="theme"]').forEach((radio) => {
+    radio.disabled = forced;
+  });
+  if (el.themeLockHint) el.themeLockHint.hidden = !forced;
+}
+
 function applyTheme(theme) {
-  const name = normalizeTheme(theme);
+  // On King's Day every theme is orange and cannot be changed.
+  const forcedOrange = isKingsDayActive();
+  const name = forcedOrange ? 'orange' : normalizeTheme(theme);
   document.documentElement.dataset.theme = name;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', THEME_COLORS[name]);
-  updateGreeting(name);
+  syncThemeLock(forcedOrange);
+  updateGreeting(forcedOrange ? 'princess' : name);
 }
 
 let settings = loadSettings();
@@ -1784,6 +2292,7 @@ function fillSettingsForm() {
   el.sFat.value = String(settings.targets.fat);
   const themeRadio = document.querySelector(`input[name="theme"][value="${normalizeTheme(settings.theme)}"]`);
   if (themeRadio) themeRadio.checked = true;
+  syncThemeLock(isKingsDayActive());
 }
 
 function positiveOr(value, fallback, max) {
@@ -1798,7 +2307,8 @@ function saveSettingsForm() {
   settings.baseUrl = el.sBaseUrl.value.trim().slice(0, LIMITS.baseUrl) || DEFAULT_SETTINGS.baseUrl;
   settings.model = el.sModel.value.trim().slice(0, LIMITS.model) || DEFAULT_SETTINGS.model;
   const themeRadio = document.querySelector('input[name="theme"]:checked');
-  settings.theme = normalizeTheme(themeRadio ? themeRadio.value : settings.theme);
+  // King's Day locks the orange theme; the saved choice must stay untouched for the next day.
+  if (!isKingsDayActive()) settings.theme = normalizeTheme(themeRadio ? themeRadio.value : settings.theme);
   settings.targets = {
     calories: positiveOr(el.sCal.value, DEFAULT_SETTINGS.targets.calories, LIMITS.targetCalories),
     protein: positiveOr(el.sPro.value, DEFAULT_SETTINGS.targets.protein, LIMITS.targetMacro),
@@ -2062,7 +2572,8 @@ function bindEvents() {
   // Live preview while picking; revert to the saved theme if the dialog is dismissed.
   document.querySelectorAll('input[name="theme"]').forEach((radio) => {
     radio.addEventListener('change', () => {
-      if (radio.checked) applyTheme(radio.value);
+      if (!radio.checked) return;
+      applyTheme(isKingsDayActive() ? settings.theme : radio.value);
     });
   });
   el.settingsDialog.addEventListener('close', () => applyTheme(settings.theme));
@@ -2123,6 +2634,7 @@ function bindEvents() {
     if (now !== lastToday) {
       if (currentDate === lastToday) currentDate = now;
       lastToday = now;
+      applyTheme(settings.theme);
       renderAll();
     } else {
       renderDate();

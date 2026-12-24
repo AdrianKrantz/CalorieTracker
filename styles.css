@@ -162,6 +162,59 @@
   --season-bg-opacity: 0.18;
 }
 
+/* Koningsdag: everything is orange and the theme cannot be changed. */
+:root[data-theme="orange"] {
+  --bg: #fff8f1;
+  --bg-soft: #ffffff;
+  --card: #ffffff;
+  --card-2: #fff1e3;
+  --border: #f4e3d3;
+  --text: #2b1a0c;
+  --muted: #8a6f58;
+  --muted-2: #a58a72;
+  --accent: #f97316;
+  --accent-2: #fb923c;
+  --danger: #dc2626;
+  --glow-a: rgba(249, 115, 22, 0.09);
+  --glow-b: rgba(37, 99, 235, 0.06);
+  --card-grad: #ffffff;
+  --card-shadow: 0 10px 26px rgba(120, 60, 10, 0.1);
+  --topbar-bg: rgba(255, 248, 241, 0.92);
+  --topbar-border: #f4e3d3;
+  --bar-track: #f6eadf;
+  --fill-cal: linear-gradient(90deg, #fb923c, #f97316);
+  --fill-protein: linear-gradient(90deg, #f97316, #fdba74);
+  --fill-carbs: linear-gradient(90deg, #2563eb, #60a5fa);
+  --fill-fat: linear-gradient(90deg, #f59e0b, #fbbf24);
+  --fill-over: linear-gradient(90deg, #dc2626, #f87171);
+  --primary-grad: linear-gradient(135deg, #fb923c, #f97316);
+  --primary-text: #ffffff;
+  --primary-shadow: 0 8px 22px rgba(249, 115, 22, 0.3);
+  --focus-ring: rgba(249, 115, 22, 0.2);
+  --chip-border: rgba(249, 115, 22, 0.45);
+  --chip-bg: rgba(249, 115, 22, 0.1);
+  --chip-text: #c2410c;
+  --banner-border: rgba(37, 99, 235, 0.25);
+  --banner-bg: #eef4ff;
+  --banner-text: #1d4ed8;
+  --status-border: rgba(249, 115, 22, 0.35);
+  --status-bg: rgba(249, 115, 22, 0.08);
+  --status-text: #c2410c;
+  --spinner-track: rgba(249, 115, 22, 0.2);
+  --spinner-head: #f97316;
+  --error-border: rgba(220, 38, 38, 0.3);
+  --error-bg: rgba(220, 38, 38, 0.07);
+  --error-text: #991b1b;
+  --danger-border: rgba(220, 38, 38, 0.25);
+  --danger-bg: rgba(220, 38, 38, 0.06);
+  --danger-text: #b91c1c;
+  --toast-bg: #2b1a0c;
+  --toast-text: #fff8f1;
+  --swatch-edge: rgba(43, 26, 12, 0.14);
+  --good: #059669;
+  --season-bg-opacity: 0.16;
+}
+
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
