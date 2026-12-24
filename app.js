@@ -507,13 +507,9 @@ function greetingPeriod(hour) {
 function seasonInfo(date) {
   const month = date.getMonth();
   const day = date.getDate();
-  // Christmas runs 1-26 December, New Year 27 December-7 January, any year.
+  // Christmas runs 1-26 December; New Year starts at 00:00 on 1 January and runs to 15 January. Any year.
   if (month === 11 && day <= 26) return { key: 'christmas', year: date.getFullYear() };
-  if ((month === 11 && day >= 27) || (month === 0 && day <= 7)) {
-    // 27-31 December belongs to the upcoming year, the first week of January to the current one.
-    const year = month === 11 ? date.getFullYear() + 1 : date.getFullYear();
-    return { key: 'new-year', year };
-  }
+  if (month === 0 && day <= 15) return { key: 'new-year', year: date.getFullYear() };
   return null;
 }
 
