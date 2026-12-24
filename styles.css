@@ -1,63 +1,5 @@
+/* Default theme: Princess (light pink). */
 :root {
-  --bg: #0b1220;
-  --bg-soft: #101a2e;
-  --card: #141e34;
-  --card-2: #1b2845;
-  --border: #263657;
-  --text: #e8eefc;
-  --muted: #93a4c3;
-  --muted-2: #7f92b4;
-  --accent: #2dd4bf;
-  --accent-2: #34d399;
-  --danger: #f87171;
-  --cal: #f59e0b;
-  --protein: #34d399;
-  --carbs: #60a5fa;
-  --fat: #c084fc;
-  --glow-a: rgba(45, 212, 191, 0.16);
-  --glow-b: rgba(245, 158, 11, 0.1);
-  --card-grad: linear-gradient(180deg, rgba(27, 40, 69, 0.9), rgba(20, 30, 52, 0.9));
-  --card-shadow: 0 12px 30px rgba(2, 6, 18, 0.35);
-  --topbar-bg: rgba(11, 18, 32, 0.86);
-  --topbar-border: rgba(38, 54, 87, 0.7);
-  --bar-track: #1c2942;
-  --fill-cal: linear-gradient(90deg, #d97706, #fbbf24);
-  --fill-protein: linear-gradient(90deg, #059669, #34d399);
-  --fill-carbs: linear-gradient(90deg, #2563eb, #60a5fa);
-  --fill-fat: linear-gradient(90deg, #9333ea, #c084fc);
-  --fill-over: linear-gradient(90deg, #dc2626, #f87171);
-  --primary-grad: linear-gradient(135deg, #14b8a6, #34d399);
-  --primary-text: #032b22;
-  --primary-shadow: 0 8px 22px rgba(20, 184, 166, 0.28);
-  --focus-ring: rgba(45, 212, 191, 0.2);
-  --chip-border: rgba(45, 212, 191, 0.5);
-  --chip-bg: rgba(45, 212, 191, 0.14);
-  --chip-text: #99f6e4;
-  --banner-border: rgba(245, 158, 11, 0.35);
-  --banner-bg: rgba(245, 158, 11, 0.12);
-  --banner-text: #fde68a;
-  --status-border: rgba(45, 212, 191, 0.3);
-  --status-bg: rgba(45, 212, 191, 0.1);
-  --status-text: #99f6e4;
-  --spinner-track: rgba(153, 246, 228, 0.25);
-  --spinner-head: #5eead4;
-  --error-border: rgba(248, 113, 113, 0.35);
-  --error-bg: rgba(248, 113, 113, 0.1);
-  --error-text: #fecaca;
-  --danger-border: rgba(248, 113, 113, 0.28);
-  --danger-bg: rgba(248, 113, 113, 0.1);
-  --danger-text: #fca5a5;
-  --toast-bg: #1d2a47;
-  --toast-text: #e8eefc;
-  --swatch-edge: rgba(255, 255, 255, 0.2);
-  --radius: 18px;
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-left: env(safe-area-inset-left, 0px);
-}
-
-:root[data-theme="princess"] {
   --bg: #ffeef6;
   --bg-soft: #fff6fb;
   --card: #ffffff;
@@ -80,6 +22,7 @@
   --fill-protein: linear-gradient(90deg, #db2777, #f9a8d4);
   --fill-carbs: linear-gradient(90deg, #a78bfa, #d8b4fe);
   --fill-fat: linear-gradient(90deg, #f59e0b, #fcd34d);
+  --fill-over: linear-gradient(90deg, #dc2626, #f87171);
   --primary-grad: linear-gradient(135deg, #f472b6, #fb7185);
   --primary-text: #ffffff;
   --primary-shadow: 0 8px 22px rgba(236, 72, 153, 0.3);
@@ -104,6 +47,113 @@
   --toast-bg: #5b2140;
   --toast-text: #ffffff;
   --swatch-edge: rgba(74, 29, 56, 0.15);
+  --radius: 18px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* Dark mode with the same pink accents. */
+:root[data-theme="princess-dark"] {
+  --bg: #1c0f19;
+  --bg-soft: #22121e;
+  --card: #2a1626;
+  --card-2: #3a1c34;
+  --border: #5a2848;
+  --text: #fbe7f3;
+  --muted: #cf93b5;
+  --muted-2: #b57aa0;
+  --accent: #f472b6;
+  --accent-2: #fb7185;
+  --danger: #fb7185;
+  --glow-a: rgba(244, 114, 182, 0.22);
+  --glow-b: rgba(192, 132, 252, 0.12);
+  --card-grad: linear-gradient(180deg, rgba(58, 28, 52, 0.9), rgba(42, 22, 38, 0.9));
+  --card-shadow: 0 12px 30px rgba(20, 4, 16, 0.5);
+  --topbar-bg: rgba(28, 15, 25, 0.88);
+  --topbar-border: rgba(90, 40, 72, 0.75);
+  --bar-track: #3a1c34;
+  --fill-cal: linear-gradient(90deg, #e8439a, #fda4af);
+  --fill-protein: linear-gradient(90deg, #db2777, #f9a8d4);
+  --fill-carbs: linear-gradient(90deg, #a78bfa, #d8b4fe);
+  --fill-fat: linear-gradient(90deg, #f59e0b, #fcd34d);
+  --fill-over: linear-gradient(90deg, #dc2626, #f87171);
+  --primary-grad: linear-gradient(135deg, #ec4899, #fb7185);
+  --primary-text: #ffffff;
+  --primary-shadow: 0 8px 22px rgba(236, 72, 153, 0.35);
+  --focus-ring: rgba(244, 114, 182, 0.25);
+  --chip-border: rgba(244, 114, 182, 0.5);
+  --chip-bg: rgba(244, 114, 182, 0.16);
+  --chip-text: #fbcfe8;
+  --banner-border: rgba(251, 191, 36, 0.4);
+  --banner-bg: rgba(251, 191, 36, 0.14);
+  --banner-text: #fde68a;
+  --status-border: rgba(244, 114, 182, 0.35);
+  --status-bg: rgba(244, 114, 182, 0.12);
+  --status-text: #fbcfe8;
+  --spinner-track: rgba(251, 207, 232, 0.25);
+  --spinner-head: #f9a8d4;
+  --error-border: rgba(251, 113, 133, 0.4);
+  --error-bg: rgba(251, 113, 133, 0.12);
+  --error-text: #fecdd3;
+  --danger-border: rgba(251, 113, 133, 0.35);
+  --danger-bg: rgba(251, 113, 133, 0.12);
+  --danger-text: #fda4af;
+  --toast-bg: #3a1c34;
+  --toast-text: #fbe7f3;
+  --swatch-edge: rgba(255, 255, 255, 0.18);
+}
+
+/* Black and red. */
+:root[data-theme="black-red"] {
+  --bg: #09090b;
+  --bg-soft: #101012;
+  --card: #151518;
+  --card-2: #1e1e22;
+  --border: #2e2e34;
+  --text: #f5f5f5;
+  --muted: #a1a1aa;
+  --muted-2: #8b8b95;
+  --accent: #ef4444;
+  --accent-2: #f87171;
+  --danger: #ef4444;
+  --glow-a: rgba(239, 68, 68, 0.2);
+  --glow-b: rgba(239, 68, 68, 0.08);
+  --card-grad: linear-gradient(180deg, rgba(34, 34, 38, 0.92), rgba(21, 21, 24, 0.92));
+  --card-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  --topbar-bg: rgba(9, 9, 11, 0.9);
+  --topbar-border: rgba(63, 63, 70, 0.8);
+  --bar-track: #27272a;
+  --fill-cal: linear-gradient(90deg, #b91c1c, #ef4444);
+  --fill-protein: linear-gradient(90deg, #9f1239, #fb7185);
+  --fill-carbs: linear-gradient(90deg, #52525b, #a1a1aa);
+  --fill-fat: linear-gradient(90deg, #c2410c, #fb923c);
+  --fill-over: linear-gradient(90deg, #ea580c, #fbbf24);
+  --primary-grad: linear-gradient(135deg, #dc2626, #ef4444);
+  --primary-text: #ffffff;
+  --primary-shadow: 0 8px 22px rgba(220, 38, 38, 0.35);
+  --focus-ring: rgba(239, 68, 68, 0.25);
+  --chip-border: rgba(239, 68, 68, 0.5);
+  --chip-bg: rgba(239, 68, 68, 0.14);
+  --chip-text: #fca5a5;
+  --banner-border: rgba(245, 158, 11, 0.35);
+  --banner-bg: rgba(245, 158, 11, 0.1);
+  --banner-text: #fde68a;
+  --status-border: rgba(239, 68, 68, 0.35);
+  --status-bg: rgba(239, 68, 68, 0.1);
+  --status-text: #fca5a5;
+  --spinner-track: rgba(252, 165, 165, 0.25);
+  --spinner-head: #ef4444;
+  --error-border: rgba(248, 113, 113, 0.4);
+  --error-bg: rgba(248, 113, 113, 0.1);
+  --error-text: #fecaca;
+  --danger-border: rgba(248, 113, 113, 0.3);
+  --danger-bg: rgba(248, 113, 113, 0.1);
+  --danger-text: #fca5a5;
+  --toast-bg: #1c1c20;
+  --toast-text: #f5f5f5;
+  --swatch-edge: rgba(255, 255, 255, 0.18);
 }
 
 * {
@@ -739,7 +789,7 @@ dialog.sheet::backdrop {
 
 .theme-picker {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
 
@@ -750,15 +800,18 @@ dialog.sheet::backdrop {
 
 .theme-card {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 12px 6px 10px;
   border-radius: 13px;
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--text);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
 }
 
 .theme-option input:checked + .theme-card {
@@ -772,19 +825,23 @@ dialog.sheet::backdrop {
 }
 
 .theme-swatch {
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   flex: none;
-  border-radius: 9px;
+  border-radius: 11px;
   border: 1px solid var(--swatch-edge);
-}
-
-.theme-swatch.midnight {
-  background: linear-gradient(135deg, #0b1220 48%, #14b8a6 48%);
 }
 
 .theme-swatch.princess {
   background: linear-gradient(135deg, #fff0f6 45%, #f472b6 45%);
+}
+
+.theme-swatch.princess-dark {
+  background: linear-gradient(135deg, #2a1626 48%, #f472b6 48%);
+}
+
+.theme-swatch.black-red {
+  background: linear-gradient(135deg, #09090b 48%, #ef4444 48%);
 }
 
 .toast {

@@ -12,7 +12,7 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
 - **Daily progress** – calories, protein, carbs and fat against your targets.
 - **History** – date switcher for past days, delete individual meals.
 - **Settings** – API key, base URL, model, daily targets and theme stored in `localStorage`.
-- **Themes** – **Princess** (soft pink with rose and gold accents, default) and **Midnight** (dark), switchable per device: tap the sparkle button in the header or pick a theme at the top of Settings.
+- **Themes** – three per-device themes: **Princess** (soft pink, default), **Dark Princess** (dark mode with pink accents) and **Black & Red** (black with red accents). Tap the sparkle button in the header to cycle, or pick one at the top of Settings.
 - **Backup** – one-click JSON export and import (iPhone clears unused web-app storage after 7 days).
 - **Offline shell** – service worker caches the app; only AI requests need the network.
 

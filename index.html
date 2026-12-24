@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="princess">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -15,7 +15,7 @@
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <div class="app">
@@ -179,17 +179,24 @@
       <h3 class="group-title">Theme</h3>
       <div class="theme-picker" role="radiogroup" aria-label="Theme">
         <label class="theme-option">
-          <input class="sr-only" type="radio" name="theme" value="midnight">
-          <span class="theme-card">
-            <span class="theme-swatch midnight" aria-hidden="true"></span>
-            <span>Midnight</span>
-          </span>
-        </label>
-        <label class="theme-option">
           <input class="sr-only" type="radio" name="theme" value="princess">
           <span class="theme-card">
             <span class="theme-swatch princess" aria-hidden="true"></span>
             <span>Princess</span>
+          </span>
+        </label>
+        <label class="theme-option">
+          <input class="sr-only" type="radio" name="theme" value="princess-dark">
+          <span class="theme-card">
+            <span class="theme-swatch princess-dark" aria-hidden="true"></span>
+            <span>Dark Princess</span>
+          </span>
+        </label>
+        <label class="theme-option">
+          <input class="sr-only" type="radio" name="theme" value="black-red">
+          <span class="theme-card">
+            <span class="theme-swatch black-red" aria-hidden="true"></span>
+            <span>Black &amp; Red</span>
           </span>
         </label>
       </div>
@@ -242,6 +249,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="app.js?v=5" defer></script>
+  <script src="app.js?v=6" defer></script>
 </body>
 </html>

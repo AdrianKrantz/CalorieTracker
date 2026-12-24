@@ -12,7 +12,9 @@ const DEFAULT_SETTINGS = {
   targets: { calories: 2000, protein: 120, carbs: 250, fat: 70 },
 };
 
-const THEME_COLORS = { midnight: '#0b1220', princess: '#ffeef6' };
+const THEME_COLORS = { princess: '#ffeef6', 'princess-dark': '#1a0f16', 'black-red': '#09090b' };
+const THEME_ORDER = ['princess', 'princess-dark', 'black-red'];
+const THEME_LABELS = { princess: 'Princess', 'princess-dark': 'Dark Princess', 'black-red': 'Black & Red' };
 
 const MAX_IMAGE_EDGE = 800;
 const JPEG_QUALITY = 0.8;
@@ -102,7 +104,13 @@ const el = {
 };
 
 function normalizeTheme(value) {
-  return value === 'midnight' ? 'midnight' : 'princess';
+  if (value === 'princess-dark') return 'princess-dark';
+  if (value === 'black-red' || value === 'midnight') return 'black-red';
+  return 'princess';
+}
+
+function nextTheme(name) {
+  return THEME_ORDER[(THEME_ORDER.indexOf(name) + 1) % THEME_ORDER.length];
 }
 
 function applyTheme(theme) {
@@ -110,7 +118,7 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = name;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', THEME_COLORS[name]);
-  el.themeBtn.setAttribute('aria-label', name === 'princess' ? 'Switch to Midnight theme' : 'Switch to Princess theme');
+  el.themeBtn.setAttribute('aria-label', `Switch to ${THEME_LABELS[nextTheme(name)]} theme`);
 }
 
 let settings = loadSettings();
@@ -839,11 +847,11 @@ function bindEvents() {
   });
 
   el.themeBtn.addEventListener('click', () => {
-    settings.theme = settings.theme === 'princess' ? 'midnight' : 'princess';
+    settings.theme = nextTheme(normalizeTheme(settings.theme));
     saveSettings();
     applyTheme(settings.theme);
     if (el.settingsDialog.open) fillSettingsForm();
-    toast(settings.theme === 'princess' ? 'Princess theme on' : 'Midnight theme on');
+    toast(`${THEME_LABELS[settings.theme]} theme on`);
   });
 
   el.settingsForm.addEventListener('submit', (event) => {
