@@ -581,19 +581,50 @@ const SEASON_BULB_COLORS = {
   'new-year': ['#fbbf24', '#f472b6', '#fde68a', '#f9a8d4', '#c4b5fd', '#f59e0b'],
 };
 
+function pickSeasonSpot(radius, placed, width, height, gap) {
+  const minX = Math.min(radius, width / 2);
+  const maxX = Math.max(width - radius, width / 2);
+  const minY = Math.min(radius, height / 2);
+  const maxY = Math.max(height - radius, height / 2);
+  const fits = (cx, cy) => placed.every((p) => Math.hypot(p.cx - cx, p.cy - cy) >= p.radius + radius + gap);
+  for (let tries = 0; tries < 500; tries++) {
+    const cx = minX + Math.random() * (maxX - minX);
+    const cy = minY + Math.random() * (maxY - minY);
+    if (fits(cx, cy)) return { cx, cy };
+  }
+  for (let cy = minY; cy <= maxY + 0.01; cy += 8) {
+    for (let cx = minX; cx <= maxX + 0.01; cx += 8) {
+      if (fits(cx, cy)) return { cx, cy };
+    }
+  }
+  return null;
+}
+
 function buildSeasonBackdrop(season) {
   const motifs = SEASON_MOTIFS[season];
   const colors = SEASON_MOTIF_COLORS[season];
+  const width = window.innerWidth || 390;
+  const height = window.innerHeight || 844;
+  const gap = 12;
+  const placed = [];
   const pieces = [];
   for (let i = 0; i < 7; i++) {
     const motif = randomFrom(motifs);
+    // Each motif's rotated bounding circle must clear the others by `gap`, so they never overlap.
+    let size = 52 + Math.round(Math.random() * 48);
+    let spot = null;
+    for (let shrink = 0; shrink < 3 && !spot; shrink++) {
+      const radius = (size / 2) * Math.SQRT2;
+      const found = pickSeasonSpot(radius, placed, width, height, gap);
+      if (found) spot = { cx: found.cx, cy: found.cy, radius, size };
+      else size = Math.max(36, size - 18);
+    }
+    if (!spot) continue;
+    placed.push(spot);
     const color = randomFrom(colors);
-    const size = 52 + Math.round(Math.random() * 64);
-    const left = 4 + Math.random() * 92;
-    const top = 8 + Math.random() * 84;
     const angle = motif.rotate ? Math.round(Math.random() * 360) : Math.round((Math.random() - 0.5) * 50);
     pieces.push(
-      `<svg class="season-motif" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="left:${left.toFixed(1)}%;top:${top.toFixed(1)}%;width:${size}px;height:${size}px;transform:translate(-50%,-50%) rotate(${angle}deg)">${motif.paths}</svg>`
+      `<svg class="season-motif" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="left:${spot.cx.toFixed(1)}px;top:${spot.cy.toFixed(1)}px;width:${spot.size}px;height:${spot.size}px;transform:translate(-50%,-50%) rotate(${angle}deg)">${motif.paths}</svg>`
     );
   }
   return pieces.join('');
@@ -619,13 +650,19 @@ function buildSeasonGarland(season) {
 }
 
 let seasonSignature = '';
+let seasonDims = { w: 0, h: 0 };
 
 function updateSeason() {
   if (!el.seasonGarland || !el.seasonBackdrop) return;
   const season = seasonInfo(new Date());
   const signature = season ? `${season.key}${season.year}` : 'none';
-  if (signature === seasonSignature) return;
+  const w = window.innerWidth || 390;
+  const h = window.innerHeight || 844;
+  // Re-lay out on real viewport changes (rotation, window resize) but ignore small browser-bar shifts.
+  const resized = Math.abs(w - seasonDims.w) > 24 || Math.abs(h - seasonDims.h) > 120;
+  if (signature === seasonSignature && !resized) return;
   seasonSignature = signature;
+  seasonDims = { w, h };
   if (!season) {
     el.seasonGarland.hidden = true;
     el.seasonBackdrop.hidden = true;
@@ -2044,6 +2081,13 @@ function bindEvents() {
     } catch {
       /* storage blocked */
     }
+  });
+
+  // Debounced so orientation changes re-place the decor without reacting to every address-bar shift.
+  let decorResizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(decorResizeTimer);
+    decorResizeTimer = setTimeout(updateSeason, 180);
   });
 
   // Flush a pending mirror write if the app is being closed or backgrounded.
