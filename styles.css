@@ -591,6 +591,32 @@ main {
   height: 18px;
 }
 
+.meal-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: none;
+}
+
+.meal-edit {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.meal-edit svg {
+  width: 18px;
+  height: 18px;
+}
+
 .empty-state {
   margin: 0;
   padding: 26px 16px;

@@ -134,7 +134,7 @@ let currentDate = todayKey();
 let lastToday = todayKey();
 let view = 'day';
 let monthCursor = monthStart(new Date());
-let editor = { source: null, dataUrl: null, description: null, busy: false };
+let editor = { source: null, dataUrl: null, description: null, busy: false, editingId: null };
 let deferredPrompt = null;
 let toastTimer = 0;
 
@@ -283,6 +283,9 @@ function renderProgress() {
 const TRASH_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
 
+const PENCIL_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.2V21h3.8L17.9 9.9l-3.8-3.8L3 17.2zM20.7 7.1c.4-.4.4-1 0-1.4l-2.4-2.4a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8 1.8-1.8z"/></svg>';
+
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
@@ -315,7 +318,10 @@ function renderMeals() {
       `<div class="meal-meta">${escapeHtml(meta)}</div>` +
       (ingredients.length ? `<div class="meal-ing">${escapeHtml(ingredients.join(', '))}</div>` : '') +
       `</div>` +
-      `<button class="meal-delete" type="button" data-delete="${escapeHtml(meal.id)}" aria-label="Delete ${escapeHtml(meal.name || 'meal')}">${TRASH_ICON}</button>`;
+      `<div class="meal-tools">` +
+      `<button class="meal-edit" type="button" data-edit="${escapeHtml(meal.id)}" aria-label="Edit ${escapeHtml(meal.name || 'meal')}">${PENCIL_ICON}</button>` +
+      `<button class="meal-delete" type="button" data-delete="${escapeHtml(meal.id)}" aria-label="Delete ${escapeHtml(meal.name || 'meal')}">${TRASH_ICON}</button>` +
+      `</div>`;
 
     el.mealList.appendChild(li);
   });
@@ -639,7 +645,7 @@ function setEditorBusy(busy, label) {
   if (label) el.editorBusyText.textContent = label;
   el.editorSave.disabled = busy;
   el.retryBtn.disabled = busy;
-  el.editorTitle.textContent = busy ? 'Analyzing meal…' : 'Review meal';
+  el.editorTitle.textContent = busy ? 'Analyzing meal…' : editor.editingId ? 'Edit meal' : 'Review meal';
 }
 
 function fillEditor(meal) {
@@ -660,8 +666,7 @@ function resetEditorFields() {
   el.fIng.value = '';
 }
 
-function showEditor({ source, dataUrl, description, prefill }) {
-  editor = { source, dataUrl: dataUrl || null, description: description || null, busy: false };
+function showEditor({ source, dataUrl, description, prefill }) {  editor = { source, dataUrl: dataUrl || null, description: description || null, busy: false, editingId: null };
   resetEditorFields();
   if (prefill) fillEditor(prefill);
 
@@ -675,6 +680,7 @@ function showEditor({ source, dataUrl, description, prefill }) {
 
   el.editorError.hidden = true;
   el.editorErrorText.textContent = '';
+  el.editorSave.textContent = 'Save to log';
   if (!el.editorDialog.open) el.editorDialog.showModal();
 
   if (prefill) {
@@ -726,8 +732,37 @@ function makeId() {
   return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function openEditMeal(meal) {
+  editor = { source: meal.source || 'text', dataUrl: null, description: null, busy: false, editingId: meal.id };
+  resetEditorFields();
+  fillEditor(meal);
+  el.editorPreview.removeAttribute('src');
+  el.editorPreview.hidden = true;
+  el.editorError.hidden = true;
+  el.editorErrorText.textContent = '';
+  el.editorBusy.hidden = true;
+  el.editorSave.disabled = false;
+  el.editorSave.textContent = 'Save changes';
+  el.editorTitle.textContent = 'Edit meal';
+  if (!el.editorDialog.open) el.editorDialog.showModal();
+}
+
 function saveEditorMeal() {
-  const meal = { id: makeId(), ...readEditorMeal(), source: editor.source, createdAt: new Date().toISOString() };
+  const fields = readEditorMeal();
+  const meals = mealsFor(currentDate);
+  if (editor.editingId) {
+    const index = meals.findIndex((item) => item.id === editor.editingId);
+    if (index >= 0) {
+      meals[index] = { ...meals[index], ...fields };
+      log[currentDate] = meals;
+      saveLog();
+      renderAll();
+      el.editorDialog.close();
+      toast('Meal updated');
+      return;
+    }
+  }
+  const meal = { id: makeId(), ...fields, source: editor.source, createdAt: new Date().toISOString() };
   if (!Array.isArray(log[currentDate])) log[currentDate] = [];
   log[currentDate].push(meal);
   saveLog();
@@ -976,6 +1011,13 @@ function bindEvents() {
   el.retryBtn.addEventListener('click', () => runEditorAnalysis());
 
   el.mealList.addEventListener('click', (event) => {
+    const editButton = event.target.closest('[data-edit]');
+    if (editButton) {
+      const id = editButton.getAttribute('data-edit');
+      const meal = mealsFor(currentDate).find((item) => item.id === id);
+      if (meal) openEditMeal(meal);
+      return;
+    }
     const button = event.target.closest('[data-delete]');
     if (!button) return;
     const id = button.getAttribute('data-delete');

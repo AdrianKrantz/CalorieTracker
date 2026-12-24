@@ -10,7 +10,7 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
 - **Text logging** – describe the meal instead of photographing it.
 - **Editable results** – every AI estimate can be adjusted before it is saved.
 - **Daily progress** – calories, protein, carbs and fat against your targets.
-- **History** – date switcher for past days, delete individual meals.
+- **History** – date switcher for past days, manually edit or delete saved meals.
 - **Month overview** – calendar button in the header opens a month page: summary (days logged, average kcal, days on target, balance vs goal) and a per-day grid showing each day's calories and how it compares to the daily goal, with back navigation through all previous months. Tap a day to open it.
 - **Settings** – API key, base URL, model, daily targets and theme stored in `localStorage`.
 - **Themes** – three per-device themes, picked at the top of Settings: **Princess** (soft pink, default), **Dark Princess** (dark mode with pink accents) and **Demon** (black with red accents).
