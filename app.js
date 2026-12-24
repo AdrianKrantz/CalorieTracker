@@ -8,7 +8,7 @@ const DEFAULT_SETTINGS = {
   apiKey: '',
   baseUrl: 'https://api.deepseek.com/v1',
   model: 'deepseek-chat',
-  theme: 'midnight',
+  theme: 'princess',
   targets: { calories: 2000, protein: 120, carbs: 250, fat: 70 },
 };
 
@@ -102,7 +102,7 @@ const el = {
 };
 
 function normalizeTheme(value) {
-  return value === 'princess' ? 'princess' : 'midnight';
+  return value === 'midnight' ? 'midnight' : 'princess';
 }
 
 function applyTheme(theme) {
