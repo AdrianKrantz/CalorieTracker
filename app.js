@@ -98,6 +98,21 @@ const el = {
   importInput: $('importInput'),
   installHint: $('installHint'),
   toast: $('toast'),
+  monthBtn: $('monthBtn'),
+  dayView: $('dayView'),
+  monthView: $('monthView'),
+  monthLabel: $('monthLabel'),
+  monthSub: $('monthSub'),
+  prevMonth: $('prevMonth'),
+  nextMonth: $('nextMonth'),
+  thisMonthBtn: $('thisMonthBtn'),
+  monthBack: $('monthBack'),
+  weekdayRow: $('weekdayRow'),
+  monthGrid: $('monthGrid'),
+  sumLogged: $('sumLogged'),
+  sumAvg: $('sumAvg'),
+  sumOver: $('sumOver'),
+  sumNet: $('sumNet'),
 };
 
 function normalizeTheme(value) {
@@ -117,9 +132,15 @@ let settings = loadSettings();
 let log = loadLog();
 let currentDate = todayKey();
 let lastToday = todayKey();
+let view = 'day';
+let monthCursor = monthStart(new Date());
 let editor = { source: null, dataUrl: null, description: null, busy: false };
 let deferredPrompt = null;
 let toastTimer = 0;
+
+function monthStart(date) {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
 
 /* ---------- persistence ---------- */
 
@@ -304,6 +325,118 @@ function renderAll() {
   renderDate();
   renderProgress();
   renderMeals();
+  if (view === 'month') renderMonth();
+}
+
+function signedText(value) {
+  const rounded = Math.round(value);
+  if (rounded === 0) return '±0';
+  return rounded > 0 ? `+${rounded.toLocaleString()}` : `−${Math.abs(rounded).toLocaleString()}`;
+}
+
+function renderWeekdayRow() {
+  const cells = [];
+  for (let i = 0; i < 7; i++) {
+    const day = new Date(2024, 0, 1 + i); // 2024-01-01 is a Monday
+    cells.push(`<span>${escapeHtml(day.toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2))}</span>`);
+  }
+  el.weekdayRow.innerHTML = cells.join('');
+}
+
+function renderMonth() {
+  const year = monthCursor.getFullYear();
+  const month = monthCursor.getMonth();
+  const now = new Date();
+  const atCurrentMonth = year === now.getFullYear() && month === now.getMonth();
+  const todayStr = todayKey();
+  const target = Number(settings.targets.calories) || 0;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+
+  el.monthLabel.textContent = monthCursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  el.nextMonth.disabled = atCurrentMonth;
+  el.thisMonthBtn.hidden = atCurrentMonth;
+
+  let loggedDays = 0;
+  let totalCalories = 0;
+  let overDays = 0;
+  let net = 0;
+  const cells = [];
+
+  for (let i = 0; i < firstWeekday; i++) cells.push('<div class="day-spacer" aria-hidden="true"></div>');
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date = new Date(year, month, day);
+    const key = keyOf(date);
+    const meals = mealsFor(key);
+    const logged = meals.length > 0;
+    const totals = sumMeals(meals);
+    const isFuture = key > todayStr;
+    const isToday = key === todayStr;
+
+    let cls = 'day-cell';
+    let deltaHtml = '';
+    let barHtml = '';
+    let aria = date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+
+    if (logged) {
+      const delta = totals.calories - target;
+      const over = target > 0 && delta > 0;
+      loggedDays += 1;
+      totalCalories += totals.calories;
+      net += delta;
+      if (over) overDays += 1;
+      cls += over ? ' over' : ' under';
+      const pct = target > 0 ? Math.min(100, (totals.calories / target) * 100) : 100;
+      deltaHtml = `<span class="day-delta">${escapeHtml(signedText(delta))}</span>`;
+      barHtml = `<span class="day-bar"><span style="width:${pct.toFixed(0)}%"></span></span>`;
+      aria += `: ${Math.round(totals.calories).toLocaleString()} kcal, ${Math.abs(Math.round(delta)).toLocaleString()} ${
+        delta > 0 ? 'over' : delta < 0 ? 'under' : 'on'
+      } goal`;
+    } else {
+      cls += ' empty';
+      aria += ': no meals logged';
+    }
+    if (isToday) cls += ' today';
+    if (isFuture) cls += ' future';
+
+    cells.push(
+      `<button type="button" class="${cls}" data-day="${key}"${isFuture ? ' disabled' : ''} aria-label="${escapeHtml(aria)}">` +
+        `<span class="day-num">${day}</span>` +
+        `<span class="day-kcal">${logged ? Math.round(totals.calories).toLocaleString() : '–'}</span>` +
+        deltaHtml +
+        barHtml +
+        `</button>`
+    );
+  }
+
+  el.monthGrid.innerHTML = cells.join('');
+
+  const avg = loggedDays ? Math.round(totalCalories / loggedDays) : 0;
+  const netRounded = Math.round(net);
+  el.monthSub.textContent = loggedDays ? `${loggedDays} of ${daysInMonth} days logged` : 'No meals logged this month';
+  el.sumLogged.textContent = String(loggedDays);
+  el.sumAvg.textContent = loggedDays ? `${avg.toLocaleString()} kcal` : '–';
+  el.sumOver.textContent = String(overDays);
+  el.sumOver.classList.toggle('bad', overDays > 0);
+  el.sumNet.textContent = loggedDays ? signedText(netRounded) : '–';
+  el.sumNet.classList.toggle('bad', loggedDays > 0 && netRounded > 0);
+  el.sumNet.classList.toggle('good', loggedDays > 0 && netRounded < 0);
+}
+
+function setView(name) {
+  view = name === 'month' ? 'month' : 'day';
+  const showMonth = view === 'month';
+  el.dayView.hidden = showMonth;
+  el.monthView.hidden = !showMonth;
+  el.monthBtn.classList.toggle('active', showMonth);
+  el.monthBtn.setAttribute('aria-label', showMonth ? 'Back to day view' : 'Month overview');
+  if (showMonth) {
+    monthCursor = monthStart(parseKey(currentDate));
+    renderMonth();
+  } else {
+    renderAll();
+  }
 }
 
 /* ---------- toast ---------- */
@@ -637,7 +770,7 @@ function saveSettingsForm() {
   };
   saveSettings();
   applyTheme(settings.theme);
-  renderProgress();
+  renderAll();
 }
 
 /* ---------- backup ---------- */
@@ -777,6 +910,30 @@ function bindEvents() {
     renderAll();
   });
 
+  el.monthBtn.addEventListener('click', () => setView(view === 'month' ? 'day' : 'month'));
+  el.monthBack.addEventListener('click', () => setView('day'));
+  el.prevMonth.addEventListener('click', () => {
+    monthCursor = new Date(monthCursor.getFullYear(), monthCursor.getMonth() - 1, 1);
+    renderMonth();
+  });
+  el.nextMonth.addEventListener('click', () => {
+    const now = new Date();
+    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    if (monthCursor.getTime() >= thisMonth.getTime()) return;
+    monthCursor = new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1);
+    renderMonth();
+  });
+  el.thisMonthBtn.addEventListener('click', () => {
+    monthCursor = monthStart(new Date());
+    renderMonth();
+  });
+  el.monthGrid.addEventListener('click', (event) => {
+    const cell = event.target.closest('[data-day]');
+    if (!cell || cell.disabled) return;
+    currentDate = cell.getAttribute('data-day');
+    setView('day');
+  });
+
   el.photoInput.addEventListener('change', async () => {
     const file = el.photoInput.files && el.photoInput.files[0];
     el.photoInput.value = '';
@@ -913,6 +1070,7 @@ function registerServiceWorker() {
 
 function init() {
   applyTheme(settings.theme);
+  renderWeekdayRow();
   bindEvents();
   setupInstallUI();
   renderAll();

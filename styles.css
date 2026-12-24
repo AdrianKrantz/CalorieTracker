@@ -47,6 +47,10 @@
   --toast-bg: #5b2140;
   --toast-text: #ffffff;
   --swatch-edge: rgba(74, 29, 56, 0.15);
+  --good: #059669;
+  --bad: #e11d48;
+  --good-bg: rgba(5, 150, 105, 0.08);
+  --bad-bg: rgba(225, 29, 72, 0.08);
   --radius: 18px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -103,6 +107,10 @@
   --toast-bg: #3a1c34;
   --toast-text: #fbe7f3;
   --swatch-edge: rgba(255, 255, 255, 0.18);
+  --good: #34d399;
+  --bad: #fb7185;
+  --good-bg: rgba(52, 211, 153, 0.12);
+  --bad-bg: rgba(251, 113, 133, 0.14);
 }
 
 /* Black and red. */
@@ -154,6 +162,10 @@
   --toast-bg: #1c1c20;
   --toast-text: #f5f5f5;
   --swatch-edge: rgba(255, 255, 255, 0.18);
+  --good: #e4e4e7;
+  --bad: #ef4444;
+  --good-bg: rgba(228, 228, 231, 0.06);
+  --bad-bg: rgba(239, 68, 68, 0.14);
 }
 
 * {
@@ -842,6 +854,192 @@ dialog.sheet::backdrop {
 
 .theme-swatch.black-red {
   background: linear-gradient(135deg, #09090b 48%, #ef4444 48%);
+}
+
+.icon-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.month-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.month-actions .ghost-btn {
+  margin: 0;
+}
+
+.month-summary {
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.summary-item {
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--card-2);
+}
+
+.summary-value {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-value.good {
+  color: var(--good);
+}
+
+.summary-value.bad {
+  color: var(--bad);
+}
+
+.summary-label {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.month-grid-card {
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.weekday-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--muted);
+}
+
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.day-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1px;
+  min-height: 66px;
+  padding: 6px 2px 5px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.day-cell:active {
+  transform: translateY(1px);
+}
+
+.day-num {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.day-kcal {
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.day-delta {
+  min-height: 13px;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-bar {
+  display: block;
+  width: 100%;
+  height: 3px;
+  margin-top: 3px;
+  border-radius: 999px;
+  background: var(--bar-track);
+  overflow: hidden;
+}
+
+.day-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.day-cell.under .day-delta {
+  color: var(--good);
+}
+
+.day-cell.under .day-bar > span {
+  background: var(--good);
+}
+
+.day-cell.over {
+  background: var(--bad-bg);
+  border-color: var(--danger-border);
+}
+
+.day-cell.over .day-delta {
+  color: var(--bad);
+}
+
+.day-cell.over .day-bar > span {
+  background: var(--bad);
+}
+
+.day-cell.empty {
+  background: transparent;
+}
+
+.day-cell.empty .day-num {
+  color: var(--muted);
+}
+
+.day-cell.today {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.day-cell.future {
+  opacity: 0.4;
+}
+
+.day-cell:disabled {
+  cursor: default;
+}
+
+.day-spacer {
+  min-height: 66px;
+}
+
+.month-hint {
+  margin: 0 4px 8px;
 }
 
 .toast {
