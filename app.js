@@ -38,6 +38,9 @@ const GREETING_TERMS = [
   'my princess',
   'beautiful barbie',
   'pretty barbie',
+  'barbie girl',
+  'pretty barbie girl',
+  'gorgeous barbie',
   'shining star',
   'sweet princess',
   'gorgeous princess',
@@ -65,10 +68,10 @@ const GREETING_TERMS = [
 ];
 
 const GREETING_OPENERS = {
-  morning: ['Good morning', 'Morning', 'Rise and shine', 'Hey', 'Hello', 'Hi', 'Salam', 'سلام'],
-  afternoon: ['Good afternoon', 'Hey', 'Hello', 'Hi', 'Hi there', 'Salam', 'سلام'],
-  evening: ['Good evening', 'Hey', 'Hello', 'Hi', 'Salam', 'سلام'],
-  night: ['Good night', 'Hello night owl', 'Hey night owl', 'Hey', 'Hello', 'Salam', 'سلام'],
+  morning: ['Good morning', 'Morning', 'Rise and shine'],
+  afternoon: ['Good afternoon', 'Afternoon'],
+  evening: ['Good evening', 'Evening'],
+  night: ['Good night', 'Night night', 'Sweet dreams'],
 };
 
 const PRAISE_MESSAGES = [
@@ -107,6 +110,32 @@ const PRAISE_MESSAGES = [
   'Pretty and powerful 👑',
   'You are the moment 💅',
   'Sweet like you 🍓',
+  'That body is looking tea ☕✨',
+  'That body is tea ☕🔥',
+  'So sexy body 🔥',
+  'Body tea, always ☕💅',
+  'Body goals, honestly 🔥',
+  'That figure is tea ☕🔥',
+  'Serving body tea ☕✨',
+  'Sexy body, sexy soul 🔥💖',
+  'That body is a whole vibe 🔥',
+  'Baddest body in the game 💅',
+  'Waist is snatched, queen 💅',
+  'Glow is unreal today ✨',
+  'Body, face, everything on point 🔥',
+  'Look at that body, tea ☕',
+  'Curves and confidence 🔥',
+  'That body is art 🎨✨',
+  'Hot girl meal, hot girl energy 🔥',
+  'Pretty face, tea body ☕💅',
+  'Body looking tea, baddie 💅',
+  'Fit, fine and fed 💖',
+  'Body is bodying today 🔥',
+  'Stunning from head to toe ✨',
+  'That glow though 🌟',
+  'Sexy and well fed 🔥',
+  'Body tea, face gorgeous ☕💅',
+  'Hottest girl in the room 🔥',
   'Eshgham, slay 💅',
   'Jiggaram, you are amazing ✨',
   'Zendegim, look at you go 💖',
@@ -116,6 +145,18 @@ const PRAISE_MESSAGES = [
   'Nazaninam, pretty girl 💕',
   'Pariam, slay queen 💅',
   'Salam zendegim, you did so well 💖',
+  'Azizam, that body is tea ☕✨',
+  'Jiggaram, sexy body 🔥',
+  'Eshgham, body looking tea ☕💅',
+  'Zendegim, hottest girl 🔥',
+  'Janam, that figure is tea ☕💖',
+  'Delbaram, body goals 🔥',
+  'Eshgham, خوشگل و خوش‌اندام 😍',
+  'جیگرم، اندامت عالیه 🔥',
+  'عزیزم، هیکلت فوق‌العاده‌ست 🔥',
+  'عشقم، خوشگل و خوش‌اندامی 😍',
+  'زندگیم، ملکه‌ی خوش‌اندامم 👑',
+  'جانم، خوشگل‌تر از همیشه ✨',
   'عشقم، عالی بود ✨',
   'جیگرم، آفرین 💖',
   'زندگیم، داری عالی پیش میری 👑',
@@ -150,7 +191,6 @@ let greetingSignature = '';
 function pickGreeting() {
   const period = greetingPeriod(new Date().getHours());
   const term = randomFrom(GREETING_TERMS);
-  if (Math.random() < 0.25) return term.charAt(0).toUpperCase() + term.slice(1);
   return `${randomFrom(GREETING_OPENERS[period])} ${term}`;
 }
 
