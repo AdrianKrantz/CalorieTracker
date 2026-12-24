@@ -652,6 +652,557 @@ const ZOMER_PRAISE_MESSAGES = [
   'Jiggaram, hottest girl of the summer ☀️👑',
 ];
 
+const CHAHARSHANBE_GREETING_TERMS = [
+  'Chaharshanbe Suri princess',
+  'Chaharshanbe Suri queen',
+  'Chaharshanbe Suri barbie',
+  'Chaharshanbe Suri beauty',
+  'Chaharshanbe Suri sweetheart',
+  'Chaharshanbe Suri angel',
+  'fire festival princess',
+  'fire festival queen',
+  'fire princess',
+  'fire queen',
+  'fire barbie',
+  'fire beauty',
+  'fire angel',
+  'flame princess',
+  'flame queen',
+  'spark princess',
+  'spark queen',
+  'sparkle princess',
+  'sparkle queen',
+  'bonfire princess',
+  'bonfire queen',
+  'firelight princess',
+  'firelight beauty',
+  'little flame',
+  'sweet flame',
+  'golden spark',
+  'red spark',
+  'azizam',
+  'eshgham',
+  'jiggaram',
+  'zendegim',
+  'janam',
+  'delbaram',
+  'nazaninam',
+  'pariam',
+  'عزیزم',
+  'عشقم',
+  'جیگرم',
+];
+
+const CHAHARSHANBE_EMOJIS = ['🔥', '✨', '🎇', '⭐', '💗', '💖', '👑', '🧡', '❤️', '💅', '🌙', '☕'];
+
+const CHAHARSHANBE_PRAISE_MESSAGES = [
+  'Chaharshanbe Suri queen 🔥👑',
+  'Fire festival hottie 🔥💅',
+  'Sparkling brighter than the bonfire ✨🔥',
+  'You are the whole fire show 🔥👑',
+  'Jumping over flames, still the hottest 🔥💅',
+  'Sweetest flame of the night 🔥💖',
+  'Red spark, golden girl 🔥✨',
+  'Flame princess 👑🔥',
+  'Chaharshanbe Suri princess energy 🔥👑',
+  'You light up the whole night ✨🔥',
+  'Spark queen ✨👑',
+  'Pretty face, fire glow 🔥✨',
+  'Azizam, you are pure fire 🔥💖',
+  'Eshgham, hottest spark of the night ✨💅',
+  'Firelight looks good on you 🔥👑',
+  'Bonfire beauty 🔥💖',
+  'Golden spark, gorgeous girl ✨👑',
+  'Jiggaram, you are fire 🔥💅',
+  'Zendegim, brightest light of the night 🔥💖',
+  'Sparkle season, flame edition ✨🔥',
+  'Chaharshanbe Suri beauty, no contest 🔥👑',
+  'You are the spark everyone watches ✨🔥',
+  'Flame sweet, queen strong 🔥👑',
+  'Janam, jumping flames and pretty face 🔥💖',
+  'Delbaram, fire festival queen 🔥👑',
+  'That body is fire 🔥💅',
+  'Lovely flame, pretty smile 🔥💖',
+  'Red and gold, gorgeous girl 🔥✨',
+  'Fire queen, no contest 👑🔥',
+  'You ate that, spark girl 🔥💅',
+];
+
+const NOWRUZ_GREETING_TERMS = [
+  'Nowruz princess',
+  'Nowruz queen',
+  'Nowruz barbie',
+  'Nowruz beauty',
+  'Nowruz sweetheart',
+  'Nowruz angel',
+  'Nowruz star',
+  'Nowruz darling',
+  'haft-sin princess',
+  'haft-sin queen',
+  'haft-sin beauty',
+  'spring princess',
+  'spring queen',
+  'spring barbie',
+  'spring beauty',
+  'spring sweetheart',
+  'spring angel',
+  'sabzeh princess',
+  'sabzeh queen',
+  'tulip princess',
+  'tulip queen',
+  'goldfish princess',
+  'goldfish queen',
+  'painted egg princess',
+  'Isfahan Nowruz princess',
+  'Isfahan Nowruz queen',
+  'Isfahan spring beauty',
+  'Isfahan spring princess',
+  'sal-e no princess',
+  'sal-e no queen',
+  'azizam',
+  'eshgham',
+  'jiggaram',
+  'zendegim',
+  'janam',
+  'delbaram',
+  'nazaninam',
+  'pariam',
+  'عزیزم',
+  'عشقم',
+  'جیگرم',
+];
+
+const NOWRUZ_EMOJIS = ['🌱', '🌷', '🪞', '🐟', '🥚', '✨', '💗', '💖', '👑', '🌸', '💐', '💅'];
+
+const NOWRUZ_PRAISE_MESSAGES = [
+  'Nowruz Mubarak, gorgeous 🌱👑',
+  'Sal-e no, same beautiful girl 🌱💖',
+  'Haft-sin is pretty, but you are prettier 🪞✨',
+  'Nowruz queen 👑🌱',
+  'Isfahan spring looks good on you 🌷👑',
+  'Fresh start, fresh glow 🌱💖',
+  'Sabzeh green, heart golden 🌱💛',
+  'You are the whole spring table 🪞🌷',
+  'Nowruz princess energy 👑🌱',
+  'Azizam, new year new glow 🌱💖',
+  'Spring queen, no contest 👑🌷',
+  'Goldfish pretty, but you are prettier 🐟✨',
+  'Painted egg sweet, prettier girl 🥚💖',
+  'Nowruz beauty 🌱✨',
+  'Isfahan Nowruz princess 👑🌷',
+  'You bloom like spring 🌷💖',
+  'Sweet as samanu 🍯💖',
+  'Mirror, mirror, who is prettiest? You 🪞👑',
+  'Fresh flowers, fresher girl 🌷✨',
+  'Nowruz hottie 🌱💅',
+  'Spring barbie 🌸💅',
+  'Eshgham, you are the new year 🌱👑',
+  'Jiggaram, spring is your season 🌷💖',
+  'Pretty face, Nowruz glow 🪞✨',
+  'You make spring look good 🌷👑',
+  'Sabzeh sweet, queen strong 🌱👑',
+  'Zendegim, new year and still the prettiest 🌱💖',
+  'Nowruz queen with a golden heart 👑💛',
+  'Flowers bloom for you 🌷👑',
+  'Isfahan bridges and you, perfect 🌷👑',
+  'Nowruz Mubarak, sweetheart 🌱💗',
+  'Spring has your face 🌸✨',
+  'New year, same baddest girl 🌱💅',
+  'Pretty girl, pretty spring table 🪞🌷',
+];
+
+const SIZDAH_BEDAR_GREETING_TERMS = [
+  'Sizdah Bedar princess',
+  'Sizdah Bedar queen',
+  'Sizdah Bedar barbie',
+  'Sizdah Bedar beauty',
+  'Sizdah Bedar sweetheart',
+  'Nature Day princess',
+  'Nature Day queen',
+  'Nature Day beauty',
+  'picnic princess',
+  'picnic queen',
+  'picnic barbie',
+  'picnic beauty',
+  'kite princess',
+  'kite queen',
+  'kite barbie',
+  'spring picnic princess',
+  'spring picnic queen',
+  'park princess',
+  'park queen',
+  'meadow princess',
+  'meadow queen',
+  'river princess',
+  'river queen',
+  'Isfahan picnic princess',
+  'Isfahan picnic queen',
+  'Isfahan bridge princess',
+  'butterfly princess',
+  'flower princess',
+  'flower queen',
+  'spring sweetheart',
+  'azizam',
+  'eshgham',
+  'jiggaram',
+  'zendegim',
+  'janam',
+  'delbaram',
+  'nazaninam',
+  'pariam',
+  'عزیزم',
+  'عشقم',
+  'جیگرم',
+];
+
+const SIZDAH_BEDAR_EMOJIS = ['🪁', '🧺', '🌿', '🌉', '🦋', '🌸', '✨', '💗', '💖', '👑', '🌊', '💅'];
+
+const SIZDAH_BEDAR_PRAISE_MESSAGES = [
+  'Sizdah Bedar, prettiest picnic 🌿👑',
+  'Kite high, queen higher 🪁👑',
+  'Nature Day hottie 🌿💅',
+  'Spring picnic with the prettiest girl 🧺💖',
+  'Isfahan bridge views and you 🌉👑',
+  'Sizdah Bedar princess 👑🌿',
+  'Sweetest picnic date 🧺💖',
+  'Butterfly pretty 🦋✨',
+  'Grass green, smile bright 🌿💖',
+  'Sizdah Bedar beauty 🌿✨',
+  'You make Nature Day look good 🌿💅',
+  'Kite princess 🪁👑',
+  'Flowers in your hair, sun on your face 🌸☀️',
+  'Isfahan picnic queen 👑🧺',
+  'Pretty face, park day 🌿💖',
+  'Azizam, you are the whole spring 🌿👑',
+  'Eshgham, prettiest girl at the picnic 🧺💖',
+  'Jiggaram, nature looks good on you 🌿👑',
+  'Zendegim, kite flying with the hottest girl 🪁💅',
+  'Sizdah Bedar queen, no contest 👑🌿',
+  'Green grass, golden girl 🌿✨',
+  'Bridge and river and you 🌉💖',
+  'You bloom like a meadow 🌸👑',
+  'Spring picnic sweetheart 🧺💗',
+  'Nature Day princess 🌿👸',
+  'Kite queen, pretty face 🪁👑',
+  'Sweet like spring air 🌿💖',
+  'Lovely day, lovelier girl 🌸👑',
+  'Water sparkling, you sparkling more 🌊✨',
+  'Picnic blanket, princess energy 🧺👑',
+  'Sizdah Bedar sweetheart 🌿💖',
+  'You are the best part of nature 🌿👑',
+];
+
+const YALDA_GREETING_TERMS = [
+  'Yalda princess',
+  'Yalda queen',
+  'Yalda barbie',
+  'Yalda beauty',
+  'Yalda sweetheart',
+  'Yalda angel',
+  'Yalda star',
+  'Yalda darling',
+  'pomegranate princess',
+  'pomegranate queen',
+  'pomegranate beauty',
+  'watermelon princess',
+  'watermelon queen',
+  'candlelight princess',
+  'candlelight queen',
+  'candlelight beauty',
+  'Hafez princess',
+  'Hafez queen',
+  'longest night princess',
+  'longest night queen',
+  'longest night beauty',
+  'winter night princess',
+  'winter night queen',
+  'lantern princess',
+  'lantern queen',
+  'Isfahan Yalda princess',
+  'Isfahan Yalda queen',
+  'Isfahan Yalda beauty',
+  'azizam',
+  'eshgham',
+  'jiggaram',
+  'zendegim',
+  'janam',
+  'delbaram',
+  'nazaninam',
+  'pariam',
+  'عزیزم',
+  'عشقم',
+  'جیگرم',
+];
+
+const YALDA_EMOJIS = ['🍎', '🍉', '🕯️', '📖', '🌙', '✨', '⭐', '💗', '💖', '👑', '🔥', '💅'];
+
+const YALDA_PRAISE_MESSAGES = [
+  'Yalda Mubarak, zendegim 🍎🕯️',
+  'Sweetest pomegranate of the night 🍎💖',
+  'Longest night, prettiest girl 🌙👑',
+  'Yalda queen 🍉👑',
+  'Candlelight looks good on you 🕯️✨',
+  'Yalda hottie 🍎💅',
+  'Hafez would write poems about you 📖👑',
+  'Isfahan Yalda with you is perfect 🌙👑',
+  'That body is tea, Yalda edition ☕🍎',
+  'Pomegranate sweet, queen strong 🍎👑',
+  'Yalda princess energy 🕯️👑',
+  'Azizam, you light up the longest night 🕯️💖',
+  'Eshgham, sweet as watermelon 🍉💖',
+  'Jiggaram, prettiest girl of winter night 🌙👑',
+  'Zendegim, Yalda is yours 🍎👑',
+  'Candlelight and pretty face 🕯️💖',
+  'Winter night hottie 🌙💅',
+  'Yalda beauty, no contest 🍎✨',
+  'Stars above, prettier girl below ⭐👑',
+  'Longest night, warmest heart 🌙💖',
+  'Sweet pomegranate, sweetest smile 🍎💖',
+  'Yalda sweetheart 🕯️💗',
+  'Hafez, candles and the prettiest girl 📖🕯️',
+  'Isfahan Yalda queen 👑🌙',
+  'Red fruit, glowing girl 🍎✨',
+  'You are the whole Yalda table 🍉👑',
+  'Yalda night, gorgeous girl 🌙💖',
+  'Janam, sweetest night of the year 🍎👑',
+  'Delbaram, candlelight queen 🕯️👑',
+  'You make winter night look warm 🌙💖',
+  'Pomegranate princess 🍎👸',
+  'Yalda angel 🕯️👸',
+  'Loveliest girl of the longest night 🌙👑',
+];
+
+const SADEH_GREETING_TERMS = [
+  'Sadeh princess',
+  'Sadeh queen',
+  'Sadeh barbie',
+  'Sadeh beauty',
+  'Sadeh sweetheart',
+  'Sadeh angel',
+  'winter fire princess',
+  'winter fire queen',
+  'winter fire beauty',
+  'firelight princess',
+  'firelight queen',
+  'bonfire princess',
+  'bonfire queen',
+  'bonfire beauty',
+  'hearth princess',
+  'hearth queen',
+  'ember princess',
+  'ember queen',
+  'ember beauty',
+  'sun wheel princess',
+  'sun wheel queen',
+  'midwinter princess',
+  'midwinter queen',
+  'midwinter beauty',
+  'Isfahan Sadeh princess',
+  'Isfahan Sadeh queen',
+  'azizam',
+  'eshgham',
+  'jiggaram',
+  'zendegim',
+  'janam',
+  'delbaram',
+  'nazaninam',
+  'pariam',
+  'عزیزم',
+  'عشقم',
+  'جیگرم',
+];
+
+const SADEH_EMOJIS = ['🔥', '🌙', '⭐', '✨', '🧡', '❤️', '💗', '💖', '👑', '☀️', '🕯️', '💅'];
+
+const SADEH_PRAISE_MESSAGES = [
+  'Sadeh Mubarak 🔥👑',
+  'Warmest fire, prettiest girl 🔥💖',
+  'Winter fire hottie 🔥💅',
+  'Sadeh princess 👑🔥',
+  'You are the brightest flame 🔥✨',
+  'Bonfire beauty 🔥👑',
+  'Ember glow, gorgeous girl 🔥💖',
+  'Midwinter queen 👑🌙',
+  'Sadeh beauty ✨🔥',
+  'Azizam, warmest heart of winter 🔥💖',
+  'Eshgham, you light up the cold night 🔥🌙',
+  'Jiggaram, firelight princess 🔥👑',
+  'Zendegim, Sadeh queen 👑🔥',
+  'Pretty face, fire glow 🔥✨',
+  'Golden flames, golden girl 🔥👑',
+  'You are the whole bonfire 🔥💅',
+  'Winter night, warmest girl 🌙🔥',
+  'Spark sweet, queen strong ✨👑',
+  'Sadeh sweetheart 🔥💗',
+  'Firelight looks good on you 🔥👑',
+  'Sun wheel princess ☀️👑',
+  'Hearth and home and pretty face 🔥💖',
+  'You make winter warm 🔥💗',
+  'Ember queen, no contest 👑🔥',
+  'Sadeh hottie 🔥💅',
+  'Janam, brightest spark of the night ✨🔥',
+  'Delbaram, fire queen 👑🔥',
+  'Burning bright, gorgeous girl 🔥✨',
+  'Sadeh night, hottest girl 🌙💅',
+  'You are the warmth of winter 🔥💖',
+  'Flame princess, pretty smile 🔥👑',
+];
+
+const SEPANDARMAZGAN_GREETING_TERMS = [
+  'Sepandarmazgan princess',
+  'Sepandarmazgan queen',
+  'Sepandarmazgan barbie',
+  'Sepandarmazgan beauty',
+  'Sepandarmazgan sweetheart',
+  'Sepandarmazgan angel',
+  'love day princess',
+  'love day queen',
+  'love day barbie',
+  'love day beauty',
+  'love day sweetheart',
+  'rose princess',
+  'rose queen',
+  'rose barbie',
+  'rose beauty',
+  'rose sweetheart',
+  'Persian love princess',
+  'Persian love queen',
+  'Persian rose beauty',
+  'heart princess',
+  'heart queen',
+  'sweetheart princess',
+  'sweetheart queen',
+  'Isfahan rose princess',
+  'Isfahan rose queen',
+  'azizam',
+  'eshgham',
+  'jiggaram',
+  'zendegim',
+  'janam',
+  'delbaram',
+  'nazaninam',
+  'pariam',
+  'عزیزم',
+  'عشقم',
+  'جیگرم',
+];
+
+const SEPANDARMAZGAN_EMOJIS = ['🌹', '💗', '💖', '❤️', '💕', '✨', '👑', '🎁', '💌', '🕯️', '🌸', '💅'];
+
+const SEPANDARMAZGAN_PRAISE_MESSAGES = [
+  'Sepandarmazgan Mubarak, eshgham 💗',
+  'Love day queen 👑🌹',
+  'Prettiest rose 🌹💖',
+  'Sepandarmazgan princess 👑💗',
+  'Love day beauty 🌹✨',
+  'Sweetest heart in the world 💗👑',
+  'Rose princess, pretty face 🌹👸',
+  'Azizam, you are love 💗👑',
+  'Eshgham, sweetest girl alive 🌹💖',
+  'Jiggaram, love day hottie 💗💅',
+  'Zendegim, prettiest rose 🌹👑',
+  'Love is you, gorgeous girl 💗✨',
+  'Heart sweet, queen strong 💗👑',
+  'You are the whole bouquet 🌹💅',
+  'Love day sweetheart 💗💖',
+  'Rose petal soft, queen strong 🌹👑',
+  'Pretty face, loving heart 🌹💖',
+  'Sepandarmazgan beauty ✨🌹',
+  'Love day princess energy 👑💗',
+  'Sweetest love letter 💌💖',
+  'Janam, love day queen 👑💗',
+  'Delbaram, rose of the day 🌹👑',
+  'Love day glow 🌹✨',
+  'You make love day look good 💗💅',
+  'Heart of gold, face of an angel 💗👑',
+  'Pink hearts for you 💕💖',
+  'Sepandarmazgan sweetheart 🌹💗',
+  'Love day princess, no contest 👑🌹',
+  'Roses are pretty, you are prettier 🌹👑',
+  'Sweetest smile, sweetest heart 🌹💖',
+  'You are the whole love story 💌👑',
+  'Gift wrapped in love 🎁💖',
+];
+
+const MEHREGAN_GREETING_TERMS = [
+  'Mehregan princess',
+  'Mehregan queen',
+  'Mehregan barbie',
+  'Mehregan beauty',
+  'Mehregan sweetheart',
+  'Mehregan angel',
+  'Mehregan star',
+  'autumn princess',
+  'autumn queen',
+  'autumn barbie',
+  'autumn beauty',
+  'autumn sweetheart',
+  'autumn angel',
+  'harvest princess',
+  'harvest queen',
+  'harvest beauty',
+  'golden princess',
+  'golden queen',
+  'golden beauty',
+  'golden girl',
+  'amber princess',
+  'amber queen',
+  'amber beauty',
+  'pomegranate princess',
+  'pomegranate queen',
+  'Persian autumn princess',
+  'Persian autumn queen',
+  'Isfahan autumn princess',
+  'Isfahan autumn queen',
+  'azizam',
+  'eshgham',
+  'jiggaram',
+  'zendegim',
+  'janam',
+  'delbaram',
+  'nazaninam',
+  'pariam',
+  'عزیزم',
+  'عشقم',
+  'جیگرم',
+];
+
+const MEHREGAN_EMOJIS = ['🍂', '🍁', '🌼', '✨', '🧡', '💛', '💗', '💖', '👑', '🍎', '🌾', '💅'];
+
+const MEHREGAN_PRAISE_MESSAGES = [
+  'Mehregan Mubarak, eshgham 🍂',
+  'Autumn queen 🍁👑',
+  'Golden like Mehr ✨👑',
+  'Mehregan princess 👑🍂',
+  'Harvest beauty 🍁✨',
+  'Autumn glow, gorgeous girl 🍂💖',
+  'Amber queen, no contest 👑🍁',
+  'You are the prettiest leaf of autumn 🍁💖',
+  'Mehregan sweetheart 🍂💗',
+  'Golden girl, golden heart 🍁👑',
+  'Azizam, autumn looks good on you 🍂💖',
+  'Eshgham, harvest queen 🍁👑',
+  'Jiggaram, golden beauty 🍂✨',
+  'Zendegim, prettiest girl of autumn 🍁💅',
+  'Pomegranate sweet, autumn queen 🍎👑',
+  'Wheat golden, girl gorgeous 🌾👑',
+  'You are the whole harvest 🍂👑',
+  'Mehregan beauty, no contest 🍁✨',
+  'Autumn hottie 🍁💅',
+  'Marigold pretty, prettier girl 🌼💖',
+  'Mehregan queen 👑🍂',
+  'Sweet autumn smile 🍁💖',
+  'Golden hour all autumn for you 🍂☀️',
+  'You make autumn look warm 🍁💖',
+  'Pretty face, autumn glow 🍂✨',
+  'Janam, harvest sweetheart 🌾💗',
+  'Delbaram, autumn princess 👑🍁',
+  'Leaves falling, pretty girl glowing 🍂💖',
+  'Mehregan star ✨🍁',
+  'Persian autumn beauty 🍁👑',
+  'You are the best part of autumn 🍂👑',
+];
+
 const PRAISE_MESSAGES = [
   'Slay queen 💅',
   'Slay, queen! 👑',
@@ -913,20 +1464,121 @@ function isKingsDayWindow(date) {
   return diff === -1 || diff === 0;
 }
 
+function jalaliDiv(a, b) {
+  return Math.trunc(a / b);
+}
+
+function jalaliMod(a, b) {
+  return a - Math.trunc(a / b) * b;
+}
+
+const JALALI_BREAKS = [-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178];
+
+function jalCal(jy) {
+  // Jalali calendar break years (jalaali algorithm); valid for Solar Hijri years 1178-3177.
+  const gy = jy + 621;
+  let leapJ = -14;
+  let jp = JALALI_BREAKS[0];
+  let jump = 0;
+  for (let i = 1; i < JALALI_BREAKS.length; i += 1) {
+    const jm = JALALI_BREAKS[i];
+    jump = jm - jp;
+    if (jy < jm) break;
+    leapJ = leapJ + jalaliDiv(jump, 33) * 8 + jalaliDiv(jalaliMod(jump, 33), 4);
+    jp = jm;
+  }
+  let n = jy - jp;
+  leapJ = leapJ + jalaliDiv(n, 33) * 8 + jalaliDiv(jalaliMod(n, 33) + 3, 4);
+  if (jalaliMod(jump, 33) === 4 && jump - n === 4) leapJ += 1;
+  const leapG = jalaliDiv(gy, 4) - jalaliDiv((jalaliDiv(gy, 100) + 1) * 3, 4) - 150;
+  const march = 20 + leapJ - leapG;
+  if (jump - n < 6) n = n - jump + jalaliDiv(jump + 4, 33) * 33;
+  let leap = jalaliMod(jalaliMod(n + 1, 33) - 1, 4);
+  if (leap === -1) leap = 4;
+  return { leap, gy, march };
+}
+
+function gregorianToDay(gy, gm, gd) {
+  let d = jalaliDiv((gy + jalaliDiv(gm - 8, 6) + 100100) * 1461, 4) + jalaliDiv(153 * jalaliMod(gm + 9, 12) + 2, 5) + gd - 34840408;
+  d = d - jalaliDiv(jalaliDiv(gy + 100100 + jalaliDiv(gm - 8, 6), 100) * 3, 4) + 752;
+  return d;
+}
+
+function dayToGregorian(jdn) {
+  let j = 4 * jdn + 139361631;
+  j = j + jalaliDiv(jalaliDiv(4 * jdn + 183187720, 146097) * 3, 4) * 4 - 3908;
+  const i = jalaliDiv(jalaliMod(j, 1461), 4) * 5 + 308;
+  const gd = jalaliDiv(jalaliMod(i, 153), 5) + 1;
+  const gm = jalaliMod(jalaliDiv(i, 153), 12) + 1;
+  const gy = jalaliDiv(j, 1461) - 100100 + jalaliDiv(8 - gm, 6);
+  return { gy, gm, gd };
+}
+
+function jalaliToDay(jy, jm, jd) {
+  const r = jalCal(jy);
+  return gregorianToDay(r.gy, 3, r.march) + (jm - 1) * 31 - jalaliDiv(jm, 7) * (jm - 7) + jd - 1;
+}
+
+function dayToJalali(jdn) {
+  const gy = dayToGregorian(jdn).gy;
+  let jy = gy - 621;
+  const r = jalCal(jy);
+  const jdn1f = gregorianToDay(gy, 3, r.march);
+  let k = jdn - jdn1f;
+  if (k >= 0) {
+    if (k <= 185) return { jy, jm: 1 + jalaliDiv(k, 31), jd: jalaliMod(k, 31) + 1 };
+    k -= 186;
+  } else {
+    jy -= 1;
+    k += 179;
+    if (r.leap === 1) k += 1;
+  }
+  return { jy, jm: 7 + jalaliDiv(k, 30), jd: jalaliMod(k, 30) + 1 };
+}
+
+function jalaliOf(date) {
+  return dayToJalali(gregorianToDay(date.getFullYear(), date.getMonth() + 1, date.getDate()));
+}
+
+function nowruzDate(gy) {
+  const g = dayToGregorian(jalaliToDay(gy - 621, 1, 1));
+  return new Date(g.gy, g.gm - 1, g.gd);
+}
+
+function chaharshanbeSuriWindow(date) {
+  // Last Wednesday before Nowruz, plus the Tuesday evening before it.
+  const nowruz = nowruzDate(date.getFullYear());
+  const lastWed = new Date(nowruz.getFullYear(), nowruz.getMonth(), nowruz.getDate());
+  do {
+    lastWed.setDate(lastWed.getDate() - 1);
+  } while (lastWed.getDay() !== 3);
+  const diff = dayNumber(date) - dayNumber(lastWed);
+  return diff === -1 || diff === 0;
+}
+
 function seasonInfo(date) {
   const month = date.getMonth();
   const day = date.getDate();
   const year = date.getFullYear();
-  // Priority: Koningsdag > Easter (Good Friday to Easter Monday) > Lente > Zomer > Christmas > New Year.
+  // Priority: Koningsdag > Yalda > Christmas > New Year > Persian days > Easter > Lente > Zomer.
   if (isKingsDayWindow(date)) return { key: 'kings-day', year };
+  const j = jalaliOf(date);
+  // Yalda: night of 30 Azar and 1 Dey (around 20-21 December) wins over Christmas.
+  if ((j.jm === 9 && j.jd === 30) || (j.jm === 10 && j.jd === 1)) return { key: 'yalda', year };
+  if (month === 11 && day <= 26) return { key: 'christmas', year };
+  if (month === 0 && day <= 15) return { key: 'new-year', year };
+  if (j.jm === 11 && j.jd === 10) return { key: 'sadeh', year };
+  if ((j.jm === 11 && j.jd === 29) || (j.jm === 12 && j.jd === 5)) return { key: 'sepandarmazgan', year };
+  if (chaharshanbeSuriWindow(date)) return { key: 'chaharshanbe-suri', year };
+  if (j.jm === 1 && j.jd <= 12) return { key: 'nowruz', year };
+  if (j.jm === 1 && j.jd === 13) return { key: 'sizdah-bedar', year };
+  if (j.jm === 7 && j.jd === 16) return { key: 'mehregan', year };
   if (month >= 2 && month <= 4) {
     const diff = dayNumber(date) - dayNumber(easterSunday(year));
     if (diff >= -2 && diff <= 1) return { key: 'easter', year };
   }
   if ((month === 2 && day >= 20) || month === 3 || month === 4) return { key: 'lente', year };
   if (month >= 5 && month <= 7) return { key: 'zomer', year };
-  if (month === 11 && day <= 26) return { key: 'christmas', year };
-  if (month === 0 && day <= 15) return { key: 'new-year', year };
   return null;
 }
 
@@ -937,6 +1589,13 @@ const SEASON_GREETINGS = {
   easter: { terms: EASTER_GREETING_TERMS, emojis: EASTER_EMOJIS },
   lente: { terms: LENTE_GREETING_TERMS, emojis: LENTE_EMOJIS },
   zomer: { terms: ZOMER_GREETING_TERMS, emojis: ZOMER_EMOJIS },
+  'chaharshanbe-suri': { terms: CHAHARSHANBE_GREETING_TERMS, emojis: CHAHARSHANBE_EMOJIS },
+  nowruz: { terms: NOWRUZ_GREETING_TERMS, emojis: NOWRUZ_EMOJIS },
+  'sizdah-bedar': { terms: SIZDAH_BEDAR_GREETING_TERMS, emojis: SIZDAH_BEDAR_EMOJIS },
+  yalda: { terms: YALDA_GREETING_TERMS, emojis: YALDA_EMOJIS },
+  sadeh: { terms: SADEH_GREETING_TERMS, emojis: SADEH_EMOJIS },
+  sepandarmazgan: { terms: SEPANDARMAZGAN_GREETING_TERMS, emojis: SEPANDARMAZGAN_EMOJIS },
+  mehregan: { terms: MEHREGAN_GREETING_TERMS, emojis: MEHREGAN_EMOJIS },
 };
 
 const SEASON_PRAISE = {
@@ -946,6 +1605,13 @@ const SEASON_PRAISE = {
   easter: EASTER_PRAISE_MESSAGES,
   lente: LENTE_PRAISE_MESSAGES,
   zomer: ZOMER_PRAISE_MESSAGES,
+  'chaharshanbe-suri': CHAHARSHANBE_PRAISE_MESSAGES,
+  nowruz: NOWRUZ_PRAISE_MESSAGES,
+  'sizdah-bedar': SIZDAH_BEDAR_PRAISE_MESSAGES,
+  yalda: YALDA_PRAISE_MESSAGES,
+  sadeh: SADEH_PRAISE_MESSAGES,
+  sepandarmazgan: SEPANDARMAZGAN_PRAISE_MESSAGES,
+  mehregan: MEHREGAN_PRAISE_MESSAGES,
 };
 
 const SEASON_MOTIFS = {
@@ -1082,6 +1748,149 @@ const SEASON_MOTIFS = {
       paths: '<path d="M7 6h10l-1.2 14H8.2L7 6zM7.6 10h8.8M10.5 10l1.5 10M13.5 10 12 20M10 4h4"/>',
     },
   ],
+  'chaharshanbe-suri': [
+    {
+      rotate: false,
+      paths: '<path d="M12 3c2.5 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.5 1 1.5 1.5 2 1 0-2-.5-4 1-5.5zM9 21h6"/>',
+    },
+    {
+      rotate: true,
+      paths: '<path d="M12 2c.8 5.5 4.5 9.2 10 10-5.5.8-9.2 4.5-10 10-.8-5.5-4.5-9.2-10-10 5.5-.8 9.2-4.5 10-10z"/>',
+    },
+    {
+      rotate: true,
+      paths: '<path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.3l6.1-.7L12 3z"/>',
+    },
+    { rotate: false, paths: '<path d="M9 4h6M10 4v2M14 4v2M8 8h8l1 8H7l1-8zM12 8v8M9 21h6M12 16v5"/>' },
+    {
+      rotate: true,
+      paths: '<path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/><circle cx="12" cy="12" r="2"/>',
+    },
+    { rotate: false, paths: '<path d="M9 3v6M15 3v6M9 9h6v9a3 3 0 0 1-6 0V9zM11 13v2M13 13v2"/>' },
+  ],
+  nowruz: [
+    {
+      rotate: false,
+      paths: '<path d="M12 21v-9M12 12c-3 0-5-2-5-5 3 0 5 2 5 5zM12 12c3 0 5-2 5-5-3 0-5 2-5 5zM8 21h8"/>',
+    },
+    {
+      rotate: true,
+      paths: '<path d="M12 3c3.6 0 6 5.2 6 9.2A6 6 0 0 1 6 12.2C6 8.2 8.4 3 12 3zM8 11c2.2-1.4 5.8-1.4 8 0M8.6 15.2c1.8-1 4.8-1 6.8 0"/>',
+    },
+    { rotate: false, paths: '<path d="M4 12c3-4 9-4 12 0-3 4-9 4-12 0zM16 12l4-3v6l-4-3zM7.5 11.5h.5"/>' },
+    {
+      rotate: false,
+      paths: '<ellipse cx="12" cy="9" rx="5" ry="6"/><path d="M12 15v6M9.5 21h5M10 8c.8-1.2 2-1.8 3-1.8"/>',
+    },
+    {
+      rotate: false,
+      paths: '<path d="M5 21V9c0-3 3-5 7-5s7 2 7 5v12M3 21h18M9 21v-6c0-2 1.3-3.5 3-3.5s3 1.5 3 3.5v6M12 4v3"/>',
+    },
+    { rotate: false, paths: '<path d="M9 10h6v11H9zM12 10V7M12 4c1.5 1.5 1.5 3 0 3s-1.5-1.5 0-3zM8 21h8"/>' },
+  ],
+  'sizdah-bedar': [
+    {
+      rotate: true,
+      paths: '<path d="M12 2l7 7-7 8-7-8 7-7zM12 17v5M12 9v4M9.5 4.5 12 7l2.5-2.5"/>',
+    },
+    { rotate: false, paths: '<path d="M4 10h16l-1.5 9h-13L4 10zM7 10a5 5 0 0 1 10 0M9 14v3M12 14v4M15 14v3"/>' },
+    {
+      rotate: false,
+      paths: '<path d="M2 14h20M5 14v7M19 14v7M7 14c0-2 1.3-3 2.5-3s2.5 1 2.5 3M14 14c0-2 1.3-3 2.5-3s2.5 1 2.5 3M3 21h18M9.5 14v7M14.5 14v7"/>',
+    },
+    {
+      rotate: true,
+      paths: '<path d="M12 12V7.5M12 12c-2-4-6-4-6-1s3 5 6 1zM12 12c2-4 6-4 6-1s-3 5-6 1zM12 12c-2 3-5 4-4 6s4 0 4-6zM12 12c2 3 5 4 4 6s-4 0-4-6z"/>',
+    },
+    {
+      rotate: false,
+      paths: '<path d="M2 8c2.5-1.5 5-1.5 7.5 0s5 1.5 7.5 0 3-1 5 0M2 13c2.5-1.5 5-1.5 7.5 0s5 1.5 7.5 0 3-1 5 0M2 18c2.5-1.5 5-1.5 7.5 0s5 1.5 7.5 0 3-1 5 0"/>',
+    },
+    {
+      rotate: false,
+      paths: '<path d="M12 21v-9M12 12c-3 0-5-2-5-5 3 0 5 2 5 5zM12 12c3 0 5-2 5-5-3 0-5 2-5 5zM8 21h8"/>',
+    },
+  ],
+  yalda: [
+    {
+      rotate: true,
+      paths: '<circle cx="12" cy="14" r="7"/><path d="M9.5 7.5 12 4l2.5 3.5M10 7h4M10 12.5h.01M14 12.5h.01M12 15.5h.01M9.5 16.5h.01M14.5 16.5h.01M12 11h.01"/>',
+    },
+    { rotate: true, paths: '<path d="M3 17a14 14 0 0 1 18-11L3 17zM8 14l1-2M12 11l1-2M16 8l1-2"/>' },
+    { rotate: false, paths: '<path d="M9 10h6v11H9zM12 10V7M12 4c1.5 1.5 1.5 3 0 3s-1.5-1.5 0-3zM8 21h8"/>' },
+    {
+      rotate: false,
+      paths: '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1V5zM12 6v14M7 9h2M15 9h2M7 12h2M15 12h2"/>',
+    },
+    { rotate: false, paths: '<path d="M9 4h6M10 4v2M14 4v2M8 8h8l1 8H7l1-8zM12 8v8M9 21h6M12 16v5"/>' },
+    {
+      rotate: true,
+      paths: '<path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.3l6.1-.7L12 3z"/>',
+    },
+  ],
+  sadeh: [
+    {
+      rotate: false,
+      paths: '<path d="M12 3c2.5 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.5 1 1.5 1.5 2 1 0-2-.5-4 1-5.5zM4 20l16-4M4 16l16 4"/>',
+    },
+    {
+      rotate: false,
+      paths: '<path d="M12 3c2.5 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.5 1 1.5 1.5 2 1 0-2-.5-4 1-5.5zM9 21h6"/>',
+    },
+    {
+      rotate: true,
+      paths: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+    },
+    { rotate: true, paths: '<path d="M15 3a8 8 0 1 0 6 12A7 7 0 0 1 15 3z"/>' },
+    {
+      rotate: true,
+      paths: '<path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.3l6.1-.7L12 3z"/>',
+    },
+    {
+      rotate: true,
+      paths: '<path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/><circle cx="12" cy="12" r="2"/>',
+    },
+  ],
+  sepandarmazgan: [
+    {
+      rotate: false,
+      paths: '<circle cx="12" cy="9" r="5"/><path d="M12 6a3 3 0 1 1 0 6M12 14v7M9 18c1.5 1.5 4.5 1.5 6 0"/>',
+    },
+    {
+      rotate: false,
+      paths: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+    },
+    { rotate: false, paths: '<path d="M3 6h18v12H3zM3 6l9 7 9-7"/>' },
+    { rotate: false, paths: '<path d="M9 10h6v11H9zM12 10V7M12 4c1.5 1.5 1.5 3 0 3s-1.5-1.5 0-3zM8 21h8"/>' },
+    {
+      rotate: false,
+      paths: '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3-5-3-5-1s3 1.5 5 1zM12 7c1.5-3 5-3 5-1s-3 1.5-5 1z"/>',
+    },
+    {
+      rotate: true,
+      paths: '<path d="M12 2c.8 5.5 4.5 9.2 10 10-5.5.8-9.2 4.5-10 10-.8-5.5-4.5-9.2-10-10 5.5-.8 9.2-4.5 10-10z"/>',
+    },
+  ],
+  mehregan: [
+    { rotate: true, paths: '<path d="M5 19C5 10 11 5 19 5c0 8-5 14-14 14zM5 19l9-9"/>' },
+    {
+      rotate: true,
+      paths: '<circle cx="12" cy="14" r="7"/><path d="M9.5 7.5 12 4l2.5 3.5M10 7h4M10 12.5h.01M14 12.5h.01M12 15.5h.01M9.5 16.5h.01M14.5 16.5h.01M12 11h.01"/>',
+    },
+    {
+      rotate: true,
+      paths: '<path d="M12 3v5M12 16v5M3 12h5M16 12h5M5.6 5.6l3.5 3.5M14.9 14.9l3.5 3.5M18.4 5.6l-3.5 3.5M9.1 14.9l-3.5 3.5"/><circle cx="12" cy="12" r="3"/>',
+    },
+    {
+      rotate: true,
+      paths: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+    },
+    { rotate: false, paths: '<path d="M4 10h16l-1.5 9h-13L4 10zM7 10a5 5 0 0 1 10 0M9 14v3M12 14v4M15 14v3"/>' },
+    {
+      rotate: false,
+      paths: '<path d="M12 21V7M12 9c-2 0-3-1.5-3-3 2 0 3 1.5 3 3zM12 9c2 0 3-1.5 3-3-2 0-3 1.5-3 3zM12 13c-2 0-3-1.5-3-3 2 0 3 1.5 3 3zM12 13c2 0 3-1.5 3-3-2 0-3 1.5-3 3zM12 17c-2 0-3-1.5-3-3 2 0 3 1.5 3 3zM12 17c2 0 3-1.5 3-3-2 0-3 1.5-3 3z"/>',
+    },
+  ],
 };
 
 const SEASON_MOTIF_COLORS = {
@@ -1091,6 +1900,13 @@ const SEASON_MOTIF_COLORS = {
   easter: ['#f472b6', '#fbbf24', '#a78bfa', '#34d399', '#fb923c', '#60a5fa'],
   lente: ['#f472b6', '#f59e0b', '#22c55e', '#38bdf8', '#fb7185', '#eab308'],
   zomer: ['#f59e0b', '#38bdf8', '#fb7185', '#facc15', '#fb923c', '#34d399'],
+  'chaharshanbe-suri': ['#ef4444', '#f97316', '#facc15', '#b91c1c', '#fb923c', '#f59e0b'],
+  nowruz: ['#16a34a', '#0ea5e9', '#f472b6', '#f59e0b', '#ec4899', '#facc15'],
+  'sizdah-bedar': ['#16a34a', '#0ea5e9', '#f59e0b', '#fb7185', '#22c55e', '#38bdf8'],
+  yalda: ['#be123c', '#f59e0b', '#6366f1', '#e11d48', '#fbbf24', '#fb7185'],
+  sadeh: ['#f97316', '#f59e0b', '#ef4444', '#6366f1', '#fbbf24', '#fb923c'],
+  sepandarmazgan: ['#e11d48', '#ec4899', '#f472b6', '#f59e0b', '#fb7185', '#be123c'],
+  mehregan: ['#b45309', '#f59e0b', '#dc2626', '#d97706', '#eab308', '#fb7185'],
 };
 
 const SEASON_BULB_COLORS = {
@@ -1100,6 +1916,13 @@ const SEASON_BULB_COLORS = {
   easter: ['#f9a8d4', '#fde68a', '#c4b5fd', '#86efac', '#fbcfe8', '#a5b4fc'],
   lente: ['#f472b6', '#f59e0b', '#fb7185', '#34d399', '#eab308', '#f9a8d4'],
   zomer: ['#facc15', '#38bdf8', '#fb923c', '#f472b6', '#4ade80', '#fde047'],
+  'chaharshanbe-suri': ['#ef4444', '#f97316', '#facc15', '#fb923c', '#fde68a', '#dc2626'],
+  nowruz: ['#22c55e', '#38bdf8', '#f472b6', '#facc15', '#86efac', '#f9a8d4'],
+  'sizdah-bedar': ['#4ade80', '#38bdf8', '#facc15', '#fb923c', '#86efac', '#f9a8d4'],
+  yalda: ['#e11d48', '#fbbf24', '#fb7185', '#6366f1', '#fde68a', '#f59e0b'],
+  sadeh: ['#f97316', '#facc15', '#6366f1', '#fb923c', '#ef4444', '#fde68a'],
+  sepandarmazgan: ['#f472b6', '#fb7185', '#f9a8d4', '#e11d48', '#fbbf24', '#fbcfe8'],
+  mehregan: ['#f59e0b', '#b45309', '#facc15', '#fb923c', '#ef4444', '#fde68a'],
 };
 
 function pickSeasonSpot(radius, placed, width, height, gap) {
