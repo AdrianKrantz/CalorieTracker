@@ -15,7 +15,7 @@
   <link rel="icon" href="icons/favicon.svg?v=4" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
   <div class="app">
@@ -176,22 +176,22 @@
       <img id="editorPreview" class="preview" alt="Meal photo preview" hidden>
       <div class="field-grid">
         <label class="field span2"><span>Meal name</span>
-          <input id="fName" type="text" autocomplete="off" placeholder="e.g. French toast with strawberries">
+          <input id="fName" type="text" autocomplete="off" maxlength="80" placeholder="e.g. French toast with strawberries">
         </label>
         <label class="field"><span>Calories (kcal)</span>
-          <input id="fCal" type="number" inputmode="numeric" min="0" step="1" placeholder="0">
+          <input id="fCal" type="number" inputmode="numeric" min="0" max="20000" step="1" placeholder="0">
         </label>
         <label class="field"><span>Protein (g)</span>
-          <input id="fPro" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0">
+          <input id="fPro" type="number" inputmode="decimal" min="0" max="2000" step="0.1" placeholder="0">
         </label>
         <label class="field"><span>Carbs (g)</span>
-          <input id="fCarb" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0">
+          <input id="fCarb" type="number" inputmode="decimal" min="0" max="2000" step="0.1" placeholder="0">
         </label>
         <label class="field"><span>Fat (g)</span>
-          <input id="fFat" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0">
+          <input id="fFat" type="number" inputmode="decimal" min="0" max="2000" step="0.1" placeholder="0">
         </label>
         <label class="field span2"><span>Ingredients (one per line)</span>
-          <textarea id="fIng" rows="3" placeholder="French toast&#10;Strawberries&#10;Maple syrup"></textarea>
+          <textarea id="fIng" rows="3" maxlength="500" placeholder="French toast&#10;Strawberries&#10;Maple syrup"></textarea>
         </label>
       </div>
       <div class="sheet-actions">
@@ -208,7 +208,7 @@
         <button id="textClose" class="icon-btn small" type="button" aria-label="Close">&times;</button>
       </header>
       <label class="field"><span>What did you eat?</span>
-        <textarea id="textInput" rows="4" placeholder="French toast with strawberries and a little maple syrup"></textarea>
+        <textarea id="textInput" rows="4" maxlength="600" placeholder="French toast with strawberries and a little maple syrup"></textarea>
       </label>
       <p class="hint">We'll estimate the calories and macros, then let you adjust them before saving.</p>
       <div class="sheet-actions">
@@ -252,29 +252,29 @@
 
       <h3 class="group-title">AI provider</h3>
       <label class="field"><span>API key</span>
-        <input id="sApiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…">
+        <input id="sApiKey" type="password" autocomplete="off" spellcheck="false" maxlength="500" placeholder="sk-…">
       </label>
       <label class="field"><span>API base URL</span>
-        <input id="sBaseUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://api.deepseek.com/v1">
+        <input id="sBaseUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" maxlength="300" placeholder="https://api.deepseek.com/v1">
       </label>
       <label class="field"><span>Model</span>
-        <input id="sModel" type="text" autocomplete="off" spellcheck="false" placeholder="deepseek-chat">
+        <input id="sModel" type="text" autocomplete="off" spellcheck="false" maxlength="120" placeholder="deepseek-chat">
       </label>
       <p class="hint">Any OpenAI-compatible <code>/chat/completions</code> endpoint works. Photos need a vision-capable model. Your key is stored only on this device.</p>
 
       <h3 class="group-title">Daily targets</h3>
       <div class="field-grid">
         <label class="field"><span>Calories (kcal)</span>
-          <input id="sCal" type="number" inputmode="numeric" min="0" step="10">
+          <input id="sCal" type="number" inputmode="numeric" min="0" max="20000" step="10">
         </label>
         <label class="field"><span>Protein (g)</span>
-          <input id="sPro" type="number" inputmode="numeric" min="0" step="1">
+          <input id="sPro" type="number" inputmode="numeric" min="0" max="2000" step="1">
         </label>
         <label class="field"><span>Carbs (g)</span>
-          <input id="sCarb" type="number" inputmode="numeric" min="0" step="1">
+          <input id="sCarb" type="number" inputmode="numeric" min="0" max="2000" step="1">
         </label>
         <label class="field"><span>Fat (g)</span>
-          <input id="sFat" type="number" inputmode="numeric" min="0" step="1">
+          <input id="sFat" type="number" inputmode="numeric" min="0" max="2000" step="1">
         </label>
       </div>
 
@@ -298,6 +298,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="app.js?v=18" defer></script>
+  <script src="app.js?v=19" defer></script>
 </body>
 </html>

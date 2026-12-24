@@ -344,6 +344,25 @@ const MAX_IMAGE_EDGE = 800;
 const JPEG_QUALITY = 0.8;
 const API_TIMEOUT_MS = 90000;
 
+const LIMITS = {
+  mealName: 80,
+  ingredient: 80,
+  ingredients: 20,
+  calories: 20000,
+  macro: 2000,
+  targetCalories: 20000,
+  targetMacro: 2000,
+  apiKey: 500,
+  baseUrl: 300,
+  model: 120,
+  description: 600,
+  id: 100,
+  date: 40,
+};
+
+const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MIN_DATE_KEY = '1970-01-01';
+
 const PROMPT = [
   'You are a nutrition estimation assistant.',
   'Identify the meal and estimate its nutrition. Be realistic and conservative.',
@@ -479,11 +498,20 @@ function clone(value) {
 function loadSettings() {
   try {
     const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {};
+    const targets = raw.targets && typeof raw.targets === 'object' ? raw.targets : {};
     return {
       ...clone(DEFAULT_SETTINGS),
       ...raw,
+      apiKey: String(raw.apiKey || '').slice(0, LIMITS.apiKey),
+      baseUrl: String(raw.baseUrl || '').slice(0, LIMITS.baseUrl),
+      model: String(raw.model || '').slice(0, LIMITS.model),
       theme: normalizeTheme(raw.theme),
-      targets: { ...clone(DEFAULT_SETTINGS.targets), ...(raw.targets || {}) },
+      targets: {
+        calories: positiveOr(targets.calories, DEFAULT_SETTINGS.targets.calories, LIMITS.targetCalories),
+        protein: positiveOr(targets.protein, DEFAULT_SETTINGS.targets.protein, LIMITS.targetMacro),
+        carbs: positiveOr(targets.carbs, DEFAULT_SETTINGS.targets.carbs, LIMITS.targetMacro),
+        fat: positiveOr(targets.fat, DEFAULT_SETTINGS.targets.fat, LIMITS.targetMacro),
+      },
     };
   } catch {
     return clone(DEFAULT_SETTINGS);
@@ -529,6 +557,11 @@ function parseKey(key) {
   return new Date(y, m - 1, d);
 }
 
+function isValidDateKey(key) {
+  if (typeof key !== 'string' || !DATE_KEY_RE.test(key)) return false;
+  return keyOf(parseKey(key)) === key;
+}
+
 function todayKey() {
   return keyOf(new Date());
 }
@@ -561,10 +594,10 @@ function mealsFor(key) {
 function sumMeals(meals) {
   return meals.reduce(
     (acc, meal) => {
-      acc.calories += Number(meal.calories) || 0;
-      acc.protein += Number(meal.protein) || 0;
-      acc.carbs += Number(meal.carbs) || 0;
-      acc.fat += Number(meal.fat) || 0;
+      acc.calories += safeNumber(meal.calories, LIMITS.calories);
+      acc.protein += safeNumber(meal.protein, LIMITS.macro);
+      acc.carbs += safeNumber(meal.carbs, LIMITS.macro);
+      acc.fat += safeNumber(meal.fat, LIMITS.macro);
       return acc;
     },
     { calories: 0, protein: 0, carbs: 0, fat: 0 }
@@ -588,7 +621,8 @@ function setMeter(meterEl, barEl, valueEl, subEl, value, target, unit, decimals)
 }
 
 function formatNumber(value, decimals) {
-  const rounded = decimals ? Math.round(value * 10) / 10 : Math.round(value);
+  const safe = Number.isFinite(value) ? value : 0;
+  const rounded = decimals ? Math.round(safe * 10) / 10 : Math.round(safe);
   return String(rounded);
 }
 
@@ -632,10 +666,10 @@ function renderMeals() {
     const timeText = time && !Number.isNaN(time.getTime()) ? time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
     const meta = [
       timeText,
-      `${formatNumber(Number(meal.calories) || 0, 0)} kcal`,
-      `P ${formatNumber(Number(meal.protein) || 0, 1)} g`,
-      `C ${formatNumber(Number(meal.carbs) || 0, 1)} g`,
-      `F ${formatNumber(Number(meal.fat) || 0, 1)} g`,
+      `${formatNumber(safeNumber(meal.calories, LIMITS.calories), 0)} kcal`,
+      `P ${formatNumber(safeNumber(meal.protein, LIMITS.macro), 1)} g`,
+      `C ${formatNumber(safeNumber(meal.carbs, LIMITS.macro), 1)} g`,
+      `F ${formatNumber(safeNumber(meal.fat, LIMITS.macro), 1)} g`,
     ]
       .filter(Boolean)
       .join(' · ');
@@ -877,20 +911,24 @@ function extractJson(text) {
   throw new Error('The model did not reply with valid JSON.');
 }
 
-function safeNumber(value) {
+function safeNumber(value, max = LIMITS.macro) {
   const num = typeof value === 'number' ? value : parseFloat(String(value === undefined || value === null ? '' : value).replace(',', '.'));
-  return Number.isFinite(num) && num > 0 ? Math.round(num * 10) / 10 : 0;
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return Math.min(max, Math.round(num * 10) / 10);
 }
 
 function normalizeMeal(raw) {
   const data = raw && typeof raw === 'object' ? raw : {};
   const ingredients = Array.isArray(data.ingredients)
-    ? data.ingredients.map((item) => String(item).trim()).filter(Boolean).slice(0, 20)
+    ? data.ingredients
+        .map((item) => String(item).trim().slice(0, LIMITS.ingredient))
+        .filter(Boolean)
+        .slice(0, LIMITS.ingredients)
     : [];
-  const name = String(data.meal_name || data.name || 'Meal').trim().slice(0, 80) || 'Meal';
+  const name = String(data.meal_name || data.name || 'Meal').trim().slice(0, LIMITS.mealName) || 'Meal';
   return {
     name,
-    calories: Math.round(safeNumber(data.estimated_calories !== undefined ? data.estimated_calories : data.calories)),
+    calories: Math.round(safeNumber(data.estimated_calories !== undefined ? data.estimated_calories : data.calories, LIMITS.calories)),
     protein: safeNumber(data.protein_g !== undefined ? data.protein_g : data.protein),
     carbs: safeNumber(data.carbs_g !== undefined ? data.carbs_g : data.carbs),
     fat: safeNumber(data.fat_g !== undefined ? data.fat_g : data.fat),
@@ -906,8 +944,9 @@ async function analyzeMeal({ dataUrl, description }) {
   if (!apiKey) throw new Error('Add your API key in Settings first.');
   if (!baseUrl || !model) throw new Error('Set the API base URL and model in Settings.');
 
-  const promptText = description ? `${PROMPT}\n\nMeal description: ${description}` : PROMPT;
-  const content = description
+  const descriptionText = description ? String(description).trim().slice(0, LIMITS.description) : '';
+  const promptText = descriptionText ? `${PROMPT}\n\nMeal description: ${descriptionText}` : PROMPT;
+  const content = descriptionText
     ? promptText
     : [
         { type: 'text', text: promptText },
@@ -1043,15 +1082,15 @@ async function runEditorAnalysis() {
 function readEditorMeal() {
   const ingredients = el.fIng.value
     .split(/\n|,/)
-    .map((item) => item.trim())
+    .map((item) => item.trim().slice(0, LIMITS.ingredient))
     .filter(Boolean)
-    .slice(0, 20);
+    .slice(0, LIMITS.ingredients);
   return {
-    name: el.fName.value.trim().slice(0, 80) || 'Meal',
-    calories: Math.max(0, Math.round(Number(el.fCal.value) || 0)),
-    protein: Math.max(0, safeNumber(el.fPro.value)),
-    carbs: Math.max(0, safeNumber(el.fCarb.value)),
-    fat: Math.max(0, safeNumber(el.fFat.value)),
+    name: el.fName.value.trim().slice(0, LIMITS.mealName) || 'Meal',
+    calories: Math.round(safeNumber(el.fCal.value, LIMITS.calories)),
+    protein: safeNumber(el.fPro.value),
+    carbs: safeNumber(el.fCarb.value),
+    fat: safeNumber(el.fFat.value),
     ingredients,
   };
 }
@@ -1114,22 +1153,24 @@ function fillSettingsForm() {
   if (themeRadio) themeRadio.checked = true;
 }
 
-function positiveOr(value, fallback) {
+function positiveOr(value, fallback, max) {
   const num = Number(value);
-  return Number.isFinite(num) && num > 0 ? Math.round(num) : fallback;
+  if (!Number.isFinite(num) || num <= 0) return fallback;
+  const rounded = Math.round(num);
+  return max ? Math.min(rounded, max) : rounded;
 }
 
 function saveSettingsForm() {
-  settings.apiKey = el.sApiKey.value.trim();
-  settings.baseUrl = el.sBaseUrl.value.trim() || DEFAULT_SETTINGS.baseUrl;
-  settings.model = el.sModel.value.trim() || DEFAULT_SETTINGS.model;
+  settings.apiKey = el.sApiKey.value.trim().slice(0, LIMITS.apiKey);
+  settings.baseUrl = el.sBaseUrl.value.trim().slice(0, LIMITS.baseUrl) || DEFAULT_SETTINGS.baseUrl;
+  settings.model = el.sModel.value.trim().slice(0, LIMITS.model) || DEFAULT_SETTINGS.model;
   const themeRadio = document.querySelector('input[name="theme"]:checked');
   settings.theme = normalizeTheme(themeRadio ? themeRadio.value : settings.theme);
   settings.targets = {
-    calories: positiveOr(el.sCal.value, DEFAULT_SETTINGS.targets.calories),
-    protein: positiveOr(el.sPro.value, DEFAULT_SETTINGS.targets.protein),
-    carbs: positiveOr(el.sCarb.value, DEFAULT_SETTINGS.targets.carbs),
-    fat: positiveOr(el.sFat.value, DEFAULT_SETTINGS.targets.fat),
+    calories: positiveOr(el.sCal.value, DEFAULT_SETTINGS.targets.calories, LIMITS.targetCalories),
+    protein: positiveOr(el.sPro.value, DEFAULT_SETTINGS.targets.protein, LIMITS.targetMacro),
+    carbs: positiveOr(el.sCarb.value, DEFAULT_SETTINGS.targets.carbs, LIMITS.targetMacro),
+    fat: positiveOr(el.sFat.value, DEFAULT_SETTINGS.targets.fat, LIMITS.targetMacro),
   };
   saveSettings();
   applyTheme(settings.theme);
@@ -1173,33 +1214,41 @@ function importBackup(file) {
       }
       if (data.log && typeof data.log === 'object') {
         Object.keys(data.log).forEach((date) => {
+          if (!isValidDateKey(date)) return;
           const incoming = data.log[date];
           if (!Array.isArray(incoming)) return;
           const existing = Array.isArray(log[date]) ? log[date] : [];
-          const seen = new Set(existing.map((meal) => meal && meal.id));
-          const cleaned = incoming
-            .filter((meal) => meal && typeof meal === 'object' && meal.id && !seen.has(meal.id))
-            .map((meal) => ({
-              id: String(meal.id),
-              name: String(meal.name || 'Meal').slice(0, 80),
-              calories: Math.max(0, Math.round(Number(meal.calories) || 0)),
-              protein: Math.max(0, safeNumber(meal.protein)),
-              carbs: Math.max(0, safeNumber(meal.carbs)),
-              fat: Math.max(0, safeNumber(meal.fat)),
-              ingredients: Array.isArray(meal.ingredients) ? meal.ingredients.map(String).slice(0, 20) : [],
-              source: meal.source === 'text' ? 'text' : 'photo',
-              createdAt: meal.createdAt || new Date().toISOString(),
-            }));
+          const seen = new Set(existing.map((item) => item && item.id));
+          const cleaned = [];
+          incoming.forEach((item) => {
+            if (!item || typeof item !== 'object' || !item.id) return;
+            const id = String(item.id).slice(0, LIMITS.id);
+            if (!id || seen.has(id)) return;
+            seen.add(id);
+            cleaned.push({
+              id,
+              name: String(item.name || 'Meal').slice(0, LIMITS.mealName),
+              calories: Math.round(safeNumber(item.calories, LIMITS.calories)),
+              protein: safeNumber(item.protein),
+              carbs: safeNumber(item.carbs),
+              fat: safeNumber(item.fat),
+              ingredients: Array.isArray(item.ingredients)
+                ? item.ingredients.map((x) => String(x).trim().slice(0, LIMITS.ingredient)).filter(Boolean).slice(0, LIMITS.ingredients)
+                : [],
+              source: item.source === 'text' ? 'text' : 'photo',
+              createdAt: String(item.createdAt || new Date().toISOString()).slice(0, LIMITS.date),
+            });
+          });
           if (cleaned.length) log[date] = existing.concat(cleaned);
         });
         saveLog();
       }
       if (data.targets && typeof data.targets === 'object') {
         settings.targets = {
-          calories: positiveOr(data.targets.calories, settings.targets.calories),
-          protein: positiveOr(data.targets.protein, settings.targets.protein),
-          carbs: positiveOr(data.targets.carbs, settings.targets.carbs),
-          fat: positiveOr(data.targets.fat, settings.targets.fat),
+          calories: positiveOr(data.targets.calories, settings.targets.calories, LIMITS.targetCalories),
+          protein: positiveOr(data.targets.protein, settings.targets.protein, LIMITS.targetMacro),
+          carbs: positiveOr(data.targets.carbs, settings.targets.carbs, LIMITS.targetMacro),
+          fat: positiveOr(data.targets.fat, settings.targets.fat, LIMITS.targetMacro),
         };
         saveSettings();
       }
@@ -1258,6 +1307,7 @@ function setupInstallUI() {
 
 function bindEvents() {
   el.prevDay.addEventListener('click', () => {
+    if (currentDate <= MIN_DATE_KEY) return;
     currentDate = shiftKey(currentDate, -1);
     renderAll();
   });
@@ -1276,6 +1326,7 @@ function bindEvents() {
   el.monthBtn.addEventListener('click', () => setView(view === 'month' ? 'day' : 'month'));
   el.monthBack.addEventListener('click', () => setView('day'));
   el.prevMonth.addEventListener('click', () => {
+    if (monthCursor.getFullYear() <= 1970 && monthCursor.getMonth() === 0) return;
     monthCursor = new Date(monthCursor.getFullYear(), monthCursor.getMonth() - 1, 1);
     renderMonth();
   });
@@ -1317,7 +1368,7 @@ function bindEvents() {
 
   el.textForm.addEventListener('submit', (event) => {
     event.preventDefault();
-    const description = el.textInput.value.trim();
+    const description = el.textInput.value.trim().slice(0, LIMITS.description);
     if (!description) {
       toast('Describe the meal first.');
       return;

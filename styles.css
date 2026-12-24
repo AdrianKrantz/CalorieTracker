@@ -260,6 +260,10 @@ textarea {
   font-size: 18px;
   font-weight: 700;
   letter-spacing: 0.01em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .topbar-actions {
@@ -351,6 +355,7 @@ main {
   font-size: 20px;
   font-weight: 700;
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .date-sub {
@@ -378,6 +383,7 @@ main {
   font-weight: 700;
   letter-spacing: 0.01em;
   color: var(--accent);
+  overflow-wrap: anywhere;
 }
 
 .card {
@@ -422,10 +428,12 @@ main {
 }
 
 .meter-value {
+  min-width: 0;
   font-size: 14px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .meter-sub {
@@ -572,6 +580,7 @@ main {
   font-size: 13.5px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .meal-ing {
@@ -910,6 +919,7 @@ dialog.sheet::backdrop {
 }
 
 .summary-item {
+  min-width: 0;
   padding: 12px;
   border-radius: 14px;
   border: 1px solid var(--border);
@@ -921,6 +931,7 @@ dialog.sheet::backdrop {
   font-weight: 800;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .summary-value.good {
@@ -984,6 +995,10 @@ dialog.sheet::backdrop {
 }
 
 .day-kcal {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 10.5px;
   line-height: 1.2;
   color: var(--muted);
@@ -992,6 +1007,10 @@ dialog.sheet::backdrop {
 
 .day-delta {
   min-height: 13px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 10.5px;
   font-weight: 800;
   line-height: 1.2;
@@ -1079,6 +1098,7 @@ dialog.sheet::backdrop {
   font-weight: 600;
   text-align: center;
   box-shadow: 0 14px 34px rgba(2, 6, 18, 0.5);
+  overflow-wrap: anywhere;
   transform: translate(-50%, 8px);
   opacity: 0;
   transition: opacity 0.18s ease, transform 0.18s ease;
