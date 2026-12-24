@@ -572,13 +572,13 @@ const SEASON_MOTIFS = {
 };
 
 const SEASON_MOTIF_COLORS = {
-  christmas: ['#ec4899', '#f59e0b', '#10b981', '#fb7185', '#f472b6', '#fbbf24'],
-  'new-year': ['#f59e0b', '#f472b6', '#a78bfa', '#fbbf24', '#fb7185', '#c4b5fd'],
+  christmas: ['#dc2626', '#16a34a', '#ef4444', '#15803d', '#b91c1c', '#22c55e'],
+  'new-year': ['#f59e0b', '#6366f1', '#c4b5fd', '#f472b6', '#fbbf24', '#94a3b8'],
 };
 
 const SEASON_BULB_COLORS = {
-  christmas: ['#fb7185', '#fbbf24', '#34d399', '#f472b6', '#fde68a', '#f9a8d4'],
-  'new-year': ['#fbbf24', '#f472b6', '#fde68a', '#f9a8d4', '#c4b5fd', '#f59e0b'],
+  christmas: ['#ef4444', '#16a34a', '#dc2626', '#22c55e', '#f87171', '#4ade80'],
+  'new-year': ['#fbbf24', '#fde68a', '#94a3b8', '#6366f1', '#c4b5fd', '#f472b6'],
 };
 
 function pickSeasonSpot(radius, placed, width, height, gap) {
