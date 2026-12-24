@@ -14,6 +14,162 @@ const DEFAULT_SETTINGS = {
 
 const THEME_COLORS = { princess: '#ffeef6', 'princess-dark': '#1a0f16', 'black-red': '#09090b' };
 
+const GREETING_TERMS = [
+  'beautiful angel',
+  'princess',
+  'barbie',
+  'precious girl',
+  'pretty girl',
+  'beautiful princess',
+  'beautiful queen',
+  'pretty princess',
+  'gorgeous girl',
+  'sweet angel',
+  'lovely princess',
+  'sweetheart',
+  'cutie',
+  'my queen',
+  'pretty angel',
+  'beautiful girl',
+  'sweet girl',
+  'pretty queen',
+  'glowing girl',
+  'angel',
+  'my princess',
+  'beautiful barbie',
+  'pretty barbie',
+  'shining star',
+  'sweet princess',
+  'gorgeous princess',
+  'lovely angel',
+  'precious princess',
+  'precious angel',
+  'pretty precious girl',
+  'little sunshine',
+  'zendegim',
+  'jiggaram',
+  'eshgham',
+  'azizam',
+  'janam',
+  'delbaram',
+  'nazaninam',
+  'pariam',
+  'زندگیم',
+  'جیگرم',
+  'عشقم',
+  'عزیزم',
+  'جانم',
+  'دلبرم',
+  'نازنینم',
+  'خوشگلم',
+];
+
+const GREETING_OPENERS = {
+  morning: ['Good morning', 'Morning', 'Rise and shine', 'Hey', 'Hello', 'Hi', 'Salam', 'سلام'],
+  afternoon: ['Good afternoon', 'Hey', 'Hello', 'Hi', 'Hi there', 'Salam', 'سلام'],
+  evening: ['Good evening', 'Hey', 'Hello', 'Hi', 'Salam', 'سلام'],
+  night: ['Good night', 'Hello night owl', 'Hey night owl', 'Hey', 'Hello', 'Salam', 'سلام'],
+};
+
+const PRAISE_MESSAGES = [
+  'Slay queen 💅',
+  'Slay, queen! 👑',
+  'You are amazing ✨',
+  'You are doing so well 💖',
+  'That body is tea ☕✨',
+  'Beautiful queen 👑',
+  'Baddest girl 💅',
+  'Baddest energy in the room 💅',
+  'Main character energy ✨',
+  'You ate that 💅',
+  'Ate and left no crumbs 💅',
+  'Look at you go, princess ✨',
+  'You are glowing today 🌟',
+  'Queen behaviour 👑',
+  'Eat like the queen you are 👑',
+  'You are doing amazing, sweetie 💗',
+  'Gorgeous, as always ✨',
+  'Pretty girl, pretty plate 💕',
+  'That is a princess portion 👑',
+  'Nourishing that gorgeous body 💖',
+  'Snack queen 👑',
+  'Too pretty to skip meals 💕',
+  'Beautiful and well fed ✨',
+  'Proud of you, princess 💖',
+  'Killing it, gorgeous 🔥',
+  'Little legend 💅',
+  'Strawberry princess 🍓👑',
+  'You deserve every bite 🍓',
+  'One step closer, queen ✨',
+  'Your body says thank you 💖',
+  'Tea is served ☕',
+  'Goddess mode: on ✨',
+  'Pretty and powerful 👑',
+  'You are the moment 💅',
+  'Sweet like you 🍓',
+  'Eshgham, slay 💅',
+  'Jiggaram, you are amazing ✨',
+  'Zendegim, look at you go 💖',
+  'Azizam, so proud of you 👑',
+  'Janam, that body is tea ☕',
+  'Delbaram, you are doing so well ✨',
+  'Nazaninam, pretty girl 💕',
+  'Pariam, slay queen 💅',
+  'Salam zendegim, you did so well 💖',
+  'عشقم، عالی بود ✨',
+  'جیگرم، آفرین 💖',
+  'زندگیم، داری عالی پیش میری 👑',
+  'عزیزم، خوشگل و سیر 😍',
+  'جانم، نوش جانت 💕',
+  'دلبرم، ملکه‌ای 👑',
+  'نازنینم، خیلی خوب بود ✨',
+  'آفرین به عزیز دلم 💗',
+  'خوشگلم، داری می‌درخشی 🌟',
+  'قربونت برم، عالی بود 💖',
+  'فدات شم، ملکه 💅',
+];
+
+function isPrincessTheme(theme) {
+  const name = normalizeTheme(theme);
+  return name === 'princess' || name === 'princess-dark';
+}
+
+function randomFrom(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function greetingPeriod(hour) {
+  if (hour < 5) return 'night';
+  if (hour < 12) return 'morning';
+  if (hour < 18) return 'afternoon';
+  return 'evening';
+}
+
+let greetingSignature = '';
+
+function pickGreeting() {
+  const period = greetingPeriod(new Date().getHours());
+  const term = randomFrom(GREETING_TERMS);
+  if (Math.random() < 0.25) return term.charAt(0).toUpperCase() + term.slice(1);
+  return `${randomFrom(GREETING_OPENERS[period])} ${term}`;
+}
+
+function updateGreeting(theme) {
+  const activeTheme = normalizeTheme(theme === undefined ? settings.theme : theme);
+  if (!isPrincessTheme(activeTheme)) {
+    el.greeting.hidden = true;
+    el.greeting.textContent = '';
+    greetingSignature = '';
+    return;
+  }
+  const signature = `${greetingPeriod(new Date().getHours())}|${activeTheme}`;
+  if (signature !== greetingSignature) {
+    el.greeting.textContent = pickGreeting();
+    greetingSignature = signature;
+  }
+  el.greeting.hidden = false;
+}
+
 const MAX_IMAGE_EDGE = 800;
 const JPEG_QUALITY = 0.8;
 const API_TIMEOUT_MS = 90000;
@@ -98,6 +254,7 @@ const el = {
   importInput: $('importInput'),
   installHint: $('installHint'),
   toast: $('toast'),
+  greeting: $('greeting'),
   monthBtn: $('monthBtn'),
   dayView: $('dayView'),
   monthView: $('monthView'),
@@ -126,6 +283,7 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = name;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', THEME_COLORS[name]);
+  updateGreeting(name);
 }
 
 let settings = loadSettings();
@@ -269,6 +427,7 @@ function renderDate() {
   el.dateSub.textContent = dateSubLabel(currentDate);
   el.todayBtn.hidden = currentDate === todayKey();
   el.nextDay.disabled = currentDate >= todayKey();
+  updateGreeting();
 }
 
 function renderProgress() {
@@ -768,7 +927,7 @@ function saveEditorMeal() {
   saveLog();
   renderAll();
   el.editorDialog.close();
-  toast('Meal saved');
+  toast(isPrincessTheme(settings.theme) ? randomFrom(PRAISE_MESSAGES) : 'Meal saved');
 }
 
 /* ---------- settings ---------- */

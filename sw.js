@@ -1,11 +1,11 @@
 'use strict';
 
-const CACHE = 'calorietracker-v12';
+const CACHE = 'calorietracker-v13';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=11',
-  './app.js?v=10',
+  './styles.css?v=12',
+  './app.js?v=11',
   './manifest.json',
   './icons/icon-192.png?v=4',
   './icons/icon-512.png?v=4',
