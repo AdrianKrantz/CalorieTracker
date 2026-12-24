@@ -968,6 +968,96 @@ dialog.sheet::backdrop {
   gap: 6px;
 }
 
+.segment.segment-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.text-mode span {
+  font-size: 14px;
+  min-height: 42px;
+}
+
+.batch-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.batch-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 10px 10px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+
+.batch-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.batch-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.batch-group {
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--chip-border);
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.batch-kcal {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.batch-name {
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.batch-meta {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.batch-tools {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.batch-empty {
+  padding: 18px 12px;
+  border-radius: 13px;
+  border: 1px dashed var(--border);
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
 .segment label {
   display: block;
   cursor: pointer;

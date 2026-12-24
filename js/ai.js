@@ -8,6 +8,15 @@ const PROMPT = [
   'estimated_calories is the total kcal for the portion shown. The macro values are total grams. ingredients lists the visible ingredients as short strings.',
 ].join('\n');
 
+const DAY_PROMPT = [
+  'You are a nutrition estimation assistant.',
+  'The user describes everything they ate during one day, possibly with meal labels like breakfast, lunch, dinner or snack.',
+  'Split it into separate meals (1 to 8) and estimate each meal. Be realistic and conservative.',
+  'Respond with ONLY a valid JSON object, no markdown, no commentary, using exactly this shape:',
+  '{"meals":[{"meal_name": string, "meal_type": "breakfast"|"lunch"|"dinner"|"snack", "estimated_calories": number, "protein_g": number, "carbs_g": number, "fat_g": number, "ingredients": string[]}]}',
+  'estimated_calories is the total kcal for that meal and the macro values are total grams. Return every distinct meal or snack mentioned, in order.',
+].join('\n');
+
 /* ---------- image compression ---------- */
 
 function compressImage(file) {
@@ -124,22 +133,46 @@ function normalizeMeal(raw) {
   };
 }
 
-async function analyzeMeal({ dataUrl, description }) {
+function guessDayMealGroup(rawType, name, index, total) {
+  const type = String(rawType || '')
+    .trim()
+    .toLowerCase();
+  if (isMealGroup(type)) return type;
+  const text = String(name || '').toLowerCase();
+  if (/\bbreakfast\b|porridge|oatmeal|oats|yogurt/.test(text)) return 'breakfast';
+  if (/\blunch\b|wrap|sandwich|salad/.test(text)) return 'lunch';
+  if (/\bdinner\b|supper|salmon|pasta/.test(text)) return 'dinner';
+  if (/\bsnack\b|cookie|dessert|apple/.test(text)) return 'snack';
+  if (total >= 4) return ['breakfast', 'lunch', 'dinner', 'snack'][Math.min(index, 3)];
+  if (total === 3) return ['breakfast', 'lunch', 'dinner'][Math.min(index, 2)];
+  if (total === 2) return ['breakfast', 'dinner'][Math.min(index, 1)];
+  return mealGroupForTime(new Date());
+}
+
+function normalizeDayMeals(raw) {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  const list = Array.isArray(raw)
+    ? raw
+    : Array.isArray(data.meals)
+      ? data.meals
+      : Array.isArray(data.items)
+        ? data.items
+        : [];
+  const capped = list.slice(0, LIMITS.dayMeals).filter((item) => item && typeof item === 'object');
+  return capped.map((item, index) => {
+    const meal = normalizeMeal(item);
+    meal.group = guessDayMealGroup(item.meal_type || item.group, meal.name, index, capped.length);
+    return meal;
+  });
+}
+
+async function requestAi(content) {
   const current = loadSettings();
   const apiKey = (current.apiKey || '').trim();
   const baseUrl = (current.baseUrl || '').trim();
   const model = (current.model || '').trim();
   if (!apiKey) throw new Error('Add your API key in Settings first.');
   if (!baseUrl || !model) throw new Error('Set the API base URL and model in Settings.');
-
-  const descriptionText = description ? String(description).trim().slice(0, LIMITS.description) : '';
-  const promptText = descriptionText ? `${PROMPT}\n\nMeal description: ${descriptionText}` : PROMPT;
-  const content = descriptionText
-    ? promptText
-    : [
-        { type: 'text', text: promptText },
-        { type: 'image_url', image_url: { url: dataUrl } },
-      ];
 
   const payload = {
     model,
@@ -179,7 +212,7 @@ async function analyzeMeal({ dataUrl, description }) {
       }
     }
     const data = await response.json();
-    return normalizeMeal(extractJson(messageText(data)));
+    return extractJson(messageText(data));
   } catch (err) {
     if (err && err.name === 'AbortError') {
       throw new Error('The AI request timed out. Try again.');
@@ -193,4 +226,25 @@ async function analyzeMeal({ dataUrl, description }) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function analyzeMeal({ dataUrl, description }) {
+  const descriptionText = description ? String(description).trim().slice(0, LIMITS.description) : '';
+  const promptText = descriptionText ? `${PROMPT}\n\nMeal description: ${descriptionText}` : PROMPT;
+  const content = descriptionText
+    ? promptText
+    : [
+        { type: 'text', text: promptText },
+        { type: 'image_url', image_url: { url: dataUrl } },
+      ];
+  return normalizeMeal(await requestAi(content));
+}
+
+async function analyzeDay(description) {
+  const descriptionText = description ? String(description).trim().slice(0, LIMITS.dayDescription) : '';
+  if (!descriptionText) throw new Error('Describe your day first.');
+  const raw = await requestAi(`${DAY_PROMPT}\n\nDay description: ${descriptionText}`);
+  const meals = normalizeDayMeals(raw);
+  if (!meals.length) throw new Error('The AI did not find any meals. Try adding meal names.');
+  return meals;
 }

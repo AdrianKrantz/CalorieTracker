@@ -1,5 +1,7 @@
 'use strict';
 
+let batchDraft = null;
+
 /* ---------- editor dialog ---------- */
 
 function setEditorBusy(busy, label) {
@@ -9,7 +11,45 @@ function setEditorBusy(busy, label) {
   el.editorSave.disabled = busy;
   el.retryBtn.disabled = busy;
   el.reestimateBtn.disabled = busy;
-  el.editorTitle.textContent = busy ? 'Analyzing meal…' : editor.editingId ? 'Edit meal' : 'Review meal';
+  if (busy) el.editorTitle.textContent = editor.batchAnalysis ? 'Analyzing your day…' : 'Analyzing meal…';
+  else
+    el.editorTitle.textContent = editor.batchReview
+      ? 'Review your day'
+      : editor.editingId
+        ? 'Edit meal'
+        : 'Review meal';
+}
+
+function clearBatchDraft() {
+  batchDraft = null;
+  if (editor) {
+    editor.batchIndex = null;
+    editor.batchReview = false;
+    editor.batchAnalysis = false;
+  }
+}
+
+function setTextLogMode(mode) {
+  const day = mode === 'day';
+  document.querySelectorAll('input[name="textMode"]').forEach((radio) => {
+    radio.checked = radio.value === (day ? 'day' : 'single');
+  });
+  el.textTitle.textContent = day ? 'Describe your day' : 'Describe your meal';
+  el.textInputLabel.textContent = day ? 'What did you eat today?' : 'What did you eat?';
+  el.textInput.rows = day ? 6 : 4;
+  el.textInput.maxLength = day ? LIMITS.dayDescription : LIMITS.description;
+  el.textInput.placeholder = day
+    ? 'Breakfast: 2 eggs, 40g hummus, 1 slice bread; lunch: chicken wrap; dinner: salmon with rice; snack: apple'
+    : 'French toast with strawberries and a little maple syrup';
+  el.textHint.textContent = day
+    ? "We'll split it into meals and estimate each one, then let you review them before saving."
+    : "We'll estimate the calories and macros, then let you adjust them before saving.";
+  el.textAnalyze.textContent = day ? 'Analyze day' : 'Analyze';
+}
+
+function textLogMode() {
+  const checked = document.querySelector('input[name="textMode"]:checked');
+  return checked && checked.value === 'day' ? 'day' : 'single';
 }
 
 function setEditorGroup(group) {
@@ -53,11 +93,18 @@ function showEditor({ source, dataUrl, description, prefill }) {
     originalIngredients: null,
     busy: false,
     editingId: null,
+    batchIndex: null,
+    batchReview: false,
+    batchAnalysis: false,
     retry: () => runEditorAnalysis(),
   };
+  batchDraft = null;
   resetEditorFields();
+  el.editorFields.hidden = false;
+  el.batchReview.hidden = true;
   el.reestimateBtn.hidden = true;
   el.reestimateBtn.disabled = false;
+  el.editorCancel.textContent = 'Cancel';
   if (prefill) fillEditor(prefill);
 
   if (dataUrl) {
@@ -78,6 +125,170 @@ function showEditor({ source, dataUrl, description, prefill }) {
   } else {
     runEditorAnalysis();
   }
+}
+
+function showBatchEditor({ description }) {
+  editor = {
+    source: 'text',
+    dataUrl: null,
+    description: description || null,
+    originalName: null,
+    originalIngredients: null,
+    busy: false,
+    editingId: null,
+    batchIndex: null,
+    batchReview: false,
+    batchAnalysis: false,
+    retry: () => runBatchAnalysis(description || ''),
+  };
+  batchDraft = [];
+  resetEditorFields();
+  el.editorPreview.removeAttribute('src');
+  el.editorPreview.hidden = true;
+  el.editorError.hidden = true;
+  el.editorErrorText.textContent = '';
+  el.editorFields.hidden = true;
+  el.batchReview.hidden = true;
+  el.reestimateBtn.hidden = true;
+  el.reestimateBtn.disabled = false;
+  el.editorSave.textContent = 'Save all to log';
+  el.editorSave.disabled = true;
+  el.editorCancel.textContent = 'Cancel';
+  el.editorTitle.textContent = 'Review your day';
+  if (!el.editorDialog.open) el.editorDialog.showModal();
+  runBatchAnalysis(description || '');
+}
+
+async function runBatchAnalysis(description) {
+  if (editor.busy) return;
+  const session = editor;
+  editor.batchAnalysis = true;
+  setEditorBusy(true, 'Analyzing your day…');
+  el.editorError.hidden = true;
+  el.editorFields.hidden = true;
+  el.batchReview.hidden = true;
+  el.reestimateBtn.hidden = true;
+  try {
+    const meals = await analyzeDay(description);
+    if (editor !== session) return;
+    batchDraft = meals.map((meal) => ({
+      ...meal,
+      id: makeId(),
+      source: 'text',
+      createdAt: new Date().toISOString(),
+      description: [
+        meal.name,
+        meal.ingredients && meal.ingredients.length ? `Ingredients: ${meal.ingredients.join(', ')}` : '',
+      ]
+        .filter(Boolean)
+        .join('. ')
+        .slice(0, LIMITS.description),
+    }));
+    showBatchReview();
+  } catch (err) {
+    if (editor !== session) return;
+    setEditorBusy(false);
+    editor.batchAnalysis = false;
+    el.editorSave.disabled = true;
+    el.editorTitle.textContent = 'Review your day';
+    el.editorErrorText.textContent = (err && err.message) || 'Day analysis failed.';
+    el.editorError.hidden = false;
+  }
+}
+
+function renderBatchList() {
+  el.batchList.innerHTML = '';
+  if (!batchDraft || !batchDraft.length) {
+    const empty = document.createElement('li');
+    empty.className = 'batch-empty';
+    empty.textContent = 'No meals left. Cancel and describe your day again.';
+    el.batchList.appendChild(empty);
+    return;
+  }
+  batchDraft.forEach((meal, index) => {
+    const li = document.createElement('li');
+    li.className = 'batch-item';
+    const group = mealGroupOf(meal);
+    const meta =
+      `P ${formatNumber(safeNumber(meal.protein, LIMITS.macro), 1)} g · ` +
+      `C ${formatNumber(safeNumber(meal.carbs, LIMITS.macro), 1)} g · ` +
+      `F ${formatNumber(safeNumber(meal.fat, LIMITS.macro), 1)} g`;
+    li.innerHTML =
+      `<div class="batch-main">` +
+      `<div class="batch-top"><span class="batch-group">${escapeHtml(MEAL_GROUP_LABELS[group])}</span>` +
+      `<span class="batch-kcal">${formatNumber(safeNumber(meal.calories, LIMITS.calories), 0)} kcal</span></div>` +
+      `<div class="batch-name">${escapeHtml(meal.name || 'Meal')}</div>` +
+      `<div class="batch-meta">${escapeHtml(meta)}</div>` +
+      `</div>` +
+      `<div class="batch-tools">` +
+      `<button class="meal-edit" type="button" data-batch-edit="${index}" aria-label="Edit ${escapeHtml(meal.name || 'meal')}">${PENCIL_ICON}</button>` +
+      `<button class="meal-delete" type="button" data-batch-remove="${index}" aria-label="Remove ${escapeHtml(meal.name || 'meal')}">${TRASH_ICON}</button>` +
+      `</div>`;
+    el.batchList.appendChild(li);
+  });
+}
+
+function showBatchReview() {
+  editor.batchReview = true;
+  editor.batchIndex = null;
+  editor.batchAnalysis = false;
+  editor.busy = false;
+  editor.editingId = null;
+  editor.description = null;
+  editor.originalName = null;
+  editor.originalIngredients = null;
+  el.editorBusy.hidden = true;
+  el.editorError.hidden = true;
+  el.editorErrorText.textContent = '';
+  el.editorPreview.removeAttribute('src');
+  el.editorPreview.hidden = true;
+  el.editorFields.hidden = true;
+  el.batchReview.hidden = false;
+  el.reestimateBtn.hidden = true;
+  el.reestimateBtn.disabled = false;
+  el.editorSave.disabled = !batchDraft || !batchDraft.length;
+  el.editorSave.textContent = 'Save all to log';
+  el.editorCancel.textContent = 'Cancel';
+  el.editorTitle.textContent = 'Review your day';
+  renderBatchList();
+}
+
+function openBatchItemEditor(index) {
+  if (!batchDraft || !batchDraft[index]) return;
+  const meal = batchDraft[index];
+  const ingredients = Array.isArray(meal.ingredients) ? meal.ingredients : [];
+  editor = {
+    source: meal.source || 'text',
+    dataUrl: null,
+    description: meal.description ? String(meal.description).trim().slice(0, LIMITS.description) : null,
+    originalName: String(meal.name || ''),
+    originalIngredients: ingredients
+      .map((item) => String(item).trim().slice(0, LIMITS.ingredient))
+      .filter(Boolean)
+      .slice(0, LIMITS.ingredients)
+      .join('\n'),
+    busy: false,
+    editingId: meal.id || `batch-${index}`,
+    batchIndex: index,
+    batchReview: false,
+    batchAnalysis: false,
+    retry: () => runEditorReestimate(),
+  };
+  resetEditorFields();
+  fillEditor(meal);
+  el.editorPreview.removeAttribute('src');
+  el.editorPreview.hidden = true;
+  el.editorError.hidden = true;
+  el.editorErrorText.textContent = '';
+  el.editorBusy.hidden = true;
+  el.editorFields.hidden = false;
+  el.batchReview.hidden = true;
+  el.editorSave.disabled = false;
+  el.editorSave.textContent = 'Done';
+  el.editorCancel.textContent = 'Back';
+  el.editorTitle.textContent = 'Edit meal';
+  el.reestimateBtn.hidden = false;
+  el.reestimateBtn.disabled = false;
 }
 
 async function runEditorAnalysis() {
@@ -208,8 +419,12 @@ function openEditMeal(meal) {
       .join('\n'),
     busy: false,
     editingId: meal.id,
+    batchIndex: null,
+    batchReview: false,
+    batchAnalysis: false,
     retry: () => runEditorReestimate(),
   };
+  batchDraft = null;
   resetEditorFields();
   fillEditor(meal);
   el.editorPreview.removeAttribute('src');
@@ -217,17 +432,80 @@ function openEditMeal(meal) {
   el.editorError.hidden = true;
   el.editorErrorText.textContent = '';
   el.editorBusy.hidden = true;
+  el.editorFields.hidden = false;
+  el.batchReview.hidden = true;
   el.editorSave.disabled = false;
   el.editorSave.textContent = 'Save changes';
+  el.editorCancel.textContent = 'Cancel';
   el.editorTitle.textContent = 'Edit meal';
   el.reestimateBtn.hidden = false;
   el.reestimateBtn.disabled = false;
   if (!el.editorDialog.open) el.editorDialog.showModal();
 }
 
+function saveBatchMeals() {
+  if (!batchDraft || !batchDraft.length) return;
+  const dateKey = currentDate;
+  const before = sumMeals(mealsFor(dateKey));
+  const added = batchDraft.map((item) => ({
+    id: item.id || makeId(),
+    name:
+      String(item.name || 'Meal')
+        .trim()
+        .slice(0, LIMITS.mealName) || 'Meal',
+    calories: Math.round(safeNumber(item.calories, LIMITS.calories)),
+    protein: safeNumber(item.protein, LIMITS.macro),
+    carbs: safeNumber(item.carbs, LIMITS.macro),
+    fat: safeNumber(item.fat, LIMITS.macro),
+    ingredients: Array.isArray(item.ingredients)
+      ? item.ingredients
+          .map((value) => String(value).trim().slice(0, LIMITS.ingredient))
+          .filter(Boolean)
+          .slice(0, LIMITS.ingredients)
+      : [],
+    group: mealGroupOf(item),
+    description: String(item.description || '')
+      .trim()
+      .slice(0, LIMITS.description),
+    source: 'text',
+    createdAt: item.createdAt || new Date().toISOString(),
+  }));
+  if (!Array.isArray(log[dateKey])) log[dateKey] = [];
+  log[dateKey].push(...added);
+  saveLog();
+  const after = sumMeals(log[dateKey]);
+  renderAll();
+  el.editorDialog.close();
+  const hit = celebrateProtein(before, after);
+  const ids = new Set(added.map((meal) => meal.id));
+  const label = added.length === 1 ? 'Logged 1 meal' : `Logged ${added.length} meals`;
+  toast(hit ? 'Protein goal hit! 🎉' : label, {
+    actionLabel: 'Undo',
+    duration: 6000,
+    onAction: () => {
+      const next = mealsFor(dateKey).filter((meal) => !ids.has(meal.id));
+      if (next.length) log[dateKey] = next;
+      else delete log[dateKey];
+      saveLog();
+      renderAll();
+      toast('Meals removed');
+    },
+  });
+}
+
 function saveEditorMeal() {
+  if (editor.batchReview) {
+    saveBatchMeals();
+    return;
+  }
   const fields = readEditorMeal();
   const description = mealDescriptionForSave();
+  if (editor.batchIndex != null && batchDraft) {
+    const current = batchDraft[editor.batchIndex];
+    if (current) batchDraft[editor.batchIndex] = { ...current, ...fields, description };
+    showBatchReview();
+    return;
+  }
   const meals = mealsFor(currentDate);
   const before = sumMeals(meals);
   if (editor.editingId) {

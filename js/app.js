@@ -61,20 +61,30 @@ function bindEvents() {
   el.cameraInput.addEventListener('change', onPhotoPicked);
 
   el.textLogBtn.addEventListener('click', () => {
+    setTextLogMode('single');
     el.textInput.value = '';
     el.textDialog.showModal();
     setTimeout(() => el.textInput.focus(), 60);
   });
 
+  document.querySelectorAll('input[name="textMode"]').forEach((radio) => {
+    radio.addEventListener('change', () => {
+      if (radio.checked) setTextLogMode(radio.value);
+    });
+  });
+
   el.textForm.addEventListener('submit', (event) => {
     event.preventDefault();
-    const description = el.textInput.value.trim().slice(0, LIMITS.description);
+    const mode = textLogMode();
+    const limit = mode === 'day' ? LIMITS.dayDescription : LIMITS.description;
+    const description = el.textInput.value.trim().slice(0, limit);
     if (!description) {
-      toast('Describe the meal first.');
+      toast(mode === 'day' ? 'Describe your day first.' : 'Describe the meal first.');
       return;
     }
     el.textDialog.close();
-    showEditor({ source: 'text', description });
+    if (mode === 'day') showBatchEditor({ description });
+    else showEditor({ source: 'text', description });
   });
 
   el.textClose.addEventListener('click', () => el.textDialog.close());
@@ -86,13 +96,40 @@ function bindEvents() {
     saveEditorMeal();
   });
 
-  el.editorClose.addEventListener('click', () => el.editorDialog.close());
-  el.editorCancel.addEventListener('click', () => el.editorDialog.close());
+  const closeEditor = () => {
+    if (editor.batchIndex != null && batchDraft) {
+      showBatchReview();
+      return;
+    }
+    el.editorDialog.close();
+  };
+  el.editorClose.addEventListener('click', closeEditor);
+  el.editorCancel.addEventListener('click', closeEditor);
+  el.editorDialog.addEventListener('cancel', (event) => {
+    if (editor.batchIndex != null && batchDraft) {
+      event.preventDefault();
+      showBatchReview();
+    }
+  });
+  el.editorDialog.addEventListener('close', () => clearBatchDraft());
   el.retryBtn.addEventListener('click', () => {
     if (editor.retry) editor.retry();
     else runEditorAnalysis();
   });
   el.reestimateBtn.addEventListener('click', () => runEditorReestimate());
+
+  el.batchList.addEventListener('click', (event) => {
+    const editButton = event.target.closest('[data-batch-edit]');
+    if (editButton) {
+      openBatchItemEditor(Number(editButton.getAttribute('data-batch-edit')));
+      return;
+    }
+    const removeButton = event.target.closest('[data-batch-remove]');
+    if (!removeButton || !batchDraft) return;
+    batchDraft.splice(Number(removeButton.getAttribute('data-batch-remove')), 1);
+    renderBatchList();
+    el.editorSave.disabled = batchDraft.length === 0;
+  });
 
   el.toastAction.addEventListener('click', () => {
     if (!toastActionHandler) return;

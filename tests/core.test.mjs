@@ -400,6 +400,129 @@ test('typed meal specifics stay in the title and are sent when re-estimating', a
   }
 });
 
+test('whole-day text logging splits one description into meals and saves them together', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const prompts = [];
+    const settings = {
+      apiKey: 'sk-test',
+      baseUrl: `${server.url}mock`,
+      model: 'deepseek-chat',
+      theme: 'princess',
+      targets: { calories: 2000, protein: 120, carbs: 250, fat: 70 },
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 18, 0],
+      seed: { 'calorietracker.settings.v1': settings },
+      setupPage: async (page) => {
+        await page.route('**/mock/chat/completions', async (route) => {
+          const body = route.request().postDataJSON();
+          prompts.push(String(body.messages[0].content));
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    content: JSON.stringify({
+                      meals: [
+                        {
+                          meal_name: 'Eggs and toast',
+                          meal_type: 'breakfast',
+                          estimated_calories: 320,
+                          protein_g: 18,
+                          carbs_g: 30,
+                          fat_g: 14,
+                          ingredients: ['2 eggs', 'toast'],
+                        },
+                        {
+                          meal_name: 'Chicken wrap',
+                          meal_type: 'lunch',
+                          estimated_calories: 520,
+                          protein_g: 36,
+                          carbs_g: 45,
+                          fat_g: 20,
+                          ingredients: ['chicken', 'wrap'],
+                        },
+                        {
+                          meal_name: 'Apple',
+                          meal_type: 'snack',
+                          estimated_calories: 80,
+                          protein_g: 0,
+                          carbs_g: 21,
+                          fat_g: 0,
+                          ingredients: ['apple'],
+                        },
+                      ],
+                    }),
+                  },
+                },
+              ],
+            }),
+          });
+        });
+      },
+    });
+
+    const typed = 'Breakfast: 2 eggs and toast; lunch: chicken wrap; snack: apple';
+    await page.click('#textLogBtn');
+    await page.waitForSelector('#textDialog[open]');
+    assert.strictEqual((await page.textContent('#textInputLabel')).trim(), 'What did you eat?');
+    await page.click('.text-mode label:has-text("Whole day")');
+    assert.strictEqual((await page.textContent('#textTitle')).trim(), 'Describe your day');
+    assert.strictEqual((await page.textContent('#textAnalyze')).trim(), 'Analyze day');
+    await page.fill('#textInput', typed);
+    await page.click('#textAnalyze');
+    await page.waitForSelector('#editorDialog[open]');
+    await page.waitForSelector('#batchReview:not([hidden])');
+
+    assert.ok(prompts[0].includes('Day description:'), 'day prompt used');
+    assert.ok(prompts[0].includes(typed));
+    assert.strictEqual(await page.locator('.batch-item').count(), 3);
+    const groups = await page.locator('.batch-group').allTextContents();
+    assert.deepStrictEqual(groups, ['Breakfast', 'Lunch', 'Snack']);
+
+    await page.click('[data-batch-edit="0"]');
+    await page.waitForSelector('#editorFields:not([hidden])');
+    assert.strictEqual(await page.inputValue('#fName'), 'Eggs and toast');
+    await page.fill('#fCal', '350');
+    await page.click('#editorSave');
+    await page.waitForSelector('#batchReview:not([hidden])');
+    assert.strictEqual((await page.locator('.batch-kcal').first().textContent()).trim(), '350 kcal');
+
+    await page.click('[data-batch-remove="2"]');
+    await page.waitForFunction(() => document.querySelectorAll('.batch-item').length === 2);
+    assert.strictEqual(await page.locator('.batch-item').count(), 2);
+
+    await page.click('#editorSave');
+    await page.waitForFunction(() => !document.getElementById('editorDialog').open);
+    await page.waitForFunction(() => document.querySelectorAll('.meal').length === 2);
+    const titles = await page.locator('.meal-title').allTextContents();
+    assert.deepStrictEqual(
+      titles.map((text) => text.trim()),
+      ['Eggs and toast', 'Chicken wrap']
+    );
+    const dayHeads = await page.locator('.meal-group-head h3').allTextContents();
+    assert.deepStrictEqual(dayHeads, ['Breakfast', 'Lunch']);
+    assert.strictEqual((await page.textContent('#calValue')).trim(), '870 / 2000 kcal');
+    assert.strictEqual((await page.textContent('#toastText')).trim(), 'Logged 2 meals');
+    assert.strictEqual((await page.textContent('#toastAction')).trim(), 'Undo');
+
+    await page.click('#toastAction');
+    await page.waitForSelector('#emptyState:not([hidden])');
+    assert.strictEqual((await page.textContent('#calValue')).trim(), '0 / 2000 kcal');
+    assert.strictEqual((await page.textContent('#toastText')).trim(), 'Meals removed');
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
 test('settings persist theme, targets and API key across reloads', async () => {
   const server = await startServer();
   const browser = await launchBrowser();

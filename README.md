@@ -7,7 +7,7 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
 ## Features
 
 - **Photo logging** – **Take photo** opens the camera directly (`capture="environment"`), **Photo library** lets you pick an existing picture (`accept="image/*"`). Either is compressed on-device (max 800 px, JPEG 0.8) and sent to an OpenAI-compatible vision model.
-- **Text logging** – describe the meal instead of photographing it. What you type (e.g. `1 egg, 40 grams hummus, 50 grams bread`) stays as the meal title instead of being replaced by a generic AI name, and the full text is stored with the meal as its description.
+- **Text logging** – describe one meal (or switch to **Whole day** in the same dialog to describe everything you ate). Whole-day mode asks the AI to split your description into meals with meal types, shows a review list where each meal can be edited or removed, then saves them together with a batch Undo. For a single meal, what you type (e.g. `1 egg, 40 grams hummus, 50 grams bread`) stays as the meal title instead of being replaced by a generic AI name, and the full text is stored with the meal as its description.
 - **Editable results** – every AI estimate can be adjusted before it is saved.
 - **Manual meals** – save a meal by hand (no AI key needed), and edit any saved meal later with the pencil button.
 - **AI re-estimate while editing** – when editing a saved meal, add or change the name/ingredients and tap **Re-estimate with AI** to refresh only the calories and macros from the new description; what you typed stays intact. If you have not changed the fields, the original typed description (including exact quantities) is sent to the AI so the estimate stays consistent.
@@ -87,7 +87,7 @@ Backup files contain `{ app: "CalorieTracker", version: 1, exportedAt, targets, 
 
 ### Limits (everything is bounded)
 
-- Meal name ≤ 80 chars, ≤ 20 ingredients of ≤ 80 chars each, description ≤ 600 chars.
+- Meal name ≤ 80 chars, ≤ 20 ingredients of ≤ 80 chars each, description ≤ 600 chars (whole-day description ≤ 1200 chars, max 8 meals per batch).
 - Calories per meal ≤ 20,000 kcal, each macro ≤ 2,000 g; daily targets ≤ 20,000 kcal / 2,000 g per macro.
 - API key ≤ 500 chars, base URL ≤ 300, model ≤ 120.
 - Month navigation stops at January 1970; day navigation stops at 1970-01-01; future days are unreachable.
