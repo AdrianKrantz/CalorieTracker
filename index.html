@@ -15,9 +15,10 @@
   <link rel="icon" href="icons/favicon.svg?v=4" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body>
+  <div id="seasonBackdrop" class="season-backdrop" hidden aria-hidden="true"></div>
   <div class="app">
     <header class="topbar">
       <div class="brand">
@@ -35,19 +36,13 @@
       </div>
     </header>
 
+    <div id="seasonGarland" class="season-garland" hidden aria-hidden="true"></div>
+
     <main>
       <div id="dayView">
       <div id="iosHint" class="install-banner" hidden>
         <span>Install CalorieTracker: tap <strong>Share</strong> then <strong>Add to Home Screen</strong>.</span>
         <button id="iosHintDismiss" class="icon-btn small" type="button" aria-label="Dismiss install hint">&times;</button>
-      </div>
-
-      <div id="backupHint" class="install-banner" hidden>
-        <span id="backupHintText">Save a backup copy so your meals are never lost.</span>
-        <span class="backup-actions">
-          <button id="backupNowBtn" class="chip-btn" type="button">Save backup</button>
-          <button id="backupHintDismiss" class="icon-btn small" type="button" aria-label="Dismiss backup reminder">&times;</button>
-        </span>
       </div>
 
       <section class="datebar" aria-label="Day selector">
@@ -63,7 +58,6 @@
         </button>
       </section>
       <button id="todayBtn" class="ghost-btn" type="button" hidden>Jump to today</button>
-      <div id="seasonBadge" class="season-badge" hidden></div>
       <div id="greeting" class="greeting" hidden></div>
 
       <section class="card progress-card" aria-label="Daily progress">
@@ -312,6 +306,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="app.js?v=22" defer></script>
+  <script src="app.js?v=24" defer></script>
 </body>
 </html>

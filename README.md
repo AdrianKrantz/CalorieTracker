@@ -19,11 +19,11 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
   - **Dark Princess** – clean near-black surfaces with pink accents.
   - **Demon** – black with red accents.
 - **Princess extras** – only when Princess or Dark Princess is active: a time-of-day greeting under the date (`Good morning …`, `Good afternoon …`, `Good evening …`, `Good night …` + an endearment + a favourite emoji) and a random motivational message instead of the plain "Meal saved" toast when logging a meal. Both mix English and Persian (Latin and script). Demon keeps the plain toasts and hides the greeting.
-- **Seasonal touches** – automatic from the device date, any year:
-  - **🎄 Christmas, 1–26 December** – a small Christmas badge under the date; in Princess themes the greeting and meal-praise messages switch to Christmas wording (tree, gifts, snow, fairy lights, Budapest at Christmas, and the year-free Persian endearments).
-  - **🎆 New Year, 27 December–7 January** – the badge switches to New Year and greetings/praises switch to countdown, fireworks and midnight wording, including the upcoming year (`2027 princess` in late December, `2027 is yours 👑✨` in the first days of January, using that January's year).
-  - Outside those windows (and for the rest of the year) there is no badge and everything is exactly as before. The Demon theme only shows the small badge; its toast stays "Meal saved".
-- **Automatic backups** – every save is mirrored to two extra on-device stores (IndexedDB and Cache Storage). If the app's `localStorage` is cleared, the newest valid copy is restored automatically on the next launch and a "Backup restored" toast is shown. The app also asks the browser for persistent storage and shows a reminder to save a backup file when there are meals and no recent export.
+- **Seasonal touches** – automatic from the device date, any year (no badge or permanent label):
+  - **Christmas, 1–26 December** – a slim string of lights under the header plus seven faint background motifs (snowflake, tree, gift, bauble, star, candy cane) scattered around the screen, randomly rotated and recoloured on every launch. In Princess themes the greeting and meal-praise messages also switch to Christmas wording (tree, gifts, snow, fairy lights, Budapest at Christmas, and the Persian endearments).
+  - **New Year, 27 December–7 January** – gold and pink lights and faint fireworks, sparkles, stars, a party popper and a champagne glass; greeting and praise wording switch to countdown, fireworks and midnight lines that insert the right year (`2027 princess` in late December, `2027 is yours 👑✨` in early January).
+  - Outside those windows there is no decor and the normal greeting/praise lists are used. The backdrop is fixed, `pointer-events: none` and faint (`--season-bg-opacity`, lower on light themes); bulbs have a soft twinkle that is disabled under `prefers-reduced-motion`. The Demon theme shows the decor only and keeps its greeting hidden and "Meal saved" toast.
+- **Automatic backups** – every save is mirrored to two extra on-device stores (IndexedDB and Cache Storage). If the app's `localStorage` is cleared, the newest valid copy is restored automatically on the next launch and a "Backup restored" toast is shown. The app also asks the browser for persistent storage.
 - **Backup file** – one-click JSON export and import. This is the only protection against uninstalling the app or clearing all website data; the API key is never included in a backup file.
 - **Offline shell** – service worker caches the app; only AI requests need the network.
 
@@ -53,7 +53,6 @@ Everything lives in `localStorage` on the device:
 - `calorietracker.log.v1` – `{ "YYYY-MM-DD": [meal, …] }` keyed by local date. A meal is `{ id, name, calories, protein, carbs, fat, ingredients[], source: "photo" | "text", createdAt }`.
 - `calorietracker.installHintDismissed` – remembers that the iOS install banner was dismissed.
 - `calorietracker.savedAt.v1` – timestamp of the latest local save, used to decide whether a mirror is newer than local data.
-- `calorietracker.lastExport.v1`, `calorietracker.backupSnooze.v1` – last backup-file export and backup reminder snooze.
 
 ### Automatic backups
 
@@ -64,7 +63,7 @@ Every change to the log or settings is also written as a `{ savedAt, log, settin
 
 On launch the newest valid snapshot of those two is compared with `calorietracker.savedAt.v1`. It is restored when it is newer than local data, or when local storage has no meals but the snapshot has some. Local data that is newer is kept and mirrored again. Corrupt or missing snapshots are ignored, and mirror failures never block the app. The app calls `navigator.storage.persist()` so the browser is less likely to evict its storage.
 
-A Home Screen web app on iOS 17+ has its own storage, separate from Safari tabs, so it is not subject to Safari's 7-day script-storage cap. Keeping the app installed and opening it now and then (the reminder offers a fresh export after 5 days without one) keeps the data safe. Uninstalling the app or clearing all website data removes these on-device copies — an exported `.json` backup is the only copy that survives that.
+A Home Screen web app on iOS 17+ has its own storage, separate from Safari tabs, so it is not subject to Safari's 7-day script-storage cap. Keeping the app installed and opening it now and then keeps the data safe. Uninstalling the app or clearing all website data removes these on-device copies — an exported `.json` backup (Settings → Export backup) is the only copy that survives that.
 
 Backup files contain `{ app: "CalorieTracker", version: 1, exportedAt, targets, log }` and are merged by meal `id` on import. Imports are sanitized: only valid `YYYY-MM-DD` date keys are accepted, ids are deduplicated (also within one file), and every field is clamped to the limits below.
 

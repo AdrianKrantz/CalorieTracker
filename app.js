@@ -274,6 +274,7 @@ const NEW_YEAR_PRAISE_MESSAGES = [
   'Cheers to the most gorgeous girl 🥂👑',
 ];
 
+
 const PRAISE_MESSAGES = [
   'Slay queen 💅',
   'Slay, queen! 👑',
@@ -506,20 +507,136 @@ function greetingPeriod(hour) {
 function seasonInfo(date) {
   const month = date.getMonth();
   const day = date.getDate();
-  if (month === 11 && day <= 26) return { key: 'christmas', label: '🎄 Christmas', year: date.getFullYear() };
+  // Christmas runs 1-26 December, New Year 27 December-7 January, any year.
+  if (month === 11 && day <= 26) return { key: 'christmas', year: date.getFullYear() };
   if ((month === 11 && day >= 27) || (month === 0 && day <= 7)) {
     // 27-31 December belongs to the upcoming year, the first week of January to the current one.
     const year = month === 11 ? date.getFullYear() + 1 : date.getFullYear();
-    return { key: 'new-year', label: '🎆 New Year', year };
+    return { key: 'new-year', year };
   }
   return null;
 }
 
+const SEASON_MOTIFS = {
+  christmas: [
+    {
+      rotate: true,
+      paths:
+        '<path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 1M19 5l-3 1M5 19l3-1M19 19l-3-1"/>',
+    },
+    { rotate: false, paths: '<path d="M12 3 7.5 10H10l-4 6h12l-4-6h2.5L12 3zM12 16v5M9 21h6"/>' },
+    {
+      rotate: false,
+      paths:
+        '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3-5-3-5-1s3 1.5 5 1zM12 7c1.5-3 5-3 5-1s-3 1.5-5 1z"/>',
+    },
+    {
+      rotate: true,
+      paths:
+        '<path d="M12 2v3M12 5c-3.3 0-6 3-6 7.5S8.7 21 12 21s6-4 6-8.5S15.3 5 12 5zM9.5 6.5h5M9 11c1-1.5 2-2.5 3-2.5"/>',
+    },
+    {
+      rotate: true,
+      paths: '<path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.3l6.1-.7L12 3z"/>',
+    },
+    {
+      rotate: false,
+      paths: '<path d="M15 3a4 4 0 0 1 4 4v11a2 2 0 0 1-4 0V8a2 2 0 0 0-4 0v13M13 7h4M13 11h4M13 15h4"/>',
+    },
+  ],
+  'new-year': [
+    {
+      rotate: true,
+      paths:
+        '<path d="M12 12V3M12 12l7-7M12 12h9M12 12l7 7M12 12v9M12 12l-7 7M12 12H3M12 12 5 5"/><circle cx="12" cy="3" r=".8"/><circle cx="19" cy="5" r=".8"/><circle cx="21" cy="12" r=".8"/><circle cx="19" cy="19" r=".8"/><circle cx="12" cy="21" r=".8"/><circle cx="5" cy="19" r=".8"/><circle cx="3" cy="12" r=".8"/><circle cx="5" cy="5" r=".8"/>',
+    },
+    {
+      rotate: true,
+      paths:
+        '<path d="M12 2c.8 5.5 4.5 9.2 10 10-5.5.8-9.2 4.5-10 10-.8-5.5-4.5-9.2-10-10 5.5-.8 9.2-4.5 10-10z"/>',
+    },
+    {
+      rotate: true,
+      paths: '<path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.3l6.1-.7L12 3z"/>',
+    },
+    {
+      rotate: false,
+      paths:
+        '<path d="M4 20 9 9l6 6-11 5zM11.5 7.5l5 5M13 4l1 2.5M17.5 4.5 17 7M19.5 8l-2 1M16 10.5c1.5-1 3-2 4.5-2"/>',
+    },
+    {
+      rotate: false,
+      paths: '<path d="M8 3h6l-.8 6.5a2.2 2.2 0 0 1-4.4 0L8 3zM11 12v6M8 20h6M10 5.5h2"/>',
+    },
+  ],
+};
+
+const SEASON_MOTIF_COLORS = {
+  christmas: ['#ec4899', '#f59e0b', '#10b981', '#fb7185', '#f472b6', '#fbbf24'],
+  'new-year': ['#f59e0b', '#f472b6', '#a78bfa', '#fbbf24', '#fb7185', '#c4b5fd'],
+};
+
+const SEASON_BULB_COLORS = {
+  christmas: ['#fb7185', '#fbbf24', '#34d399', '#f472b6', '#fde68a', '#f9a8d4'],
+  'new-year': ['#fbbf24', '#f472b6', '#fde68a', '#f9a8d4', '#c4b5fd', '#f59e0b'],
+};
+
+function buildSeasonBackdrop(season) {
+  const motifs = SEASON_MOTIFS[season];
+  const colors = SEASON_MOTIF_COLORS[season];
+  const pieces = [];
+  for (let i = 0; i < 7; i++) {
+    const motif = randomFrom(motifs);
+    const color = randomFrom(colors);
+    const size = 52 + Math.round(Math.random() * 64);
+    const left = 4 + Math.random() * 92;
+    const top = 8 + Math.random() * 84;
+    const angle = motif.rotate ? Math.round(Math.random() * 360) : Math.round((Math.random() - 0.5) * 50);
+    pieces.push(
+      `<svg class="season-motif" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="left:${left.toFixed(1)}%;top:${top.toFixed(1)}%;width:${size}px;height:${size}px;transform:translate(-50%,-50%) rotate(${angle}deg)">${motif.paths}</svg>`
+    );
+  }
+  return pieces.join('');
+}
+
+function buildSeasonGarland(season) {
+  const colors = SEASON_BULB_COLORS[season];
+  const bulbs = [];
+  const count = 13;
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1);
+    // Quadratic curve matching the wire path M0 3 Q50 15 100 3 so bulbs hang from the wire.
+    const wireY = 3 * ((1 - t) * (1 - t) + t * t) + 30 * t * (1 - t);
+    bulbs.push(
+      `<span class="season-bulb" style="left:${(t * 100).toFixed(2)}%;top:${(wireY + 1.5).toFixed(1)}px;--bulb:${randomFrom(colors)};animation-delay:${(Math.random() * 2.6).toFixed(2)}s"></span>`
+    );
+  }
+  return (
+    '<svg class="season-wire" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">' +
+    '<path d="M0 3 Q50 15 100 3" vector-effect="non-scaling-stroke"/></svg>' +
+    bulbs.join('')
+  );
+}
+
+let seasonSignature = '';
+
 function updateSeason() {
-  if (!el.seasonBadge) return;
+  if (!el.seasonGarland || !el.seasonBackdrop) return;
   const season = seasonInfo(new Date());
-  el.seasonBadge.textContent = season ? season.label : '';
-  el.seasonBadge.hidden = !season;
+  const signature = season ? `${season.key}${season.year}` : 'none';
+  if (signature === seasonSignature) return;
+  seasonSignature = signature;
+  if (!season) {
+    el.seasonGarland.hidden = true;
+    el.seasonBackdrop.hidden = true;
+    el.seasonGarland.innerHTML = '';
+    el.seasonBackdrop.innerHTML = '';
+    return;
+  }
+  el.seasonBackdrop.innerHTML = buildSeasonBackdrop(season.key);
+  el.seasonGarland.innerHTML = buildSeasonGarland(season.key);
+  el.seasonBackdrop.hidden = false;
+  el.seasonGarland.hidden = false;
 }
 
 let greetingSignature = '';
@@ -590,16 +707,11 @@ const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MIN_DATE_KEY = '1970-01-01';
 
 const SAVED_AT_KEY = 'calorietracker.savedAt.v1';
-const LAST_EXPORT_KEY = 'calorietracker.lastExport.v1';
-const BACKUP_SNOOZE_KEY = 'calorietracker.backupSnooze.v1';
 const MIRROR_DB = 'calorietracker-mirror';
 const MIRROR_STORE = 'kv';
 const MIRROR_KEY = 'snapshot';
 const MIRROR_CACHE = 'calorietracker-mirror';
 const MIRROR_CACHE_URL = '__calorietracker_mirror__';
-const DAY_MS = 86400000;
-const BACKUP_REMIND_MS = 5 * DAY_MS;
-const BACKUP_SNOOZE_MS = 2 * DAY_MS;
 
 const PROMPT = [
   'You are a nutrition estimation assistant.',
@@ -682,12 +794,9 @@ const el = {
   importInput: $('importInput'),
   installHint: $('installHint'),
   toast: $('toast'),
-  backupHint: $('backupHint'),
-  backupHintText: $('backupHintText'),
-  backupNowBtn: $('backupNowBtn'),
-  backupHintDismiss: $('backupHintDismiss'),
   greeting: $('greeting'),
-  seasonBadge: $('seasonBadge'),
+  seasonGarland: $('seasonGarland'),
+  seasonBackdrop: $('seasonBackdrop'),
   monthBtn: $('monthBtn'),
   dayView: $('dayView'),
   monthView: $('monthView'),
@@ -1165,26 +1274,6 @@ function renderAll() {
   renderProgress();
   renderMeals();
   if (view === 'month') renderMonth();
-  updateBackupHint();
-}
-
-function updateBackupHint() {
-  if (!el.backupHint) return;
-  const hasData = Object.values(log).some((meals) => Array.isArray(meals) && meals.length > 0);
-  const nowMs = Date.now();
-  const snoozeUntil = Number(storageGet(BACKUP_SNOOZE_KEY) || 0) || 0;
-  const lastExport = Number(storageGet(LAST_EXPORT_KEY) || 0) || 0;
-  const due = hasData && nowMs >= snoozeUntil && (!lastExport || nowMs - lastExport >= BACKUP_REMIND_MS);
-  if (!due) {
-    el.backupHint.hidden = true;
-    return;
-  }
-  const days = lastExport ? Math.floor((nowMs - lastExport) / DAY_MS) : 0;
-  el.backupHintText.textContent =
-    days >= 1
-      ? `It's been ${days} days since your last backup — save a fresh copy so nothing is ever lost.`
-      : 'Save a backup copy so your meals are never lost, even if the app is removed.';
-  el.backupHint.hidden = false;
 }
 
 function signedText(value) {
@@ -1686,8 +1775,6 @@ function exportBackup() {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
-  storageSet(LAST_EXPORT_KEY, String(Date.now()));
-  updateBackupHint();
   toast('Backup exported');
 }
 
@@ -1958,16 +2045,6 @@ function bindEvents() {
       /* storage blocked */
     }
   });
-
-  if (el.backupNowBtn) {
-    el.backupNowBtn.addEventListener('click', () => exportBackup());
-  }
-  if (el.backupHintDismiss) {
-    el.backupHintDismiss.addEventListener('click', () => {
-      storageSet(BACKUP_SNOOZE_KEY, String(Date.now() + BACKUP_SNOOZE_MS));
-      updateBackupHint();
-    });
-  }
 
   // Flush a pending mirror write if the app is being closed or backgrounded.
   window.addEventListener('pagehide', () => {
