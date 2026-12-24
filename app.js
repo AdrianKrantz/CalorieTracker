@@ -363,6 +363,18 @@ const LIMITS = {
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MIN_DATE_KEY = '1970-01-01';
 
+const SAVED_AT_KEY = 'calorietracker.savedAt.v1';
+const LAST_EXPORT_KEY = 'calorietracker.lastExport.v1';
+const BACKUP_SNOOZE_KEY = 'calorietracker.backupSnooze.v1';
+const MIRROR_DB = 'calorietracker-mirror';
+const MIRROR_STORE = 'kv';
+const MIRROR_KEY = 'snapshot';
+const MIRROR_CACHE = 'calorietracker-mirror';
+const MIRROR_CACHE_URL = '__calorietracker_mirror__';
+const DAY_MS = 86400000;
+const BACKUP_REMIND_MS = 5 * DAY_MS;
+const BACKUP_SNOOZE_MS = 2 * DAY_MS;
+
 const PROMPT = [
   'You are a nutrition estimation assistant.',
   'Identify the meal and estimate its nutrition. Be realistic and conservative.',
@@ -444,6 +456,10 @@ const el = {
   importInput: $('importInput'),
   installHint: $('installHint'),
   toast: $('toast'),
+  backupHint: $('backupHint'),
+  backupHintText: $('backupHintText'),
+  backupNowBtn: $('backupNowBtn'),
+  backupHintDismiss: $('backupHintDismiss'),
   greeting: $('greeting'),
   monthBtn: $('monthBtn'),
   dayView: $('dayView'),
@@ -522,9 +538,11 @@ function loadSettings() {
 function saveSettings() {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    touchSavedAt();
   } catch {
     toast('Could not save settings: storage is full or blocked.');
   }
+  scheduleMirror();
 }
 
 function loadLog() {
@@ -539,8 +557,231 @@ function loadLog() {
 function saveLog() {
   try {
     localStorage.setItem(LOG_KEY, JSON.stringify(log));
+    touchSavedAt();
   } catch {
     toast('Could not save the meal: storage is full or blocked.');
+  }
+  scheduleMirror();
+}
+
+/* ---------- automatic backup mirror (IndexedDB + Cache Storage) ---------- */
+
+function storageGet(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function storageSet(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function touchSavedAt() {
+  storageSet(SAVED_AT_KEY, String(Date.now()));
+}
+
+function validSnapshot(snapshot) {
+  return Boolean(
+    snapshot &&
+      typeof snapshot === 'object' &&
+      typeof snapshot.savedAt === 'number' &&
+      Number.isFinite(snapshot.savedAt) &&
+      snapshot.log &&
+      typeof snapshot.log === 'object' &&
+      !Array.isArray(snapshot.log)
+  );
+}
+
+function snapshotMealCount(snapshot) {
+  return Object.values(snapshot.log).reduce((sum, meals) => sum + (Array.isArray(meals) ? meals.length : 0), 0);
+}
+
+function openMirrorDb() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('no indexedDB'));
+      return;
+    }
+    let request;
+    try {
+      request = indexedDB.open(MIRROR_DB, 1);
+    } catch (err) {
+      reject(err);
+      return;
+    }
+    request.onupgradeneeded = () => {
+      try {
+        if (!request.result.objectStoreNames.contains(MIRROR_STORE)) request.result.createObjectStore(MIRROR_STORE);
+      } catch {
+        /* ignore */
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('indexedDB open failed'));
+    request.onblocked = () => reject(new Error('indexedDB blocked'));
+  });
+}
+
+function idbAccess(mode, action) {
+  return openMirrorDb().then(
+    (db) =>
+      new Promise((resolve, reject) => {
+        let tx;
+        let request;
+        try {
+          tx = db.transaction(MIRROR_STORE, mode);
+          request = action(tx.objectStore(MIRROR_STORE));
+        } catch (err) {
+          try {
+            db.close();
+          } catch {
+            /* ignore */
+          }
+          reject(err);
+          return;
+        }
+        let result;
+        request.onsuccess = () => {
+          result = request.result;
+        };
+        request.onerror = () => {
+          try {
+            db.close();
+          } catch {
+            /* ignore */
+          }
+          reject(request.error || new Error('idb request failed'));
+        };
+        tx.oncomplete = () => {
+          try {
+            db.close();
+          } catch {
+            /* ignore */
+          }
+          resolve(result);
+        };
+        tx.onerror = () => {
+          try {
+            db.close();
+          } catch {
+            /* ignore */
+          }
+          reject(tx.error || new Error('idb tx failed'));
+        };
+        tx.onabort = () => {
+          try {
+            db.close();
+          } catch {
+            /* ignore */
+          }
+          reject(tx.error || new Error('idb tx aborted'));
+        };
+      })
+  );
+}
+
+async function cacheWriteSnapshot(snapshot) {
+  if (typeof caches === 'undefined') return;
+  const cache = await caches.open(MIRROR_CACHE);
+  await cache.put(MIRROR_CACHE_URL, new Response(JSON.stringify(snapshot), { headers: { 'Content-Type': 'application/json' } }));
+}
+
+async function cacheReadSnapshot() {
+  if (typeof caches === 'undefined') return null;
+  const cache = await caches.open(MIRROR_CACHE);
+  const response = await cache.match(MIRROR_CACHE_URL);
+  if (!response) return null;
+  const data = await response.json();
+  return validSnapshot(data) ? data : null;
+}
+
+let mirrorTimer = 0;
+let mirrorWriting = false;
+let mirrorPending = false;
+let restoredFromMirror = false;
+
+function buildSnapshot() {
+  let savedAt = Number(storageGet(SAVED_AT_KEY) || 0);
+  if (!Number.isFinite(savedAt) || savedAt <= 0) savedAt = Date.now();
+  storageSet(SAVED_AT_KEY, String(savedAt));
+  return { savedAt, log, settings };
+}
+
+async function writeMirror() {
+  if (mirrorWriting) {
+    mirrorPending = true;
+    return;
+  }
+  mirrorWriting = true;
+  try {
+    const snapshot = buildSnapshot();
+    await Promise.allSettled([
+      idbAccess('readwrite', (store) => store.put(snapshot, MIRROR_KEY)),
+      cacheWriteSnapshot(snapshot),
+    ]);
+  } catch {
+    /* mirror failures must never break the app */
+  }
+  mirrorWriting = false;
+  if (mirrorPending) {
+    mirrorPending = false;
+    scheduleMirror();
+  }
+}
+
+function scheduleMirror() {
+  clearTimeout(mirrorTimer);
+  mirrorTimer = setTimeout(() => {
+    mirrorTimer = 0;
+    writeMirror();
+  }, 120);
+}
+
+async function restoreFromMirror() {
+  const candidates = [];
+  try {
+    const idbSnapshot = await idbAccess('readonly', (store) => store.get(MIRROR_KEY));
+    if (validSnapshot(idbSnapshot)) candidates.push(idbSnapshot);
+  } catch {
+    /* ignore */
+  }
+  try {
+    const cacheSnapshot = await cacheReadSnapshot();
+    if (cacheSnapshot) candidates.push(cacheSnapshot);
+  } catch {
+    /* ignore */
+  }
+  if (!candidates.length) return;
+  candidates.sort((a, b) => b.savedAt - a.savedAt);
+  const newest = candidates[0];
+
+  const localSavedAt = Number(storageGet(SAVED_AT_KEY) || 0) || 0;
+  const localHasMeals = Object.values(loadLog()).some((meals) => Array.isArray(meals) && meals.length > 0);
+  const shouldRestore = newest.savedAt > localSavedAt || (!localHasMeals && snapshotMealCount(newest) > 0);
+  if (!shouldRestore) return;
+
+  storageSet(LOG_KEY, JSON.stringify(newest.log));
+  if (newest.settings && typeof newest.settings === 'object') storageSet(SETTINGS_KEY, JSON.stringify(newest.settings));
+  storageSet(SAVED_AT_KEY, String(newest.savedAt));
+  settings = loadSettings();
+  log = loadLog();
+  restoredFromMirror = true;
+}
+
+function requestPersistentStorage() {
+  try {
+    if (navigator.storage && typeof navigator.storage.persist === 'function') {
+      navigator.storage.persist().catch(() => {});
+    }
+  } catch {
+    /* ignore */
   }
 }
 
@@ -696,6 +937,26 @@ function renderAll() {
   renderProgress();
   renderMeals();
   if (view === 'month') renderMonth();
+  updateBackupHint();
+}
+
+function updateBackupHint() {
+  if (!el.backupHint) return;
+  const hasData = Object.values(log).some((meals) => Array.isArray(meals) && meals.length > 0);
+  const nowMs = Date.now();
+  const snoozeUntil = Number(storageGet(BACKUP_SNOOZE_KEY) || 0) || 0;
+  const lastExport = Number(storageGet(LAST_EXPORT_KEY) || 0) || 0;
+  const due = hasData && nowMs >= snoozeUntil && (!lastExport || nowMs - lastExport >= BACKUP_REMIND_MS);
+  if (!due) {
+    el.backupHint.hidden = true;
+    return;
+  }
+  const days = lastExport ? Math.floor((nowMs - lastExport) / DAY_MS) : 0;
+  el.backupHintText.textContent =
+    days >= 1
+      ? `It's been ${days} days since your last backup — save a fresh copy so nothing is ever lost.`
+      : 'Save a backup copy so your meals are never lost, even if the app is removed.';
+  el.backupHint.hidden = false;
 }
 
 function signedText(value) {
@@ -1197,6 +1458,8 @@ function exportBackup() {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+  storageSet(LAST_EXPORT_KEY, String(Date.now()));
+  updateBackupHint();
   toast('Backup exported');
 }
 
@@ -1468,6 +1731,25 @@ function bindEvents() {
     }
   });
 
+  if (el.backupNowBtn) {
+    el.backupNowBtn.addEventListener('click', () => exportBackup());
+  }
+  if (el.backupHintDismiss) {
+    el.backupHintDismiss.addEventListener('click', () => {
+      storageSet(BACKUP_SNOOZE_KEY, String(Date.now() + BACKUP_SNOOZE_MS));
+      updateBackupHint();
+    });
+  }
+
+  // Flush a pending mirror write if the app is being closed or backgrounded.
+  window.addEventListener('pagehide', () => {
+    if (mirrorTimer) {
+      clearTimeout(mirrorTimer);
+      mirrorTimer = 0;
+      writeMirror();
+    }
+  });
+
   // Keep "today" fresh if the app stays open past midnight.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
@@ -1486,20 +1768,29 @@ function bindEvents() {
 
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
-  window.addEventListener('load', () => {
+  const register = () =>
     navigator.serviceWorker.register('./sw.js').catch(() => {
       /* offline support is optional */
     });
-  });
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register);
 }
 
-function init() {
+async function init() {
+  try {
+    await restoreFromMirror();
+  } catch {
+    /* never block the app on mirror errors */
+  }
   applyTheme(settings.theme);
   renderWeekdayRow();
   bindEvents();
   setupInstallUI();
   renderAll();
   registerServiceWorker();
+  requestPersistentStorage();
+  writeMirror();
+  if (restoredFromMirror) setTimeout(() => toast('Backup restored'), 250);
 }
 
 init();

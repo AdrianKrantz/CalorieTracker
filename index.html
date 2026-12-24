@@ -15,7 +15,7 @@
   <link rel="icon" href="icons/favicon.svg?v=4" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
   <div class="app">
@@ -40,6 +40,14 @@
       <div id="iosHint" class="install-banner" hidden>
         <span>Install CalorieTracker: tap <strong>Share</strong> then <strong>Add to Home Screen</strong>.</span>
         <button id="iosHintDismiss" class="icon-btn small" type="button" aria-label="Dismiss install hint">&times;</button>
+      </div>
+
+      <div id="backupHint" class="install-banner" hidden>
+        <span id="backupHintText">Save a backup copy so your meals are never lost.</span>
+        <span class="backup-actions">
+          <button id="backupNowBtn" class="chip-btn" type="button">Save backup</button>
+          <button id="backupHintDismiss" class="icon-btn small" type="button" aria-label="Dismiss backup reminder">&times;</button>
+        </span>
       </div>
 
       <section class="datebar" aria-label="Day selector">
@@ -289,7 +297,7 @@
         <button id="importBtn" class="btn small secondary" type="button">Import backup</button>
         <input id="importInput" class="sr-only" type="file" accept="application/json,.json">
       </div>
-      <p class="hint">iPhone clears web-app storage after 7 days without use. Export a backup now and then to keep your history safe.</p>
+      <p class="hint">Your data is saved automatically on this device, with extra backup copies kept in other storage so the app can restore itself. Export a backup now and then — and before removing the app — to keep a copy outside the app.</p>
 
       <h3 class="group-title">Install on your phone</h3>
       <p id="installHint" class="hint"></p>
@@ -303,6 +311,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="app.js?v=20" defer></script>
+  <script src="app.js?v=21" defer></script>
 </body>
 </html>

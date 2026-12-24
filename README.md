@@ -19,7 +19,8 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
   - **Dark Princess** – clean near-black surfaces with pink accents.
   - **Demon** – black with red accents.
 - **Princess extras** – only when Princess or Dark Princess is active: a time-of-day greeting under the date (`Good morning …`, `Good afternoon …`, `Good evening …`, `Good night …` + an endearment + a favourite emoji) and a random motivational message instead of the plain "Meal saved" toast when logging a meal. Both mix English and Persian (Latin and script). Demon keeps the plain toasts and hides the greeting.
-- **Backup** – one-click JSON export and import (iPhone clears unused web-app storage after 7 days). The API key is never included in a backup.
+- **Automatic backups** – every save is mirrored to two extra on-device stores (IndexedDB and Cache Storage). If the app's `localStorage` is cleared, the newest valid copy is restored automatically on the next launch and a "Backup restored" toast is shown. The app also asks the browser for persistent storage and shows a reminder to save a backup file when there are meals and no recent export.
+- **Backup file** – one-click JSON export and import. This is the only protection against uninstalling the app or clearing all website data; the API key is never included in a backup file.
 - **Offline shell** – service worker caches the app; only AI requests need the network.
 
 ## Phone compatibility
@@ -47,8 +48,21 @@ Everything lives in `localStorage` on the device:
 - `calorietracker.settings.v1` – `{ apiKey, baseUrl, model, theme, targets: { calories, protein, carbs, fat } }`. `theme` is `princess` (default), `princess-dark` or `black-red`; legacy value `midnight` resolves to `black-red`.
 - `calorietracker.log.v1` – `{ "YYYY-MM-DD": [meal, …] }` keyed by local date. A meal is `{ id, name, calories, protein, carbs, fat, ingredients[], source: "photo" | "text", createdAt }`.
 - `calorietracker.installHintDismissed` – remembers that the iOS install banner was dismissed.
+- `calorietracker.savedAt.v1` – timestamp of the latest local save, used to decide whether a mirror is newer than local data.
+- `calorietracker.lastExport.v1`, `calorietracker.backupSnooze.v1` – last backup-file export and backup reminder snooze.
 
-Backups contain `{ app: "CalorieTracker", version: 1, exportedAt, targets, log }` and are merged by meal `id` on import. Imports are sanitized: only valid `YYYY-MM-DD` date keys are accepted, ids are deduplicated (also within one file), and every field is clamped to the limits below.
+### Automatic backups
+
+Every change to the log or settings is also written as a `{ savedAt, log, settings }` snapshot to two independent stores:
+
+- IndexedDB database `calorietracker-mirror`, object store `kv`, key `snapshot`.
+- Cache Storage cache `calorietracker-mirror` (the service worker keeps this cache when it cleans up old app caches).
+
+On launch the newest valid snapshot of those two is compared with `calorietracker.savedAt.v1`. It is restored when it is newer than local data, or when local storage has no meals but the snapshot has some. Local data that is newer is kept and mirrored again. Corrupt or missing snapshots are ignored, and mirror failures never block the app. The app calls `navigator.storage.persist()` so the browser is less likely to evict its storage.
+
+A Home Screen web app on iOS 17+ has its own storage, separate from Safari tabs, so it is not subject to Safari's 7-day script-storage cap. Keeping the app installed and opening it now and then (the reminder offers a fresh export after 5 days without one) keeps the data safe. Uninstalling the app or clearing all website data removes these on-device copies — an exported `.json` backup is the only copy that survives that.
+
+Backup files contain `{ app: "CalorieTracker", version: 1, exportedAt, targets, log }` and are merged by meal `id` on import. Imports are sanitized: only valid `YYYY-MM-DD` date keys are accepted, ids are deduplicated (also within one file), and every field is clamped to the limits below.
 
 ### Limits (everything is bounded)
 

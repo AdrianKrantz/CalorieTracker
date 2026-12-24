@@ -336,6 +336,18 @@ main {
   background: var(--banner-bg);
   color: var(--banner-text);
   font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.backup-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.backup-actions .chip-btn {
+  white-space: nowrap;
 }
 
 .datebar {

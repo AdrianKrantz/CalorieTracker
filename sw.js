@@ -1,11 +1,12 @@
 'use strict';
 
-const CACHE = 'calorietracker-v23';
+const CACHE = 'calorietracker-v24';
+const MIRROR_CACHE = 'calorietracker-mirror';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=14',
-  './app.js?v=20',
+  './styles.css?v=15',
+  './app.js?v=21',
   './manifest.json',
   './icons/icon-192.png?v=4',
   './icons/icon-512.png?v=4',
@@ -27,7 +28,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE && key !== MIRROR_CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
