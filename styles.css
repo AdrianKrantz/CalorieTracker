@@ -48,9 +48,6 @@
   --toast-text: #ffffff;
   --swatch-edge: rgba(74, 29, 56, 0.15);
   --good: #059669;
-  --bad: #e11d48;
-  --good-bg: rgba(5, 150, 105, 0.08);
-  --bad-bg: rgba(225, 29, 72, 0.08);
   --radius: 18px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -108,9 +105,6 @@
   --toast-text: #fbe7f3;
   --swatch-edge: rgba(255, 255, 255, 0.18);
   --good: #34d399;
-  --bad: #fb7185;
-  --good-bg: rgba(52, 211, 153, 0.12);
-  --bad-bg: rgba(251, 113, 133, 0.14);
 }
 
 /* Black and red. */
@@ -163,9 +157,6 @@
   --toast-text: #f5f5f5;
   --swatch-edge: rgba(255, 255, 255, 0.18);
   --good: #e4e4e7;
-  --bad: #ef4444;
-  --good-bg: rgba(228, 228, 231, 0.06);
-  --bad-bg: rgba(239, 68, 68, 0.14);
 }
 
 * {
@@ -901,10 +892,6 @@ dialog.sheet::backdrop {
   color: var(--good);
 }
 
-.summary-value.bad {
-  color: var(--bad);
-}
-
 .summary-label {
   margin-top: 2px;
   font-size: 12.5px;
@@ -1001,16 +988,16 @@ dialog.sheet::backdrop {
 }
 
 .day-cell.over {
-  background: var(--bad-bg);
-  border-color: var(--danger-border);
+  background: var(--chip-bg);
+  border-color: var(--chip-border);
 }
 
 .day-cell.over .day-delta {
-  color: var(--bad);
+  color: var(--accent);
 }
 
 .day-cell.over .day-bar > span {
-  background: var(--bad);
+  background: var(--accent);
 }
 
 .day-cell.empty {

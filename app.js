@@ -111,7 +111,7 @@ const el = {
   monthGrid: $('monthGrid'),
   sumLogged: $('sumLogged'),
   sumAvg: $('sumAvg'),
-  sumOver: $('sumOver'),
+  sumOnTarget: $('sumOnTarget'),
   sumNet: $('sumNet'),
 };
 
@@ -359,7 +359,7 @@ function renderMonth() {
 
   let loggedDays = 0;
   let totalCalories = 0;
-  let overDays = 0;
+  let onTargetDays = 0;
   let net = 0;
   const cells = [];
 
@@ -381,17 +381,17 @@ function renderMonth() {
 
     if (logged) {
       const delta = totals.calories - target;
-      const over = target > 0 && delta > 0;
+      const above = target > 0 && delta > 0;
       loggedDays += 1;
       totalCalories += totals.calories;
       net += delta;
-      if (over) overDays += 1;
-      cls += over ? ' over' : ' under';
+      if (!above) onTargetDays += 1;
+      cls += above ? ' over' : ' under';
       const pct = target > 0 ? Math.min(100, (totals.calories / target) * 100) : 100;
       deltaHtml = `<span class="day-delta">${escapeHtml(signedText(delta))}</span>`;
       barHtml = `<span class="day-bar"><span style="width:${pct.toFixed(0)}%"></span></span>`;
       aria += `: ${Math.round(totals.calories).toLocaleString()} kcal, ${Math.abs(Math.round(delta)).toLocaleString()} ${
-        delta > 0 ? 'over' : delta < 0 ? 'under' : 'on'
+        delta > 0 ? 'above' : delta < 0 ? 'below' : 'on'
       } goal`;
     } else {
       cls += ' empty';
@@ -417,11 +417,10 @@ function renderMonth() {
   el.monthSub.textContent = loggedDays ? `${loggedDays} of ${daysInMonth} days logged` : 'No meals logged this month';
   el.sumLogged.textContent = String(loggedDays);
   el.sumAvg.textContent = loggedDays ? `${avg.toLocaleString()} kcal` : '–';
-  el.sumOver.textContent = String(overDays);
-  el.sumOver.classList.toggle('bad', overDays > 0);
+  el.sumOnTarget.textContent = String(onTargetDays);
+  el.sumOnTarget.classList.toggle('good', loggedDays > 0 && onTargetDays === loggedDays);
   el.sumNet.textContent = loggedDays ? signedText(netRounded) : '–';
-  el.sumNet.classList.toggle('bad', loggedDays > 0 && netRounded > 0);
-  el.sumNet.classList.toggle('good', loggedDays > 0 && netRounded < 0);
+  el.sumNet.classList.toggle('good', loggedDays > 0 && netRounded <= 0);
 }
 
 function setView(name) {
