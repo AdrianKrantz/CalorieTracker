@@ -1,0 +1,891 @@
+'use strict';
+
+const SETTINGS_KEY = 'calorietracker.settings.v1';
+const LOG_KEY = 'calorietracker.log.v1';
+const IOS_HINT_KEY = 'calorietracker.installHintDismissed';
+
+const DEFAULT_SETTINGS = {
+  apiKey: '',
+  baseUrl: 'https://api.deepseek.com/v1',
+  model: 'deepseek-chat',
+  targets: { calories: 2000, protein: 120, carbs: 250, fat: 70 },
+};
+
+const MAX_IMAGE_EDGE = 800;
+const JPEG_QUALITY = 0.8;
+const API_TIMEOUT_MS = 90000;
+
+const PROMPT = [
+  'You are a nutrition estimation assistant.',
+  'Identify the meal and estimate its nutrition. Be realistic and conservative.',
+  'Respond with ONLY a valid JSON object, no markdown, no commentary, using exactly these keys:',
+  '{"meal_name": string, "estimated_calories": number, "protein_g": number, "carbs_g": number, "fat_g": number, "ingredients": string[]}',
+  'estimated_calories is the total kcal for the portion shown. The macro values are total grams. ingredients lists the visible ingredients as short strings.',
+].join('\n');
+
+const $ = (id) => document.getElementById(id);
+
+const el = {
+  app: document.querySelector('.app'),
+  installBtn: $('installBtn'),
+  settingsBtn: $('settingsBtn'),
+  iosHint: $('iosHint'),
+  iosHintDismiss: $('iosHintDismiss'),
+  prevDay: $('prevDay'),
+  nextDay: $('nextDay'),
+  dateLabel: $('dateLabel'),
+  dateSub: $('dateSub'),
+  todayBtn: $('todayBtn'),
+  meterCal: $('meterCal'),
+  meterPro: $('meterPro'),
+  meterCarb: $('meterCarb'),
+  meterFat: $('meterFat'),
+  calValue: $('calValue'),
+  proValue: $('proValue'),
+  carbValue: $('carbValue'),
+  fatValue: $('fatValue'),
+  calBar: $('calBar'),
+  proBar: $('proBar'),
+  carbBar: $('carbBar'),
+  fatBar: $('fatBar'),
+  calSub: $('calSub'),
+  proSub: $('proSub'),
+  photoInput: $('photoInput'),
+  textLogBtn: $('textLogBtn'),
+  mealList: $('mealList'),
+  emptyState: $('emptyState'),
+  editorDialog: $('editorDialog'),
+  editorForm: $('editorForm'),
+  editorTitle: $('editorTitle'),
+  editorClose: $('editorClose'),
+  editorCancel: $('editorCancel'),
+  editorSave: $('editorSave'),
+  editorBusy: $('editorBusy'),
+  editorBusyText: $('editorBusyText'),
+  editorError: $('editorError'),
+  editorErrorText: $('editorErrorText'),
+  retryBtn: $('retryBtn'),
+  editorPreview: $('editorPreview'),
+  fName: $('fName'),
+  fCal: $('fCal'),
+  fPro: $('fPro'),
+  fCarb: $('fCarb'),
+  fFat: $('fFat'),
+  fIng: $('fIng'),
+  textDialog: $('textDialog'),
+  textForm: $('textForm'),
+  textTitle: $('textTitle'),
+  textClose: $('textClose'),
+  textCancel: $('textCancel'),
+  textInput: $('textInput'),
+  textAnalyze: $('textAnalyze'),
+  settingsDialog: $('settingsDialog'),
+  settingsForm: $('settingsForm'),
+  settingsClose: $('settingsClose'),
+  settingsCancel: $('settingsCancel'),
+  sApiKey: $('sApiKey'),
+  sBaseUrl: $('sBaseUrl'),
+  sModel: $('sModel'),
+  sCal: $('sCal'),
+  sPro: $('sPro'),
+  sCarb: $('sCarb'),
+  sFat: $('sFat'),
+  exportBtn: $('exportBtn'),
+  importBtn: $('importBtn'),
+  importInput: $('importInput'),
+  installHint: $('installHint'),
+  toast: $('toast'),
+};
+
+let settings = loadSettings();
+let log = loadLog();
+let currentDate = todayKey();
+let lastToday = todayKey();
+let editor = { source: null, dataUrl: null, description: null, busy: false };
+let deferredPrompt = null;
+let toastTimer = 0;
+
+/* ---------- persistence ---------- */
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function loadSettings() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {};
+    return {
+      ...clone(DEFAULT_SETTINGS),
+      ...raw,
+      targets: { ...clone(DEFAULT_SETTINGS.targets), ...(raw.targets || {}) },
+    };
+  } catch {
+    return clone(DEFAULT_SETTINGS);
+  }
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    toast('Could not save settings: storage is full or blocked.');
+  }
+}
+
+function loadLog() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LOG_KEY) || '{}');
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveLog() {
+  try {
+    localStorage.setItem(LOG_KEY, JSON.stringify(log));
+  } catch {
+    toast('Could not save the meal: storage is full or blocked.');
+  }
+}
+
+/* ---------- dates ---------- */
+
+function keyOf(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function parseKey(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function todayKey() {
+  return keyOf(new Date());
+}
+
+function shiftKey(key, delta) {
+  const date = parseKey(key);
+  date.setDate(date.getDate() + delta);
+  return keyOf(date);
+}
+
+function dateLabel(key) {
+  const today = todayKey();
+  if (key === today) return 'Today';
+  if (key === shiftKey(today, -1)) return 'Yesterday';
+  if (key === shiftKey(today, 1)) return 'Tomorrow';
+  return parseKey(key).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+function dateSubLabel(key) {
+  return parseKey(key).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/* ---------- rendering ---------- */
+
+function mealsFor(key) {
+  const meals = log[key];
+  return Array.isArray(meals) ? meals : [];
+}
+
+function sumMeals(meals) {
+  return meals.reduce(
+    (acc, meal) => {
+      acc.calories += Number(meal.calories) || 0;
+      acc.protein += Number(meal.protein) || 0;
+      acc.carbs += Number(meal.carbs) || 0;
+      acc.fat += Number(meal.fat) || 0;
+      return acc;
+    },
+    { calories: 0, protein: 0, carbs: 0, fat: 0 }
+  );
+}
+
+function setMeter(meterEl, barEl, valueEl, subEl, value, target, unit, decimals) {
+  const pct = target > 0 ? Math.min(100, (value / target) * 100) : value > 0 ? 100 : 0;
+  barEl.style.width = `${pct}%`;
+  valueEl.textContent = `${formatNumber(value, decimals)} / ${formatNumber(target, decimals)} ${unit}`;
+  meterEl.classList.toggle('over', target > 0 && value > target);
+  if (subEl) {
+    if (target <= 0) {
+      subEl.textContent = '';
+    } else if (value > target) {
+      subEl.textContent = `${formatNumber(value - target, decimals)} ${unit} over`;
+    } else {
+      subEl.textContent = `${formatNumber(target - value, decimals)} ${unit} left`;
+    }
+  }
+}
+
+function formatNumber(value, decimals) {
+  const rounded = decimals ? Math.round(value * 10) / 10 : Math.round(value);
+  return String(rounded);
+}
+
+function renderDate() {
+  el.dateLabel.textContent = dateLabel(currentDate);
+  el.dateSub.textContent = dateSubLabel(currentDate);
+  el.todayBtn.hidden = currentDate === todayKey();
+  el.nextDay.disabled = currentDate >= todayKey();
+}
+
+function renderProgress() {
+  const totals = sumMeals(mealsFor(currentDate));
+  const targets = settings.targets;
+  setMeter(el.meterCal, el.calBar, el.calValue, el.calSub, totals.calories, Number(targets.calories) || 0, 'kcal', 0);
+  setMeter(el.meterPro, el.proBar, el.proValue, el.proSub, totals.protein, Number(targets.protein) || 0, 'g', 1);
+  setMeter(el.meterCarb, el.carbBar, el.carbValue, null, totals.carbs, Number(targets.carbs) || 0, 'g', 1);
+  setMeter(el.meterFat, el.fatBar, el.fatValue, null, totals.fat, Number(targets.fat) || 0, 'g', 1);
+}
+
+const TRASH_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+function renderMeals() {
+  const meals = mealsFor(currentDate);
+  el.mealList.innerHTML = '';
+  el.emptyState.hidden = meals.length > 0;
+
+  meals.forEach((meal) => {
+    const li = document.createElement('li');
+    li.className = 'meal';
+
+    const time = meal.createdAt ? new Date(meal.createdAt) : null;
+    const timeText = time && !Number.isNaN(time.getTime()) ? time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    const meta = [
+      timeText,
+      `${formatNumber(Number(meal.calories) || 0, 0)} kcal`,
+      `P ${formatNumber(Number(meal.protein) || 0, 1)} g`,
+      `C ${formatNumber(Number(meal.carbs) || 0, 1)} g`,
+      `F ${formatNumber(Number(meal.fat) || 0, 1)} g`,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
+    const ingredients = Array.isArray(meal.ingredients) ? meal.ingredients : [];
+    li.innerHTML =
+      `<div class="meal-main">` +
+      `<div class="meal-title">${escapeHtml(meal.name || 'Meal')}</div>` +
+      `<div class="meal-meta">${escapeHtml(meta)}</div>` +
+      (ingredients.length ? `<div class="meal-ing">${escapeHtml(ingredients.join(', '))}</div>` : '') +
+      `</div>` +
+      `<button class="meal-delete" type="button" data-delete="${escapeHtml(meal.id)}" aria-label="Delete ${escapeHtml(meal.name || 'meal')}">${TRASH_ICON}</button>`;
+
+    el.mealList.appendChild(li);
+  });
+}
+
+function renderAll() {
+  renderDate();
+  renderProgress();
+  renderMeals();
+}
+
+/* ---------- toast ---------- */
+
+function toast(message) {
+  el.toast.textContent = message;
+  el.toast.hidden = false;
+  requestAnimationFrame(() => el.toast.classList.add('show'));
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.toast.classList.remove('show');
+    setTimeout(() => {
+      el.toast.hidden = true;
+    }, 200);
+  }, 2800);
+}
+
+/* ---------- image compression ---------- */
+
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith('image/')) {
+      reject(new Error('That file is not an image.'));
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const width = img.naturalWidth || img.width;
+        const height = img.naturalHeight || img.height;
+        if (!width || !height) throw new Error('empty image');
+        const scale = Math.min(1, MAX_IMAGE_EDGE / Math.max(width, height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+        URL.revokeObjectURL(url);
+        resolve(dataUrl);
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        reject(new Error("Couldn't read that image. Try a JPEG or a screenshot of it."));
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Couldn't read that image. Try a JPEG or a screenshot of it."));
+    };
+    img.src = url;
+  });
+}
+
+/* ---------- AI request ---------- */
+
+function apiEndpoint(baseUrl) {
+  return `${baseUrl.trim().replace(/\/+$/, '')}/chat/completions`;
+}
+
+function apiError(status, bodyText) {
+  let detail = bodyText || '';
+  try {
+    const parsed = JSON.parse(bodyText);
+    detail = (parsed.error && parsed.error.message) || parsed.message || bodyText;
+  } catch {
+    /* keep raw body */
+  }
+  const suffix = detail ? `: ${String(detail).slice(0, 280)}` : '';
+  return new Error(`API error ${status}${suffix}`);
+}
+
+function messageText(data) {
+  const message = data && data.choices && data.choices[0] && data.choices[0].message;
+  let content = message ? message.content : '';
+  if (Array.isArray(content)) {
+    content = content.map((part) => (typeof part === 'string' ? part : (part && part.text) || '')).join('');
+  }
+  if (typeof content !== 'string' || !content.trim()) {
+    throw new Error('The model returned an empty response.');
+  }
+  return content;
+}
+
+function extractJson(text) {
+  let cleaned = String(text).trim();
+  cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    /* fall through to brace scan */
+  }
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start >= 0 && end > start) {
+    try {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    } catch {
+      /* fall through */
+    }
+  }
+  throw new Error('The model did not reply with valid JSON.');
+}
+
+function safeNumber(value) {
+  const num = typeof value === 'number' ? value : parseFloat(String(value === undefined || value === null ? '' : value).replace(',', '.'));
+  return Number.isFinite(num) && num > 0 ? Math.round(num * 10) / 10 : 0;
+}
+
+function normalizeMeal(raw) {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  const ingredients = Array.isArray(data.ingredients)
+    ? data.ingredients.map((item) => String(item).trim()).filter(Boolean).slice(0, 20)
+    : [];
+  const name = String(data.meal_name || data.name || 'Meal').trim().slice(0, 80) || 'Meal';
+  return {
+    name,
+    calories: Math.round(safeNumber(data.estimated_calories !== undefined ? data.estimated_calories : data.calories)),
+    protein: safeNumber(data.protein_g !== undefined ? data.protein_g : data.protein),
+    carbs: safeNumber(data.carbs_g !== undefined ? data.carbs_g : data.carbs),
+    fat: safeNumber(data.fat_g !== undefined ? data.fat_g : data.fat),
+    ingredients,
+  };
+}
+
+async function analyzeMeal({ dataUrl, description }) {
+  const current = loadSettings();
+  const apiKey = (current.apiKey || '').trim();
+  const baseUrl = (current.baseUrl || '').trim();
+  const model = (current.model || '').trim();
+  if (!apiKey) throw new Error('Add your API key in Settings first.');
+  if (!baseUrl || !model) throw new Error('Set the API base URL and model in Settings.');
+
+  const promptText = description ? `${PROMPT}\n\nMeal description: ${description}` : PROMPT;
+  const content = description
+    ? promptText
+    : [
+        { type: 'text', text: promptText },
+        { type: 'image_url', image_url: { url: dataUrl } },
+      ];
+
+  const payload = {
+    model,
+    messages: [{ role: 'user', content }],
+    temperature: 0.2,
+    stream: false,
+    response_format: { type: 'json_object' },
+  };
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+  const endpoint = apiEndpoint(baseUrl);
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${apiKey}`,
+  };
+
+  const post = (body) =>
+    fetch(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+
+  try {
+    let response = await post(payload);
+    if (!response.ok) {
+      const errorText = await response.text();
+      if (response.status === 400 && /response_format|json_object/i.test(errorText)) {
+        const fallback = { ...payload };
+        delete fallback.response_format;
+        response = await post(fallback);
+        if (!response.ok) throw apiError(response.status, await response.text());
+      } else {
+        throw apiError(response.status, errorText);
+      }
+    }
+    const data = await response.json();
+    return normalizeMeal(extractJson(messageText(data)));
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      throw new Error('The AI request timed out. Try again.');
+    }
+    if (err instanceof TypeError) {
+      throw new Error('Could not reach the API. Check the base URL, your connection, and that the endpoint allows browser (CORS) requests.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* ---------- editor dialog ---------- */
+
+function setEditorBusy(busy, label) {
+  editor.busy = busy;
+  el.editorBusy.hidden = !busy;
+  if (label) el.editorBusyText.textContent = label;
+  el.editorSave.disabled = busy;
+  el.retryBtn.disabled = busy;
+  el.editorTitle.textContent = busy ? 'Analyzing meal…' : 'Review meal';
+}
+
+function fillEditor(meal) {
+  el.fName.value = meal.name || '';
+  el.fCal.value = meal.calories ? String(meal.calories) : '';
+  el.fPro.value = meal.protein ? String(meal.protein) : '';
+  el.fCarb.value = meal.carbs ? String(meal.carbs) : '';
+  el.fFat.value = meal.fat ? String(meal.fat) : '';
+  el.fIng.value = (meal.ingredients || []).join('\n');
+}
+
+function resetEditorFields() {
+  el.fName.value = '';
+  el.fCal.value = '';
+  el.fPro.value = '';
+  el.fCarb.value = '';
+  el.fFat.value = '';
+  el.fIng.value = '';
+}
+
+function showEditor({ source, dataUrl, description, prefill }) {
+  editor = { source, dataUrl: dataUrl || null, description: description || null, busy: false };
+  resetEditorFields();
+  if (prefill) fillEditor(prefill);
+
+  if (dataUrl) {
+    el.editorPreview.src = dataUrl;
+    el.editorPreview.hidden = false;
+  } else {
+    el.editorPreview.removeAttribute('src');
+    el.editorPreview.hidden = true;
+  }
+
+  el.editorError.hidden = true;
+  el.editorErrorText.textContent = '';
+  if (!el.editorDialog.open) el.editorDialog.showModal();
+
+  if (prefill) {
+    setEditorBusy(false);
+  } else {
+    runEditorAnalysis();
+  }
+}
+
+async function runEditorAnalysis() {
+  if (editor.busy) return;
+  const session = editor;
+  setEditorBusy(true, session.source === 'photo' ? 'Analyzing photo…' : 'Analyzing description…');
+  el.editorError.hidden = true;
+  try {
+    const meal = await analyzeMeal({
+      dataUrl: session.source === 'photo' ? session.dataUrl : null,
+      description: session.source === 'text' ? session.description : null,
+    });
+    if (editor !== session) return;
+    fillEditor(meal);
+    setEditorBusy(false);
+  } catch (err) {
+    if (editor !== session) return;
+    setEditorBusy(false);
+    el.editorErrorText.textContent = (err && err.message) || 'Analysis failed.';
+    el.editorError.hidden = false;
+  }
+}
+
+function readEditorMeal() {
+  const ingredients = el.fIng.value
+    .split(/\n|,/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, 20);
+  return {
+    name: el.fName.value.trim().slice(0, 80) || 'Meal',
+    calories: Math.max(0, Math.round(Number(el.fCal.value) || 0)),
+    protein: Math.max(0, safeNumber(el.fPro.value)),
+    carbs: Math.max(0, safeNumber(el.fCarb.value)),
+    fat: Math.max(0, safeNumber(el.fFat.value)),
+    ingredients,
+  };
+}
+
+function makeId() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function saveEditorMeal() {
+  const meal = { id: makeId(), ...readEditorMeal(), source: editor.source, createdAt: new Date().toISOString() };
+  if (!Array.isArray(log[currentDate])) log[currentDate] = [];
+  log[currentDate].push(meal);
+  saveLog();
+  renderAll();
+  el.editorDialog.close();
+  toast('Meal saved');
+}
+
+/* ---------- settings ---------- */
+
+function fillSettingsForm() {
+  el.sApiKey.value = settings.apiKey || '';
+  el.sBaseUrl.value = settings.baseUrl || DEFAULT_SETTINGS.baseUrl;
+  el.sModel.value = settings.model || DEFAULT_SETTINGS.model;
+  el.sCal.value = String(settings.targets.calories);
+  el.sPro.value = String(settings.targets.protein);
+  el.sCarb.value = String(settings.targets.carbs);
+  el.sFat.value = String(settings.targets.fat);
+}
+
+function positiveOr(value, fallback) {
+  const num = Number(value);
+  return Number.isFinite(num) && num > 0 ? Math.round(num) : fallback;
+}
+
+function saveSettingsForm() {
+  settings.apiKey = el.sApiKey.value.trim();
+  settings.baseUrl = el.sBaseUrl.value.trim() || DEFAULT_SETTINGS.baseUrl;
+  settings.model = el.sModel.value.trim() || DEFAULT_SETTINGS.model;
+  settings.targets = {
+    calories: positiveOr(el.sCal.value, DEFAULT_SETTINGS.targets.calories),
+    protein: positiveOr(el.sPro.value, DEFAULT_SETTINGS.targets.protein),
+    carbs: positiveOr(el.sCarb.value, DEFAULT_SETTINGS.targets.carbs),
+    fat: positiveOr(el.sFat.value, DEFAULT_SETTINGS.targets.fat),
+  };
+  saveSettings();
+  renderProgress();
+}
+
+/* ---------- backup ---------- */
+
+function exportBackup() {
+  const payload = {
+    app: 'CalorieTracker',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    targets: settings.targets,
+    log,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `calorietracker-backup-${todayKey()}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast('Backup exported');
+}
+
+function importBackup(file) {
+  file
+    .text()
+    .then((text) => {
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        throw new Error('That file is not valid JSON.');
+      }
+      if (!data || typeof data !== 'object' || (!data.log && !data.targets)) {
+        throw new Error('That does not look like a CalorieTracker backup.');
+      }
+      if (data.log && typeof data.log === 'object') {
+        Object.keys(data.log).forEach((date) => {
+          const incoming = data.log[date];
+          if (!Array.isArray(incoming)) return;
+          const existing = Array.isArray(log[date]) ? log[date] : [];
+          const seen = new Set(existing.map((meal) => meal && meal.id));
+          const cleaned = incoming
+            .filter((meal) => meal && typeof meal === 'object' && meal.id && !seen.has(meal.id))
+            .map((meal) => ({
+              id: String(meal.id),
+              name: String(meal.name || 'Meal').slice(0, 80),
+              calories: Math.max(0, Math.round(Number(meal.calories) || 0)),
+              protein: Math.max(0, safeNumber(meal.protein)),
+              carbs: Math.max(0, safeNumber(meal.carbs)),
+              fat: Math.max(0, safeNumber(meal.fat)),
+              ingredients: Array.isArray(meal.ingredients) ? meal.ingredients.map(String).slice(0, 20) : [],
+              source: meal.source === 'text' ? 'text' : 'photo',
+              createdAt: meal.createdAt || new Date().toISOString(),
+            }));
+          if (cleaned.length) log[date] = existing.concat(cleaned);
+        });
+        saveLog();
+      }
+      if (data.targets && typeof data.targets === 'object') {
+        settings.targets = {
+          calories: positiveOr(data.targets.calories, settings.targets.calories),
+          protein: positiveOr(data.targets.protein, settings.targets.protein),
+          carbs: positiveOr(data.targets.carbs, settings.targets.carbs),
+          fat: positiveOr(data.targets.fat, settings.targets.fat),
+        };
+        saveSettings();
+      }
+      renderAll();
+      toast('Backup imported');
+    })
+    .catch((err) => toast((err && err.message) || 'Import failed'));
+}
+
+/* ---------- install / platform hints ---------- */
+
+function isStandalone() {
+  return (
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    window.navigator.standalone === true
+  );
+}
+
+function isIOS() {
+  const ua = navigator.userAgent || '';
+  return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function installHintText() {
+  if (isStandalone()) return 'CalorieTracker is already installed on this device.';
+  if (isIOS()) return 'On iPhone: open this page in Safari, tap the Share button, then choose “Add to Home Screen”.';
+  return 'On Android: open this page in Chrome, tap the ⋮ menu, then choose “Install app” or “Add to Home screen”.';
+}
+
+function setupInstallUI() {
+  el.installHint.textContent = installHintText();
+
+  if (isIOS() && !isStandalone()) {
+    let dismissed = false;
+    try {
+      dismissed = localStorage.getItem(IOS_HINT_KEY) === '1';
+    } catch {
+      /* storage blocked */
+    }
+    el.iosHint.hidden = dismissed;
+  }
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredPrompt = event;
+    el.installBtn.hidden = false;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    el.installBtn.hidden = true;
+  });
+}
+
+/* ---------- events ---------- */
+
+function bindEvents() {
+  el.prevDay.addEventListener('click', () => {
+    currentDate = shiftKey(currentDate, -1);
+    renderAll();
+  });
+
+  el.nextDay.addEventListener('click', () => {
+    if (currentDate >= todayKey()) return;
+    currentDate = shiftKey(currentDate, 1);
+    renderAll();
+  });
+
+  el.todayBtn.addEventListener('click', () => {
+    currentDate = todayKey();
+    renderAll();
+  });
+
+  el.photoInput.addEventListener('change', async () => {
+    const file = el.photoInput.files && el.photoInput.files[0];
+    el.photoInput.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await compressImage(file);
+      showEditor({ source: 'photo', dataUrl });
+    } catch (err) {
+      toast((err && err.message) || 'Could not read that photo.');
+    }
+  });
+
+  el.textLogBtn.addEventListener('click', () => {
+    el.textInput.value = '';
+    el.textDialog.showModal();
+    setTimeout(() => el.textInput.focus(), 60);
+  });
+
+  el.textForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const description = el.textInput.value.trim();
+    if (!description) {
+      toast('Describe the meal first.');
+      return;
+    }
+    el.textDialog.close();
+    showEditor({ source: 'text', description });
+  });
+
+  el.textClose.addEventListener('click', () => el.textDialog.close());
+  el.textCancel.addEventListener('click', () => el.textDialog.close());
+
+  el.editorForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (editor.busy) return;
+    saveEditorMeal();
+  });
+
+  el.editorClose.addEventListener('click', () => el.editorDialog.close());
+  el.editorCancel.addEventListener('click', () => el.editorDialog.close());
+  el.retryBtn.addEventListener('click', () => runEditorAnalysis());
+
+  el.mealList.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-delete]');
+    if (!button) return;
+    const id = button.getAttribute('data-delete');
+    const meals = mealsFor(currentDate);
+    const next = meals.filter((meal) => meal.id !== id);
+    if (next.length) log[currentDate] = next;
+    else delete log[currentDate];
+    saveLog();
+    renderAll();
+    toast('Meal deleted');
+  });
+
+  el.settingsBtn.addEventListener('click', () => {
+    fillSettingsForm();
+    el.installHint.textContent = installHintText();
+    el.settingsDialog.showModal();
+  });
+
+  el.settingsForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    saveSettingsForm();
+    el.settingsDialog.close();
+    toast('Settings saved');
+  });
+
+  el.settingsClose.addEventListener('click', () => el.settingsDialog.close());
+  el.settingsCancel.addEventListener('click', () => el.settingsDialog.close());
+
+  el.exportBtn.addEventListener('click', exportBackup);
+
+  el.importBtn.addEventListener('click', () => el.importInput.click());
+  el.importInput.addEventListener('change', () => {
+    const file = el.importInput.files && el.importInput.files[0];
+    el.importInput.value = '';
+    if (file) importBackup(file);
+  });
+
+  el.installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    try {
+      await deferredPrompt.userChoice;
+    } catch {
+      /* ignore */
+    }
+    deferredPrompt = null;
+    el.installBtn.hidden = true;
+  });
+
+  el.iosHintDismiss.addEventListener('click', () => {
+    el.iosHint.hidden = true;
+    try {
+      localStorage.setItem(IOS_HINT_KEY, '1');
+    } catch {
+      /* storage blocked */
+    }
+  });
+
+  // Keep "today" fresh if the app stays open past midnight.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    const now = todayKey();
+    if (now !== lastToday) {
+      if (currentDate === lastToday) currentDate = now;
+      lastToday = now;
+      renderAll();
+    } else {
+      renderDate();
+    }
+  });
+}
+
+/* ---------- boot ---------- */
+
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      /* offline support is optional */
+    });
+  });
+}
+
+function init() {
+  bindEvents();
+  setupInstallUI();
+  renderAll();
+  registerServiceWorker();
+}
+
+init();

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CalorieTracker – Calories &amp; Macros</title>
+  <meta name="description" content="Snap a photo of your meal and log calories, protein, carbs and fat. Installs to your home screen and works offline.">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CalorieTracker">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" src="icons/icon-192.png" width="34" height="34" alt="">
+        <span class="brand-name">CalorieTracker</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="installBtn" class="chip-btn" type="button" hidden>Install app</button>
+        <button id="settingsBtn" class="icon-btn" type="button" aria-label="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.7 7.7 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.4a.5.5 0 0 0-.6-.2l-2.5 1a7.5 7.5 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.4a.5.5 0 0 0 .1.6L4.6 11a7.7 7.7 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.4c.1.3.4.4.6.2l2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6c0 .2.2.4.5.4h4c.3 0 .5-.2.5-.4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.4a.5.5 0 0 0-.1-.6L19.4 13zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <div id="iosHint" class="install-banner" hidden>
+        <span>Install CalorieTracker: tap <strong>Share</strong> then <strong>Add to Home Screen</strong>.</span>
+        <button id="iosHintDismiss" class="icon-btn small" type="button" aria-label="Dismiss install hint">&times;</button>
+      </div>
+
+      <section class="datebar" aria-label="Day selector">
+        <button id="prevDay" class="icon-btn" type="button" aria-label="Previous day">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
+        </button>
+        <div class="date-label-wrap">
+          <div id="dateLabel" class="date-label">Today</div>
+          <div id="dateSub" class="date-sub"></div>
+        </div>
+        <button id="nextDay" class="icon-btn" type="button" aria-label="Next day">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4L13.2 12z"/></svg>
+        </button>
+      </section>
+      <button id="todayBtn" class="ghost-btn" type="button" hidden>Jump to today</button>
+
+      <section class="card progress-card" aria-label="Daily progress">
+        <div class="meter" id="meterCal">
+          <div class="meter-head">
+            <span class="meter-name">Calories</span>
+            <span class="meter-value" id="calValue">0 / 0 kcal</span>
+          </div>
+          <div class="bar"><div class="bar-fill cal" id="calBar"></div></div>
+          <div class="meter-sub" id="calSub"></div>
+        </div>
+        <div class="meter" id="meterPro">
+          <div class="meter-head">
+            <span class="meter-name">Protein</span>
+            <span class="meter-value" id="proValue">0 / 0 g</span>
+          </div>
+          <div class="bar"><div class="bar-fill protein" id="proBar"></div></div>
+          <div class="meter-sub" id="proSub"></div>
+        </div>
+        <div class="meter-row">
+          <div class="meter" id="meterCarb">
+            <div class="meter-head">
+              <span class="meter-name">Carbs</span>
+              <span class="meter-value" id="carbValue">0 / 0 g</span>
+            </div>
+            <div class="bar"><div class="bar-fill carbs" id="carbBar"></div></div>
+          </div>
+          <div class="meter" id="meterFat">
+            <div class="meter-head">
+              <span class="meter-name">Fat</span>
+              <span class="meter-value" id="fatValue">0 / 0 g</span>
+            </div>
+            <div class="bar"><div class="bar-fill fat" id="fatBar"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="actions" aria-label="Log a meal">
+        <label class="btn primary" for="photoInput">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zm0 2a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg>
+          <span>Log from photo</span>
+        </label>
+        <input id="photoInput" class="sr-only" type="file" accept="image/*">
+        <button id="textLogBtn" class="btn secondary" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.2V21h3.8L17.9 9.9l-3.8-3.8L3 17.2zM20.7 7.1c.4-.4.4-1 0-1.4l-2.4-2.4a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8 1.8-1.8z"/></svg>
+          <span>Type a meal</span>
+        </button>
+      </section>
+
+      <section class="meals-section" aria-label="Logged meals">
+        <h2 class="section-title">Logged meals</h2>
+        <ul id="mealList" class="meal-list"></ul>
+        <p id="emptyState" class="empty-state" hidden>Nothing logged yet. Snap your first meal.</p>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="editorDialog" class="sheet" aria-labelledby="editorTitle">
+    <form id="editorForm" class="sheet-body" novalidate>
+      <header class="sheet-head">
+        <h2 id="editorTitle">Review meal</h2>
+        <button id="editorClose" class="icon-btn small" type="button" aria-label="Close">&times;</button>
+      </header>
+      <div id="editorBusy" class="inline-status" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="editorBusyText">Analyzing…</span>
+      </div>
+      <div id="editorError" class="inline-error" hidden>
+        <p id="editorErrorText"></p>
+        <button id="retryBtn" class="btn small secondary" type="button">Try again</button>
+      </div>
+      <img id="editorPreview" class="preview" alt="Meal photo preview" hidden>
+      <div class="field-grid">
+        <label class="field span2"><span>Meal name</span>
+          <input id="fName" type="text" autocomplete="off" placeholder="e.g. Chicken salad">
+        </label>
+        <label class="field"><span>Calories (kcal)</span>
+          <input id="fCal" type="number" inputmode="numeric" min="0" step="1" placeholder="0">
+        </label>
+        <label class="field"><span>Protein (g)</span>
+          <input id="fPro" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0">
+        </label>
+        <label class="field"><span>Carbs (g)</span>
+          <input id="fCarb" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0">
+        </label>
+        <label class="field"><span>Fat (g)</span>
+          <input id="fFat" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0">
+        </label>
+        <label class="field span2"><span>Ingredients (one per line)</span>
+          <textarea id="fIng" rows="3" placeholder="Chicken breast&#10;Lettuce&#10;Olive oil"></textarea>
+        </label>
+      </div>
+      <div class="sheet-actions">
+        <button id="editorCancel" class="btn secondary" type="button">Cancel</button>
+        <button id="editorSave" class="btn primary" type="submit">Save to log</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="textDialog" class="sheet" aria-labelledby="textTitle">
+    <form id="textForm" class="sheet-body" novalidate>
+      <header class="sheet-head">
+        <h2 id="textTitle">Describe your meal</h2>
+        <button id="textClose" class="icon-btn small" type="button" aria-label="Close">&times;</button>
+      </header>
+      <label class="field"><span>What did you eat?</span>
+        <textarea id="textInput" rows="4" placeholder="Two slices of sourdough toast with avocado and a fried egg, plus a latte"></textarea>
+      </label>
+      <p class="hint">We'll estimate the calories and macros, then let you adjust them before saving.</p>
+      <div class="sheet-actions">
+        <button id="textCancel" class="btn secondary" type="button">Cancel</button>
+        <button id="textAnalyze" class="btn primary" type="submit">Analyze</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settingsDialog" class="sheet" aria-labelledby="settingsTitle">
+    <form id="settingsForm" class="sheet-body" novalidate>
+      <header class="sheet-head">
+        <h2 id="settingsTitle">Settings</h2>
+        <button id="settingsClose" class="icon-btn small" type="button" aria-label="Close">&times;</button>
+      </header>
+
+      <h3 class="group-title">AI provider</h3>
+      <label class="field"><span>API key</span>
+        <input id="sApiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…">
+      </label>
+      <label class="field"><span>API base URL</span>
+        <input id="sBaseUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://api.deepseek.com/v1">
+      </label>
+      <label class="field"><span>Model</span>
+        <input id="sModel" type="text" autocomplete="off" spellcheck="false" placeholder="deepseek-chat">
+      </label>
+      <p class="hint">Any OpenAI-compatible <code>/chat/completions</code> endpoint works. Photos need a vision-capable model. Your key is stored only on this device.</p>
+
+      <h3 class="group-title">Daily targets</h3>
+      <div class="field-grid">
+        <label class="field"><span>Calories (kcal)</span>
+          <input id="sCal" type="number" inputmode="numeric" min="0" step="10">
+        </label>
+        <label class="field"><span>Protein (g)</span>
+          <input id="sPro" type="number" inputmode="numeric" min="0" step="1">
+        </label>
+        <label class="field"><span>Carbs (g)</span>
+          <input id="sCarb" type="number" inputmode="numeric" min="0" step="1">
+        </label>
+        <label class="field"><span>Fat (g)</span>
+          <input id="sFat" type="number" inputmode="numeric" min="0" step="1">
+        </label>
+      </div>
+
+      <h3 class="group-title">Backup</h3>
+      <div class="backup-row">
+        <button id="exportBtn" class="btn small secondary" type="button">Export backup (.json)</button>
+        <button id="importBtn" class="btn small secondary" type="button">Import backup</button>
+        <input id="importInput" class="sr-only" type="file" accept="application/json,.json">
+      </div>
+      <p class="hint">iPhone clears web-app storage after 7 days without use. Export a backup now and then to keep your history safe.</p>
+
+      <h3 class="group-title">Install on your phone</h3>
+      <p id="installHint" class="hint"></p>
+
+      <div class="sheet-actions">
+        <button id="settingsCancel" class="btn secondary" type="button">Cancel</button>
+        <button class="btn primary" type="submit">Save settings</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
