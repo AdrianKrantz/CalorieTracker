@@ -74,6 +74,8 @@ const GREETING_OPENERS = {
   night: ['Good night', 'Night night', 'Sweet dreams'],
 };
 
+const GREETING_EMOJIS = ['🌸', '👑', '👸', '⭐', '✨', '💗', '💖', '💕', '🍓', '🌻', '💅', '☕'];
+
 const PRAISE_MESSAGES = [
   'Slay queen 💅',
   'Slay, queen! 👑',
@@ -136,6 +138,32 @@ const PRAISE_MESSAGES = [
   'Sexy and well fed 🔥',
   'Body tea, face gorgeous ☕💅',
   'Hottest girl in the room 🔥',
+  'Coffee in hand, queen energy ☕👑',
+  'Coffee break queen ☕👑',
+  'Coffee and compliments for you ☕💕',
+  'Slay with a coffee in hand ☕💅',
+  'You are the sunflower of the group 🌻💛',
+  'Sunflower pretty, princess 🌻👸',
+  'Pretty like sunflowers, strong like queens 🌻👑',
+  'You are a whole bouquet of sunflowers 🌻💐',
+  'Sunflowers and strawberries, all for you 🌻🍓',
+  'Strawberry sweet and slaying 🍓💅',
+  'Strawberry princess, pink dreams 🍓💗',
+  'Sweet strawberry queen 🍓👑',
+  'Pink is your colour 🌸💗',
+  'Pink hearts and pretty nails 💗💅',
+  'Pink princess energy 🌸👸',
+  'Nails: done. Calories: logged. Queen: you 💅👑',
+  'Queen behaviour, nails on point 👑💅',
+  'Nailed that meal, nailed the day 💅✨',
+  'Star of the day ⭐👑',
+  'Shining like the stars ⭐✨',
+  'You are a star, princess ⭐👸',
+  'Queen of the stars ⭐👑',
+  'My favourite star ⭐💖',
+  'Hearts all around you 💗💕',
+  'That body is looking tea, queen ☕👑',
+  'Body tea and coffee ☕🔥',
   'Eshgham, slay 💅',
   'Jiggaram, you are amazing ✨',
   'Zendegim, look at you go 💖',
@@ -157,6 +185,10 @@ const PRAISE_MESSAGES = [
   'عشقم، خوشگل و خوش‌اندامی 😍',
   'زندگیم، ملکه‌ی خوش‌اندامم 👑',
   'جانم، خوشگل‌تر از همیشه ✨',
+  'Jiggaram, coffee queen ☕👑',
+  'Azizam, you are my star ⭐💖',
+  'Eshgham, pink hearts for you 💗🌸',
+  'Zendegim, sunflower princess 🌻👸',
   'عشقم، عالی بود ✨',
   'جیگرم، آفرین 💖',
   'زندگیم، داری عالی پیش میری 👑',
@@ -191,7 +223,7 @@ let greetingSignature = '';
 function pickGreeting() {
   const period = greetingPeriod(new Date().getHours());
   const term = randomFrom(GREETING_TERMS);
-  return `${randomFrom(GREETING_OPENERS[period])} ${term}`;
+  return `${randomFrom(GREETING_OPENERS[period])} ${term} ${randomFrom(GREETING_EMOJIS)}`;
 }
 
 function updateGreeting(theme) {
