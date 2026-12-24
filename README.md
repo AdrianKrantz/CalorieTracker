@@ -2,6 +2,8 @@
 
 A mobile-first Progressive Web App that logs calories and macros from food photos (or a typed description). Built to install cleanly on **iPhone (Safari)** and **Android (Chrome)**.
 
+**Live app:** https://adriankrantz.github.io/CalorieTracker/
+
 ## Features
 
 - **Photo logging** – pick or take a photo, it is compressed on-device (max 800 px, JPEG 0.8) and sent to an OpenAI-compatible vision model.
