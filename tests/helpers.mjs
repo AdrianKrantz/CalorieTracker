@@ -136,6 +136,7 @@ export async function openApp(browser, baseUrl, opts = {}) {
   );
   if (opts.addInitScript) await context.addInitScript(opts.addInitScript);
   const page = await context.newPage();
+  if (opts.setupPage) await opts.setupPage(page);
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => {
@@ -150,7 +151,7 @@ export async function waitToastHidden(page) {
   await page.waitForFunction(() => document.getElementById('toast').hidden === true);
 }
 
-export async function addMealViaTextDialog(page, { name = 'Test meal', calories = 350 } = {}) {
+export async function addMealViaTextDialog(page, { name = 'Test meal', calories = 350, protein, group } = {}) {
   await page.click('#textLogBtn');
   await page.waitForSelector('#textDialog[open]');
   await page.fill('#textInput', 'placeholder meal');
@@ -159,6 +160,8 @@ export async function addMealViaTextDialog(page, { name = 'Test meal', calories 
   await page.waitForSelector('#editorError:not([hidden])');
   await page.fill('#fName', String(name));
   await page.fill('#fCal', String(calories));
+  if (protein !== undefined) await page.fill('#fPro', String(protein));
+  if (group) await page.click(`.segment label:has-text("${group}")`);
   await page.click('#editorSave');
   await page.waitForFunction(() => !document.getElementById('editorDialog').open);
   await page.waitForSelector('.meal');

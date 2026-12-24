@@ -69,12 +69,16 @@ const el = {
   textLogBtn: $('textLogBtn'),
   mealList: $('mealList'),
   emptyState: $('emptyState'),
+  favouritesSection: $('favouritesSection'),
+  favouriteList: $('favouriteList'),
+  confetti: $('confetti'),
   editorDialog: $('editorDialog'),
   editorForm: $('editorForm'),
   editorTitle: $('editorTitle'),
   editorClose: $('editorClose'),
   editorCancel: $('editorCancel'),
   editorSave: $('editorSave'),
+  reestimateBtn: $('reestimateBtn'),
   editorBusy: $('editorBusy'),
   editorBusyText: $('editorBusyText'),
   editorError: $('editorError'),
@@ -110,6 +114,8 @@ const el = {
   importInput: $('importInput'),
   installHint: $('installHint'),
   toast: $('toast'),
+  toastText: $('toastText'),
+  toastAction: $('toastAction'),
   themeLockHint: $('themeLockHint'),
   greeting: $('greeting'),
   seasonGarland: $('seasonGarland'),
@@ -137,9 +143,11 @@ let currentDate = todayKey();
 let lastToday = todayKey();
 let view = 'day';
 let monthCursor = monthStart(new Date());
-let editor = { source: null, dataUrl: null, description: null, busy: false, editingId: null };
+let editor = { source: null, dataUrl: null, description: null, busy: false, editingId: null, retry: null };
 let deferredPrompt = null;
 let toastTimer = 0;
+let toastHideTimer = 0;
+let toastActionHandler = null;
 
 function loadSettings() {
   try {

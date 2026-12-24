@@ -9,9 +9,14 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
 - **Photo logging** – **Take photo** opens the camera directly (`capture="environment"`), **Photo library** lets you pick an existing picture (`accept="image/*"`). Either is compressed on-device (max 800 px, JPEG 0.8) and sent to an OpenAI-compatible vision model.
 - **Text logging** – describe the meal instead of photographing it.
 - **Editable results** – every AI estimate can be adjusted before it is saved.
-- **Manual meals** – save a meal by hand (no AI key needed), and edit any saved meal later with the pencil button (manual edits only, no AI call).
+- **Manual meals** – save a meal by hand (no AI key needed), and edit any saved meal later with the pencil button.
+- **AI re-estimate while editing** – when editing a saved meal, add or change the name/ingredients and tap **Re-estimate with AI** to refresh only the calories and macros from the new description; what you typed stays intact.
+- **Favourites / log again** – a compact horizontal strip of your five most-logged meals (frequency, then recency) sits above the log; one tap logs that meal again on the selected day, with an Undo action. Hidden until there is meal history.
+- **Meal groups** – every meal is Breakfast, Lunch, Dinner or Snack (picked automatically from the time, adjustable in the editor); the day view groups meals under small headings with a per-group kcal subtotal.
+- **Undo delete** – deleting a meal shows an Undo action in the toast and restores it to its original day and position.
+- **Protein goal celebration** – the moment total protein crosses your daily target, a short confetti burst launches from the protein meter and the toast says “Protein goal hit! 🎉” (skipped under reduced motion).
 - **Daily progress** – calories, protein, carbs and fat against your targets.
-- **History** – date switcher for past days, manually edit or delete saved meals.
+- **History** – date switcher for past days, edit or delete saved meals.
 - **Month overview** – calendar button in the header opens a month page: summary (days logged, average kcal, days on target, balance vs goal) and a per-day grid showing each day's calories and how it compares to the daily goal, with back navigation through all previous months. Tap a day to open it.
 - **Settings** – API key, base URL, model, daily targets and theme stored in `localStorage`.
 - **Themes** – three per-device themes, picked at the top of Settings:
@@ -43,7 +48,7 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
 ## Phone compatibility
 
 - `manifest.json`, Apple touch icon and `apple-mobile-web-app-capable` for Home Screen installs without browser chrome.
-- Safe-area insets (`env(safe-area-inset-*)`) for the notch, Dynamic Island and swipe bar.
+- Safe-area insets (`env(safe-area-inset-*)`) for the notch, Dynamic Island and swipe bar. The `html`/`body` backgrounds follow the active theme and dark themes set `color-scheme: dark`, so the iPhone bottom bar / home-indicator area stays dark instead of showing a white strip; `theme-color` is updated on every theme change too.
 - Two photo inputs: `capture="environment"` (`accept="image/*"`) opens the rear camera app directly on iPhone and Android; a second `accept="image/*"` input without `capture` opens the library / "Take Photo or Photo Library" chooser. Both feed the same compression + analysis flow.
 - Photos are drawn to a canvas before upload, avoiding Safari memory crashes with HEIC / large photos.
 - Inputs are 16 px+ so iOS Safari does not zoom on focus.
@@ -63,7 +68,7 @@ Settings default to DeepSeek: base URL `https://api.deepseek.com/v1`, model `dee
 Everything lives in `localStorage` on the device:
 
 - `calorietracker.settings.v1` – `{ apiKey, baseUrl, model, theme, targets: { calories, protein, carbs, fat } }`. `theme` is `princess` (default), `princess-dark` or `black-red`; legacy value `midnight` resolves to `black-red`.
-- `calorietracker.log.v1` – `{ "YYYY-MM-DD": [meal, …] }` keyed by local date. A meal is `{ id, name, calories, protein, carbs, fat, ingredients[], source: "photo" | "text", createdAt }`.
+- `calorietracker.log.v1` – `{ "YYYY-MM-DD": [meal, …] }` keyed by local date. A meal is `{ id, name, calories, protein, carbs, fat, ingredients[], group: "breakfast" | "lunch" | "dinner" | "snack", source: "photo" | "text", createdAt }`. Meals saved before groups existed (or imported without one) get their group inferred from `createdAt`'s local hour: 05–10 breakfast, 11–15 lunch, 16–21 dinner, otherwise snack.
 - `calorietracker.installHintDismissed` – remembers that the iOS install banner was dismissed.
 - `calorietracker.savedAt.v1` – timestamp of the latest local save, used to decide whether a mirror is newer than local data.
 
@@ -102,9 +107,10 @@ The app is vanilla HTML/CSS/JS with **no build step**. Scripts are plain `<scrip
 - `js/state.js` – keys, defaults, limits, element map (`el`), mutable state, settings/log persistence.
 - `js/theme.js` – theme selection and the forced orange King's Day theme.
 - `js/decor.js` – lights string, faint non-overlapping backdrop motifs, seasonal decor refresh.
-- `js/ui.js` – greeting/praise rendering, day and month views, toast.
+- `js/ui.js` – greeting/praise rendering, day (grouped meals, favourites strip) and month views, toast with optional Undo action.
+- `js/celebrate.js` – protein-target detection and the canvas confetti burst.
 - `js/ai.js` – prompt, image compression (800 px JPEG 0.8), OpenAI-compatible request and response parsing.
-- `js/editor.js` – review/edit dialog for new and existing meals.
+- `js/editor.js` – review/edit dialog for new and existing meals, meal-group picker, AI re-estimate, quick “log again”.
 - `js/settings.js` – settings form and install hints.
 - `js/app.js` – event wiring, service-worker registration, `init()`.
 - `sw.js` – network-first service worker with offline cache (`ASSETS` lists every script, style and icon).
@@ -133,7 +139,7 @@ npm run bump         # bump ?v=N + CACHE version everywhere
 npm run preview:themes # screenshots every season into previews/
 ```
 
-The suite verifies the logging flow, settings, month view, every seasonal theme (dates, greetings, praise, palettes, non-overlapping decor, no Dutch outside King's Day, forced orange on King's Day), Easter/Jalali calendars across 2025–2200, backup/restore and content invariants. A ready GitHub Actions workflow lives in `scripts/ci-workflow.yml`: copy it to `.github/workflows/ci.yml` (push with a workflow-scoped token) to run `check:assets`, `lint` and `test` on pushes and PRs.
+The suite verifies the logging flow, favourites/log-again + undo, meal groups, protein confetti, AI re-estimate, settings + dark safe-area colours, month view, every seasonal theme (dates, greetings, praise, palettes, non-overlapping decor, no Dutch outside King's Day, forced orange on King's Day), Easter/Jalali calendars across 2025–2200, backup/restore and content invariants. A ready GitHub Actions workflow lives in `scripts/ci-workflow.yml`: copy it to `.github/workflows/ci.yml` (push with a workflow-scoped token) to run `check:assets`, `lint` and `test` on pushes and PRs.
 
 ## Deploy to GitHub Pages
 

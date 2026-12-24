@@ -1,6 +1,7 @@
 'use strict';
 
 let greetingSignature = '';
+let favouriteCache = [];
 
 function pickGreeting(date) {
   const now = date || new Date();
@@ -102,47 +103,110 @@ const TRASH_ICON =
 const PENCIL_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.2V21h3.8L17.9 9.9l-3.8-3.8L3 17.2zM20.7 7.1c.4-.4.4-1 0-1.4l-2.4-2.4a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8 1.8-1.8z"/></svg>';
 
+const REPEAT_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>';
+
+function favouriteMeals() {
+  const grouped = new Map();
+  Object.keys(log)
+    .sort()
+    .forEach((dateKey) => {
+      mealsFor(dateKey).forEach((meal) => {
+        const name = String((meal && meal.name) || 'Meal').trim() || 'Meal';
+        const key = name.toLowerCase();
+        const stamp = Date.parse((meal && meal.createdAt) || `${dateKey}T12:00:00`) || 0;
+        const entry = grouped.get(key);
+        if (!entry) {
+          grouped.set(key, { count: 1, stamp, meal });
+          return;
+        }
+        entry.count += 1;
+        if (stamp >= entry.stamp) {
+          entry.stamp = stamp;
+          entry.meal = meal;
+        }
+      });
+    });
+  return [...grouped.values()]
+    .sort((a, b) => b.count - a.count || b.stamp - a.stamp)
+    .slice(0, 5)
+    .map((entry) => entry.meal);
+}
+
+function renderFavourites() {
+  favouriteCache = favouriteMeals();
+  const show = favouriteCache.length > 0;
+  el.favouritesSection.hidden = !show;
+  el.favouriteList.innerHTML = '';
+  if (!show) return;
+  favouriteCache.forEach((meal, index) => {
+    const name = meal.name || 'Meal';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'favourite-chip';
+    button.dataset.favourite = String(index);
+    button.setAttribute('aria-label', `Log ${name} again`);
+    button.title = `${name} · ${formatNumber(safeNumber(meal.calories, LIMITS.calories), 0)} kcal`;
+    button.innerHTML = `${REPEAT_ICON}<span>${escapeHtml(name)}</span>`;
+    el.favouriteList.appendChild(button);
+  });
+}
+
+function buildMealItem(meal) {
+  const li = document.createElement('li');
+  li.className = 'meal';
+
+  const time = meal.createdAt ? new Date(meal.createdAt) : null;
+  const timeText =
+    time && !Number.isNaN(time.getTime()) ? time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+  const meta = [
+    timeText,
+    `${formatNumber(safeNumber(meal.calories, LIMITS.calories), 0)} kcal`,
+    `P ${formatNumber(safeNumber(meal.protein, LIMITS.macro), 1)} g`,
+    `C ${formatNumber(safeNumber(meal.carbs, LIMITS.macro), 1)} g`,
+    `F ${formatNumber(safeNumber(meal.fat, LIMITS.macro), 1)} g`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const ingredients = Array.isArray(meal.ingredients) ? meal.ingredients : [];
+  li.innerHTML =
+    `<div class="meal-main">` +
+    `<div class="meal-title">${escapeHtml(meal.name || 'Meal')}</div>` +
+    `<div class="meal-meta">${escapeHtml(meta)}</div>` +
+    (ingredients.length ? `<div class="meal-ing">${escapeHtml(ingredients.join(', '))}</div>` : '') +
+    `</div>` +
+    `<div class="meal-tools">` +
+    `<button class="meal-edit" type="button" data-edit="${escapeHtml(meal.id)}" aria-label="Edit ${escapeHtml(meal.name || 'meal')}">${PENCIL_ICON}</button>` +
+    `<button class="meal-delete" type="button" data-delete="${escapeHtml(meal.id)}" aria-label="Delete ${escapeHtml(meal.name || 'meal')}">${TRASH_ICON}</button>` +
+    `</div>`;
+  return li;
+}
+
 function renderMeals() {
   const meals = mealsFor(currentDate);
   el.mealList.innerHTML = '';
   el.emptyState.hidden = meals.length > 0;
 
-  meals.forEach((meal) => {
-    const li = document.createElement('li');
-    li.className = 'meal';
-
-    const time = meal.createdAt ? new Date(meal.createdAt) : null;
-    const timeText =
-      time && !Number.isNaN(time.getTime()) ? time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-    const meta = [
-      timeText,
-      `${formatNumber(safeNumber(meal.calories, LIMITS.calories), 0)} kcal`,
-      `P ${formatNumber(safeNumber(meal.protein, LIMITS.macro), 1)} g`,
-      `C ${formatNumber(safeNumber(meal.carbs, LIMITS.macro), 1)} g`,
-      `F ${formatNumber(safeNumber(meal.fat, LIMITS.macro), 1)} g`,
-    ]
-      .filter(Boolean)
-      .join(' · ');
-
-    const ingredients = Array.isArray(meal.ingredients) ? meal.ingredients : [];
-    li.innerHTML =
-      `<div class="meal-main">` +
-      `<div class="meal-title">${escapeHtml(meal.name || 'Meal')}</div>` +
-      `<div class="meal-meta">${escapeHtml(meta)}</div>` +
-      (ingredients.length ? `<div class="meal-ing">${escapeHtml(ingredients.join(', '))}</div>` : '') +
-      `</div>` +
-      `<div class="meal-tools">` +
-      `<button class="meal-edit" type="button" data-edit="${escapeHtml(meal.id)}" aria-label="Edit ${escapeHtml(meal.name || 'meal')}">${PENCIL_ICON}</button>` +
-      `<button class="meal-delete" type="button" data-delete="${escapeHtml(meal.id)}" aria-label="Delete ${escapeHtml(meal.name || 'meal')}">${TRASH_ICON}</button>` +
-      `</div>`;
-
-    el.mealList.appendChild(li);
+  MEAL_GROUPS.forEach((group) => {
+    const groupMeals = meals.filter((meal) => mealGroupOf(meal) === group);
+    if (!groupMeals.length) return;
+    const head = document.createElement('li');
+    head.className = 'meal-group-head';
+    const totals = sumMeals(groupMeals);
+    head.innerHTML = `<h3>${escapeHtml(MEAL_GROUP_LABELS[group])}</h3><span class="meal-group-kcal">${formatNumber(
+      totals.calories,
+      0
+    )} kcal</span>`;
+    el.mealList.appendChild(head);
+    groupMeals.forEach((meal) => el.mealList.appendChild(buildMealItem(meal)));
   });
 }
 
 function renderAll() {
   renderDate();
   renderProgress();
+  renderFavourites();
   renderMeals();
   if (view === 'month') renderMonth();
 }
@@ -253,15 +317,29 @@ function setView(name) {
 
 /* ---------- toast ---------- */
 
-function toast(message) {
-  el.toast.textContent = message;
+function hideToast() {
+  clearTimeout(toastTimer);
+  clearTimeout(toastHideTimer);
+  toastActionHandler = null;
+  el.toast.classList.remove('show');
+  toastHideTimer = setTimeout(() => {
+    el.toast.hidden = true;
+    el.toastAction.hidden = true;
+    el.toastAction.textContent = '';
+  }, 200);
+}
+
+function toast(message, options = {}) {
+  clearTimeout(toastTimer);
+  clearTimeout(toastHideTimer);
+  el.toastText.textContent = message;
+  const hasAction = Boolean(options.actionLabel && typeof options.onAction === 'function');
+  el.toastAction.hidden = !hasAction;
+  el.toastAction.disabled = false;
+  el.toastAction.textContent = hasAction ? options.actionLabel : '';
+  toastActionHandler = hasAction ? options.onAction : null;
   el.toast.hidden = false;
   requestAnimationFrame(() => el.toast.classList.add('show'));
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    el.toast.classList.remove('show');
-    setTimeout(() => {
-      el.toast.hidden = true;
-    }, 200);
-  }, 2800);
+  const duration = options.duration || (hasAction ? 6000 : 2800);
+  toastTimer = setTimeout(hideToast, duration);
 }

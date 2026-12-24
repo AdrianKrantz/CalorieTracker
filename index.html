@@ -6,6 +6,7 @@
   <title>CalorieTracker – Calories &amp; Macros</title>
   <meta name="description" content="Snap a photo of your meal and log calories, protein, carbs and fat. Installs to your home screen and works offline.">
   <meta name="theme-color" content="#ffeef6">
+  <meta name="color-scheme" content="light dark">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,7 +16,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=6">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=6">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=6">
-  <link rel="stylesheet" href="styles.css?v=35">
+  <link rel="stylesheet" href="styles.css?v=36">
 </head>
 <body>
   <div id="seasonBackdrop" class="season-backdrop" hidden aria-hidden="true"></div>
@@ -112,6 +113,11 @@
         </button>
       </section>
 
+      <section id="favouritesSection" class="favourites-section" aria-label="Log a favourite again" hidden>
+        <h2 class="section-title">Favourites</h2>
+        <div id="favouriteList" class="favourite-list"></div>
+      </section>
+
       <section class="meals-section" aria-label="Logged meals">
         <h2 class="section-title">Logged meals</h2>
         <ul id="mealList" class="meal-list"></ul>
@@ -186,6 +192,15 @@
         <label class="field span2"><span>Meal name</span>
           <input id="fName" type="text" autocomplete="off" maxlength="80" placeholder="e.g. French toast with strawberries">
         </label>
+        <div class="field span2">
+          <span>Meal</span>
+          <div class="segment" role="radiogroup" aria-label="Meal type">
+            <label><input class="sr-only" type="radio" name="mealGroup" value="breakfast"><span>Breakfast</span></label>
+            <label><input class="sr-only" type="radio" name="mealGroup" value="lunch"><span>Lunch</span></label>
+            <label><input class="sr-only" type="radio" name="mealGroup" value="dinner"><span>Dinner</span></label>
+            <label><input class="sr-only" type="radio" name="mealGroup" value="snack"><span>Snack</span></label>
+          </div>
+        </div>
         <label class="field"><span>Calories (kcal)</span>
           <input id="fCal" type="number" inputmode="numeric" min="0" max="20000" step="1" placeholder="0">
         </label>
@@ -202,6 +217,10 @@
           <textarea id="fIng" rows="3" maxlength="500" placeholder="French toast&#10;Strawberries&#10;Maple syrup"></textarea>
         </label>
       </div>
+      <button id="reestimateBtn" class="btn small secondary" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l1.7 5.3L19 9l-5.3 1.7L12 16l-1.7-5.3L5 9l5.3-1.7L12 2zm6.5 11l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6zM5 15l.7 2.3L8 18l-2.3.7L5 21l-.7-2.3L2 18l2.3-.7L5 15z"/></svg>
+        <span>Re-estimate with AI</span>
+      </button>
       <div class="sheet-actions">
         <button id="editorCancel" class="btn secondary" type="button">Cancel</button>
         <button id="editorSave" class="btn primary" type="submit">Save to log</button>
@@ -305,34 +324,39 @@
     </form>
   </dialog>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="toastAction" class="toast-action" type="button" hidden></button>
+  </div>
 
-  <script src="js/utils.js?v=35" defer></script>
-  <script src="js/calendar.js?v=35" defer></script>
-  <script src="js/content.js?v=35" defer></script>
-  <script src="js/seasons/registry.js?v=35" defer></script>
-  <script src="js/seasons/christmas.js?v=35" defer></script>
-  <script src="js/seasons/new-year.js?v=35" defer></script>
-  <script src="js/seasons/kings-day.js?v=35" defer></script>
-  <script src="js/seasons/easter.js?v=35" defer></script>
-  <script src="js/seasons/lente.js?v=35" defer></script>
-  <script src="js/seasons/zomer.js?v=35" defer></script>
-  <script src="js/seasons/chaharshanbe-suri.js?v=35" defer></script>
-  <script src="js/seasons/nowruz.js?v=35" defer></script>
-  <script src="js/seasons/sizdah-bedar.js?v=35" defer></script>
-  <script src="js/seasons/yalda.js?v=35" defer></script>
-  <script src="js/seasons/sadeh.js?v=35" defer></script>
-  <script src="js/seasons/sepandarmazgan.js?v=35" defer></script>
-  <script src="js/seasons/mehregan.js?v=35" defer></script>
-  <script src="js/seasons/index.js?v=35" defer></script>
-  <script src="js/backup.js?v=35" defer></script>
-  <script src="js/theme.js?v=35" defer></script>
-  <script src="js/state.js?v=35" defer></script>
-  <script src="js/decor.js?v=35" defer></script>
-  <script src="js/ui.js?v=35" defer></script>
-  <script src="js/ai.js?v=35" defer></script>
-  <script src="js/editor.js?v=35" defer></script>
-  <script src="js/settings.js?v=35" defer></script>
-  <script src="js/app.js?v=35" defer></script>
+  <script src="js/utils.js?v=36" defer></script>
+  <script src="js/calendar.js?v=36" defer></script>
+  <script src="js/content.js?v=36" defer></script>
+  <script src="js/seasons/registry.js?v=36" defer></script>
+  <script src="js/seasons/christmas.js?v=36" defer></script>
+  <script src="js/seasons/new-year.js?v=36" defer></script>
+  <script src="js/seasons/kings-day.js?v=36" defer></script>
+  <script src="js/seasons/easter.js?v=36" defer></script>
+  <script src="js/seasons/lente.js?v=36" defer></script>
+  <script src="js/seasons/zomer.js?v=36" defer></script>
+  <script src="js/seasons/chaharshanbe-suri.js?v=36" defer></script>
+  <script src="js/seasons/nowruz.js?v=36" defer></script>
+  <script src="js/seasons/sizdah-bedar.js?v=36" defer></script>
+  <script src="js/seasons/yalda.js?v=36" defer></script>
+  <script src="js/seasons/sadeh.js?v=36" defer></script>
+  <script src="js/seasons/sepandarmazgan.js?v=36" defer></script>
+  <script src="js/seasons/mehregan.js?v=36" defer></script>
+  <script src="js/seasons/index.js?v=36" defer></script>
+  <script src="js/backup.js?v=36" defer></script>
+  <script src="js/theme.js?v=36" defer></script>
+  <script src="js/state.js?v=36" defer></script>
+  <script src="js/decor.js?v=36" defer></script>
+  <script src="js/ui.js?v=36" defer></script>
+  <script src="js/celebrate.js?v=36" defer></script>
+  <script src="js/ai.js?v=36" defer></script>
+  <script src="js/editor.js?v=36" defer></script>
+  <script src="js/settings.js?v=36" defer></script>
+  <script src="js/app.js?v=36" defer></script>
 </body>
 </html>

@@ -88,7 +88,27 @@ function bindEvents() {
 
   el.editorClose.addEventListener('click', () => el.editorDialog.close());
   el.editorCancel.addEventListener('click', () => el.editorDialog.close());
-  el.retryBtn.addEventListener('click', () => runEditorAnalysis());
+  el.retryBtn.addEventListener('click', () => {
+    if (editor.retry) editor.retry();
+    else runEditorAnalysis();
+  });
+  el.reestimateBtn.addEventListener('click', () => runEditorReestimate());
+
+  el.toastAction.addEventListener('click', () => {
+    if (!toastActionHandler) return;
+    const handler = toastActionHandler;
+    toastActionHandler = null;
+    el.toastAction.disabled = true;
+    handler();
+  });
+
+  el.favouriteList.addEventListener('click', (event) => {
+    const chip = event.target.closest('[data-favourite]');
+    if (!chip) return;
+    const index = Number(chip.getAttribute('data-favourite'));
+    const meal = favouriteCache[index];
+    if (meal) quickLogMeal(meal);
+  });
 
   el.mealList.addEventListener('click', (event) => {
     const editButton = event.target.closest('[data-edit]');
@@ -101,13 +121,28 @@ function bindEvents() {
     const button = event.target.closest('[data-delete]');
     if (!button) return;
     const id = button.getAttribute('data-delete');
-    const meals = mealsFor(currentDate);
-    const next = meals.filter((meal) => meal.id !== id);
-    if (next.length) log[currentDate] = next;
-    else delete log[currentDate];
+    const dateKey = currentDate;
+    const meals = mealsFor(dateKey);
+    const index = meals.findIndex((meal) => meal.id === id);
+    if (index < 0) return;
+    const removed = meals.splice(index, 1)[0];
+    if (meals.length) log[dateKey] = meals;
+    else delete log[dateKey];
     saveLog();
     renderAll();
-    toast('Meal deleted');
+    toast('Meal deleted', {
+      actionLabel: 'Undo',
+      duration: 6000,
+      onAction: () => {
+        const current = Array.isArray(log[dateKey]) ? log[dateKey] : [];
+        if (current.some((meal) => meal.id === removed.id)) return;
+        current.splice(Math.min(index, current.length), 0, removed);
+        log[dateKey] = current;
+        saveLog();
+        renderAll();
+        toast('Meal restored');
+      },
+    });
   });
 
   el.settingsBtn.addEventListener('click', () => {

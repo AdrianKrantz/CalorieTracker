@@ -89,6 +89,183 @@ test('manual meal logging flow: add, edit, month overview, delete', async () => 
   }
 });
 
+test('favourites log again, meal groups and undo delete keep the day tidy', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const { context, page, errors } = await openApp(browser, server.url, { date: [2026, 8, 15, 10, 30] });
+    assert.strictEqual(await page.isVisible('#favouritesSection'), false, 'favourites hidden with no history');
+
+    await addMealViaTextDialog(page, { name: 'Greek yogurt', calories: 200 });
+    assert.strictEqual((await page.textContent('.meal-group-head h3')).trim(), 'Breakfast');
+    assert.strictEqual(await page.isVisible('#favouritesSection'), true);
+    assert.match(await page.locator('.favourite-chip').first().innerText(), /Greek yogurt/);
+
+    await page.click('.favourite-chip >> nth=0');
+    await page.waitForFunction(() => document.querySelectorAll('.meal').length === 2);
+    assert.strictEqual((await page.textContent('#calValue')).trim(), '400 / 2000 kcal');
+    assert.strictEqual((await page.textContent('#toastText')).trim(), 'Logged again');
+    assert.strictEqual((await page.textContent('#toastAction')).trim(), 'Undo');
+    await page.click('#toastAction');
+    await page.waitForFunction(() => document.querySelectorAll('.meal').length === 1);
+    assert.strictEqual((await page.textContent('#calValue')).trim(), '200 / 2000 kcal');
+    assert.strictEqual((await page.textContent('#toastText')).trim(), 'Undone');
+
+    await addMealViaTextDialog(page, { name: 'Chicken wrap', calories: 300, group: 'Lunch' });
+    await page.waitForFunction(() => document.querySelectorAll('.meal-group-head').length === 2);
+    const heads = await page.locator('.meal-group-head h3').allTextContents();
+    assert.deepStrictEqual(
+      heads.map((text) => text.trim()),
+      ['Breakfast', 'Lunch']
+    );
+    assert.match(await page.locator('.meal-group-head').nth(1).innerText(), /300 kcal/);
+    assert.strictEqual((await page.textContent('#calValue')).trim(), '500 / 2000 kcal');
+
+    await page.click('.meal-delete >> nth=0');
+    await page.waitForFunction(() => document.querySelectorAll('.meal').length === 1);
+    assert.strictEqual((await page.textContent('#toastText')).trim(), 'Meal deleted');
+    await page.click('#toastAction');
+    await page.waitForFunction(() => document.querySelectorAll('.meal').length === 2);
+    assert.strictEqual((await page.textContent('#calValue')).trim(), '500 / 2000 kcal');
+    assert.strictEqual((await page.textContent('#toastText')).trim(), 'Meal restored');
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('hitting the protein target launches confetti once', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const settings = {
+      apiKey: '',
+      baseUrl: 'https://api.deepseek.com/v1',
+      model: 'deepseek-chat',
+      theme: 'princess',
+      targets: { calories: 2000, protein: 50, carbs: 250, fat: 70 },
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: { 'calorietracker.settings.v1': settings },
+    });
+
+    await addMealViaTextDialog(page, { name: 'Eggs', calories: 150, protein: 20 });
+    assert.strictEqual(await page.locator('#confetti.active').count(), 0, 'no confetti before the target');
+    await waitToastHidden(page);
+
+    await addMealViaTextDialog(page, { name: 'Chicken bowl', calories: 400, protein: 35 });
+    await page.waitForSelector('#confetti.active');
+    assert.strictEqual((await page.textContent('#toastText')).trim(), 'Protein goal hit! 🎉');
+    await waitToastHidden(page);
+    await page.waitForFunction(() => !document.getElementById('confetti').classList.contains('active'));
+
+    await addMealViaTextDialog(page, { name: 'Extra snack', calories: 100, protein: 10 });
+    assert.strictEqual(await page.locator('#confetti.active').count(), 0, 'no confetti after the target is passed');
+    assert.notStrictEqual((await page.textContent('#toastText')).trim(), 'Protein goal hit! 🎉');
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('editing a meal can ask AI to re-estimate from new details', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    let capture = null;
+    const settings = {
+      apiKey: 'sk-test',
+      baseUrl: `${server.url}mock`,
+      model: 'deepseek-chat',
+      theme: 'princess',
+      targets: { calories: 2000, protein: 120, carbs: 250, fat: 70 },
+    };
+    const seededLog = {
+      '2026-09-15': [
+        {
+          id: 'meal-1',
+          name: 'Chicken salad',
+          calories: 300,
+          protein: 20,
+          carbs: 10,
+          fat: 10,
+          ingredients: ['chicken', 'lettuce'],
+          group: 'lunch',
+          source: 'text',
+          createdAt: '2026-09-15T08:00:00.000Z',
+        },
+      ],
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: { 'calorietracker.settings.v1': settings, 'calorietracker.log.v1': seededLog },
+      setupPage: async (page) => {
+        await page.route('**/mock/chat/completions', async (route) => {
+          capture = route.request().postDataJSON();
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    content: JSON.stringify({
+                      meal_name: 'Chicken salad with feta',
+                      estimated_calories: 520,
+                      protein_g: 42,
+                      carbs_g: 30,
+                      fat_g: 28,
+                      ingredients: ['chicken', 'lettuce', 'feta'],
+                    }),
+                  },
+                },
+              ],
+            }),
+          });
+        });
+      },
+    });
+
+    await page.waitForSelector('.meal');
+    assert.strictEqual((await page.textContent('.meal-group-head h3')).trim(), 'Lunch');
+    await page.click('.meal-edit');
+    await page.waitForSelector('#editorDialog[open]');
+    assert.strictEqual(await page.isVisible('#reestimateBtn'), true);
+    await page.fill('#fName', 'Chicken salad with feta');
+    await page.fill('#fIng', 'chicken\nlettuce\nextra feta');
+    await page.click('#reestimateBtn');
+    await page.waitForFunction(() => document.getElementById('fCal').value === '520');
+
+    assert.strictEqual(await page.inputValue('#fPro'), '42');
+    assert.strictEqual(await page.inputValue('#fCarb'), '30');
+    assert.strictEqual(await page.inputValue('#fFat'), '28');
+    assert.strictEqual(await page.inputValue('#fName'), 'Chicken salad with feta', 'typed name preserved');
+    assert.strictEqual(await page.inputValue('#fIng'), 'chicken\nlettuce\nextra feta', 'typed ingredients preserved');
+    assert.ok(capture && capture.model === 'deepseek-chat');
+    const promptText = String(capture.messages[0].content);
+    assert.match(promptText, /Chicken salad with feta/);
+    assert.match(promptText, /extra feta/);
+
+    await page.click('#editorSave');
+    await page.waitForFunction(() => !document.getElementById('editorDialog').open);
+    assert.strictEqual((await page.textContent('#calValue')).trim(), '520 / 2000 kcal');
+    assert.match(await page.locator('.meal-meta').first().innerText(), /P 42 g/);
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
 test('settings persist theme, targets and API key across reloads', async () => {
   const server = await startServer();
   const browser = await launchBrowser();
@@ -104,6 +281,16 @@ test('settings persist theme, targets and API key across reloads', async () => {
 
     assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.theme), 'princess-dark');
     assert.strictEqual((await page.textContent('#calValue')).trim(), '0 / 2100 kcal');
+    const darkSurfaces = await page.evaluate(() => ({
+      rootBg: getComputedStyle(document.documentElement).backgroundColor,
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+      themeColor: document.querySelector('meta[name="theme-color"]').getAttribute('content'),
+    }));
+    assert.strictEqual(darkSurfaces.rootBg, 'rgb(12, 12, 15)', 'root/safe-area background matches dark theme');
+    assert.strictEqual(darkSurfaces.bodyBg, 'rgb(12, 12, 15)', 'body background matches dark theme');
+    assert.strictEqual(darkSurfaces.scheme, 'dark', 'system UI / safe area prefers dark scheme');
+    assert.strictEqual(darkSurfaces.themeColor, '#1a0f16');
 
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForTimeout(250);

@@ -1,5 +1,6 @@
 /* Default theme: Princess (clean white with pink accents). */
 :root {
+  color-scheme: light;
   --bg: #fbfbfd;
   --bg-soft: #ffffff;
   --card: #ffffff;
@@ -58,6 +59,7 @@
 
 /* Dark mode: clean near-black with pink accents. */
 :root[data-theme="princess-dark"] {
+  color-scheme: dark;
   --bg: #0c0c0f;
   --bg-soft: #121216;
   --card: #18181d;
@@ -111,6 +113,7 @@
 
 /* Black and red. */
 :root[data-theme="black-red"] {
+  color-scheme: dark;
   --bg: #09090b;
   --bg-soft: #101012;
   --card: #151518;
@@ -225,6 +228,8 @@
 }
 
 html {
+  min-height: 100%;
+  background-color: var(--bg);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -240,10 +245,10 @@ body {
   min-height: 100dvh;
   color: var(--text);
   font: 16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  background:
-    radial-gradient(1100px 520px at 85% -10%, var(--glow-a), transparent 60%),
-    radial-gradient(900px 480px at -10% 110%, var(--glow-b), transparent 60%),
-    var(--bg);
+  background-color: var(--bg);
+  background-image: radial-gradient(1100px 520px at 85% -10%, var(--glow-a), transparent 60%),
+    radial-gradient(900px 480px at -10% 110%, var(--glow-b), transparent 60%);
+  background-repeat: no-repeat;
   background-attachment: fixed;
   padding-bottom: calc(var(--safe-bottom) + 28px);
   overscroll-behavior-y: contain;
@@ -630,6 +635,57 @@ main {
   grid-column: 1 / -1;
 }
 
+.favourites-section {
+  margin: 0 0 20px;
+}
+
+.favourite-list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 4px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.favourite-list::-webkit-scrollbar {
+  display: none;
+}
+
+.favourite-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  min-height: 40px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.favourite-chip svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--accent);
+}
+
+.favourite-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.favourite-chip:active {
+  transform: translateY(1px);
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -696,6 +752,34 @@ main {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.meal-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 2px 0;
+}
+
+.meal-list > .meal-group-head:first-child {
+  margin-top: 0;
+}
+
+.meal-group-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.meal-group-kcal {
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-2);
 }
 
 .meal {
@@ -876,6 +960,48 @@ dialog.sheet::backdrop {
 
 .field.span2 {
   grid-column: span 2;
+}
+
+.segment {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.segment label {
+  display: block;
+  cursor: pointer;
+}
+
+.segment span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 2px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.segment input:checked + span {
+  border-color: var(--accent);
+  background: var(--chip-bg);
+  color: var(--chip-text);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.segment input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#reestimateBtn {
+  width: 100%;
 }
 
 .field input,
@@ -1232,6 +1358,10 @@ dialog.sheet::backdrop {
   left: 50%;
   bottom: calc(var(--safe-bottom) + 18px);
   z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   max-width: calc(100vw - 32px);
   padding: 12px 18px;
   border-radius: 14px;
@@ -1251,6 +1381,31 @@ dialog.sheet::backdrop {
 .toast.show {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+.toast-action {
+  flex: none;
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-2);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.toast-action:disabled {
+  opacity: 0.5;
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

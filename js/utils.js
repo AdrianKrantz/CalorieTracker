@@ -1,5 +1,27 @@
 'use strict';
 
+const MEAL_GROUPS = ['breakfast', 'lunch', 'dinner', 'snack'];
+const MEAL_GROUP_LABELS = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' };
+
+function isMealGroup(value) {
+  return MEAL_GROUPS.includes(value);
+}
+
+function mealGroupForTime(date) {
+  const hour = date.getHours();
+  if (hour >= 5 && hour < 11) return 'breakfast';
+  if (hour >= 11 && hour < 16) return 'lunch';
+  if (hour >= 16 && hour < 22) return 'dinner';
+  return 'snack';
+}
+
+function mealGroupOf(meal) {
+  if (meal && isMealGroup(meal.group)) return meal.group;
+  const created = meal && meal.createdAt ? new Date(meal.createdAt) : null;
+  if (created && !Number.isNaN(created.getTime())) return mealGroupForTime(created);
+  return 'snack';
+}
+
 function randomFrom(list) {
   return list[Math.floor(Math.random() * list.length)];
 }

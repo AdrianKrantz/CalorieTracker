@@ -279,6 +279,7 @@ function importBackup(file) {
             const id = String(item.id).slice(0, LIMITS.id);
             if (!id || seen.has(id)) return;
             seen.add(id);
+            const createdAt = String(item.createdAt || new Date().toISOString()).slice(0, LIMITS.date);
             cleaned.push({
               id,
               name: String(item.name || 'Meal').slice(0, LIMITS.mealName),
@@ -292,8 +293,9 @@ function importBackup(file) {
                     .filter(Boolean)
                     .slice(0, LIMITS.ingredients)
                 : [],
+              group: isMealGroup(item.group) ? item.group : mealGroupOf({ createdAt }),
               source: item.source === 'text' ? 'text' : 'photo',
-              createdAt: String(item.createdAt || new Date().toISOString()).slice(0, LIMITS.date),
+              createdAt,
             });
           });
           if (cleaned.length) log[date] = existing.concat(cleaned);
