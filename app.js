@@ -87,6 +87,193 @@ const GREETING_OPENERS = {
 
 const GREETING_EMOJIS = ['🌸', '👑', '👸', '⭐', '✨', '💗', '💖', '💕', '🍓', '🌻', '💅', '☕'];
 
+/* Seasonal greetings and praise. Christmas runs 1-26 December, New Year 27 December-7 January. */
+
+const CHRISTMAS_GREETING_TERMS = [
+  'Christmas princess',
+  'Christmas angel',
+  'Christmas queen',
+  'Christmas barbie',
+  'Christmas barbie girl',
+  'Christmas beauty',
+  'Christmas sweetheart',
+  'Christmas star',
+  'holiday princess',
+  'holiday queen',
+  'holiday barbie',
+  'holiday sweetheart',
+  'winter princess',
+  'winter angel',
+  'winter sweetheart',
+  'snow princess',
+  'snow queen',
+  'snowflake princess',
+  'snowflake angel',
+  'cozy Christmas princess',
+  'merry princess',
+  'merry angel',
+  'merry queen',
+  'Christmas shining star',
+  'Budapest Christmas princess',
+  'Budapest Christmas beauty',
+  'Budapest Christmas angel',
+  'mistletoe princess',
+  'gingerbread princess',
+  'candy cane cutie',
+  'frosted princess',
+  'azizam',
+  'eshgham',
+  'jiggaram',
+  'zendegim',
+  'janam',
+  'عزیزم',
+  'عشقم',
+  'جیگرم',
+];
+
+const CHRISTMAS_EMOJIS = ['🎄', '🎁', '❄️', '⛄', '⭐', '✨', '💗', '💖', '👑', '🍓', '💅', '☕', '🍪'];
+
+const NEW_YEAR_GREETING_TERMS = [
+  'New Year princess',
+  'New Year angel',
+  'New Year queen',
+  'New Year barbie',
+  'New Year barbie girl',
+  'New Year beauty',
+  'New Year sweetheart',
+  'New Year star',
+  '{year} princess',
+  '{year} queen',
+  '{year} barbie',
+  '{year} beauty',
+  '{year} star',
+  'midnight princess',
+  'midnight queen',
+  'midnight angel',
+  'fireworks princess',
+  'fireworks queen',
+  'fireworks angel',
+  'fireworks barbie',
+  'countdown princess',
+  'countdown queen',
+  'sparkling princess',
+  'sparkling star',
+  'sparkling sweetheart',
+  'glittering queen',
+  'confetti princess',
+  'Budapest New Year princess',
+  'Budapest New Year beauty',
+  'Budapest New Year angel',
+  'azizam',
+  'eshgham',
+  'jiggaram',
+  'zendegim',
+  'janam',
+  'عزیزم',
+  'عشقم',
+  'جیگرم',
+];
+
+const NEW_YEAR_EMOJIS = ['🎆', '🎇', '🥂', '🎉', '✨', '💫', '👑', '💗', '💖', '🍓', '💅', '☕'];
+
+const CHRISTMAS_PRAISE_MESSAGES = [
+  'Slay, Christmas queen 🎄👑',
+  'Merry and slaying 🎄💅',
+  'Christmas princess behaviour 🎄👑',
+  'You are the whole gift 🎁✨',
+  'The prettiest star on the tree 🌟',
+  'Glowing brighter than the fairy lights ✨🎄',
+  'Santa is taking notes 🎁👑',
+  'Cozy and gorgeous 🎄💖',
+  'Winter wonderland, but you are the view ❄️✨',
+  'Snow princess energy ❄️👑',
+  'Sugar, spice and everything gorgeous 🍪💅',
+  'Candy cane sweet 🍬💖',
+  'You make December look good 🎄💅',
+  'Christmas angel on earth 🎄👸',
+  'That glow is not from the tree lights ✨🎄',
+  'Gingerbread could never be this sweet 🍪💖',
+  'Budapest at Christmas misses you 🎄',
+  'You would be the hottest thing to visit Budapest at Christmas 🎄✨',
+  'Budapest wishes you were there for the lights 🎄💖',
+  'Pretty face, pretty soul, pretty Christmas princess 🎄👸',
+  'Your skin is glowing like snow in the lights ❄️✨',
+  'That figure in a Christmas outfit? Unfair 🎄💅',
+  'Gorgeous legs, gorgeous girl 🎄✨',
+  'That body is a Christmas miracle 🎄✨',
+  'The tree has nothing on you 🌟👑',
+  'You are the best thing under the tree 🎁💖',
+  'Fairy lights wish they sparkled like you ✨🎄',
+  'Hot cocoa and hot girl energy ☕💅',
+  'Cozy queen 👑🎄',
+  'You are so loved this Christmas 💖🎄',
+  'You are doing so well, Christmas girl 🎄💖',
+  'Merry everything, gorgeous 🎄✨',
+  'Holly jolly hottie 🎄💅',
+  'Christmas zendegim 🎄💖',
+  'Christmas eshgham 🎄✨',
+  'Merry azizam 🎄💗',
+  'Christmas jiggaram 🎄💕',
+  'You are the whole wishlist 🎁👑',
+  'Deck the halls, but you steal the show 🎄✨',
+  'December looks good on you 🎄👑',
+  'Snowflakes are jealous ❄️💅',
+  'Walking snow globe of gorgeous ❄️✨',
+  'Silver bells, golden girl 🔔👑',
+  'The best gift this Christmas is you 🎁💖',
+  'Pretty girl, festive plate 🎄💕',
+  'Slay bells are ringing for you 🔔💅',
+  'Christmas queen, no contest 🎄👑',
+];
+
+const NEW_YEAR_PRAISE_MESSAGES = [
+  'Slay into the new year ✨🥂',
+  'New year, same gorgeous girl 🎆👑',
+  'Countdown queen 🥂👑',
+  'Fireworks are giving you competition 🎆💅',
+  '{year} is yours 👑✨',
+  'Midnight looks good on you 🌙💖',
+  'You are the main character of the new year 🎆✨',
+  'New year, same baddest girl 💅✨',
+  'Sparkling like always ✨🥂',
+  'You are the whole fireworks show 🎆💖',
+  'The year starts prettier with you in it ✨👸',
+  'Confetti for the queen 🎉👑',
+  'New year princess energy 👑✨',
+  'Champagne wishes and gorgeous girl 🥂💖',
+  'Budapest is missing you this New Year 🎆',
+  'Hottest thing to visit Budapest in the new year 🎆✨',
+  'Budapest fireworks wish you were there 🎆💖',
+  'That body is the new year fireworks 🎆💅',
+  'Pretty face, pretty start 🎆👸',
+  'New year glow, same gorgeous skin ✨💖',
+  'You are doing so well this year already 💖✨',
+  'You are amazing, this year and every year ✨💗',
+  'First week of the year and already winning 🥂👑',
+  'Golden all year for you ✨👑',
+  'New year, still the hottest girl 💅🎆',
+  'Make a wish, gorgeous 💫💖',
+  'The stars have nothing on you ✨⭐',
+  'New year zendegim ✨💖',
+  'New year eshgham 🎆💗',
+  'New year azizam ✨💕',
+  'New year jiggaram 🎆👑',
+  'You are the best part of the year 🥂💖',
+  'Here is to you, beautiful 🥂👑',
+  'New year, same stunning figure ✨💅',
+  'Glittering queen 🎇👑',
+  'Sparkle season is your season ✨👑',
+  'New year barbie 🎆💖',
+  'Countdown to a gorgeous year ✨💖',
+  'You are the toast of the new year 🥂💅',
+  'Midnight star of the new year 💫👑',
+  'New year, same pretty face 🎆👸',
+  'That glow is pure new year magic ✨🎆',
+  'Fireworks in human form 🎆💖',
+  'You are doing amazing, new year girl ✨💕',
+  'Cheers to the most gorgeous girl 🥂👑',
+];
+
 const PRAISE_MESSAGES = [
   'Slay queen 💅',
   'Slay, queen! 👑',
@@ -316,12 +503,49 @@ function greetingPeriod(hour) {
   return 'evening';
 }
 
+function seasonInfo(date) {
+  const month = date.getMonth();
+  const day = date.getDate();
+  if (month === 11 && day <= 26) return { key: 'christmas', label: '🎄 Christmas', year: date.getFullYear() };
+  if ((month === 11 && day >= 27) || (month === 0 && day <= 7)) {
+    // 27-31 December belongs to the upcoming year, the first week of January to the current one.
+    const year = month === 11 ? date.getFullYear() + 1 : date.getFullYear();
+    return { key: 'new-year', label: '🎆 New Year', year };
+  }
+  return null;
+}
+
+function updateSeason() {
+  if (!el.seasonBadge) return;
+  const season = seasonInfo(new Date());
+  el.seasonBadge.textContent = season ? season.label : '';
+  el.seasonBadge.hidden = !season;
+}
+
 let greetingSignature = '';
 
-function pickGreeting() {
-  const period = greetingPeriod(new Date().getHours());
-  const term = randomFrom(GREETING_TERMS);
-  return `${randomFrom(GREETING_OPENERS[period])} ${term} ${randomFrom(GREETING_EMOJIS)}`;
+function pickGreeting(date) {
+  const now = date || new Date();
+  const opener = randomFrom(GREETING_OPENERS[greetingPeriod(now.getHours())]);
+  const season = seasonInfo(now);
+  if (season && season.key === 'christmas') {
+    return `${opener} ${randomFrom(CHRISTMAS_GREETING_TERMS)} ${randomFrom(CHRISTMAS_EMOJIS)}`;
+  }
+  if (season && season.key === 'new-year') {
+    const term = randomFrom(NEW_YEAR_GREETING_TERMS).replace('{year}', String(season.year));
+    return `${opener} ${term} ${randomFrom(NEW_YEAR_EMOJIS)}`;
+  }
+  return `${opener} ${randomFrom(GREETING_TERMS)} ${randomFrom(GREETING_EMOJIS)}`;
+}
+
+function praiseMessage() {
+  if (!isPrincessTheme(settings.theme)) return 'Meal saved';
+  const season = seasonInfo(new Date());
+  if (season && season.key === 'christmas') return randomFrom(CHRISTMAS_PRAISE_MESSAGES);
+  if (season && season.key === 'new-year') {
+    return randomFrom(NEW_YEAR_PRAISE_MESSAGES).replace('{year}', String(season.year));
+  }
+  return randomFrom(PRAISE_MESSAGES);
 }
 
 function updateGreeting(theme) {
@@ -332,9 +556,11 @@ function updateGreeting(theme) {
     greetingSignature = '';
     return;
   }
-  const signature = `${greetingPeriod(new Date().getHours())}|${activeTheme}`;
+  const now = new Date();
+  const season = seasonInfo(now);
+  const signature = `${greetingPeriod(now.getHours())}|${activeTheme}|${season ? `${season.key}${season.year}` : 'none'}`;
   if (signature !== greetingSignature) {
-    el.greeting.textContent = pickGreeting();
+    el.greeting.textContent = pickGreeting(now);
     greetingSignature = signature;
   }
   el.greeting.hidden = false;
@@ -461,6 +687,7 @@ const el = {
   backupNowBtn: $('backupNowBtn'),
   backupHintDismiss: $('backupHintDismiss'),
   greeting: $('greeting'),
+  seasonBadge: $('seasonBadge'),
   monthBtn: $('monthBtn'),
   dayView: $('dayView'),
   monthView: $('monthView'),
@@ -873,6 +1100,7 @@ function renderDate() {
   el.dateSub.textContent = dateSubLabel(currentDate);
   el.todayBtn.hidden = currentDate === todayKey();
   el.nextDay.disabled = currentDate >= todayKey();
+  updateSeason();
   updateGreeting();
 }
 
@@ -1398,7 +1626,7 @@ function saveEditorMeal() {
   saveLog();
   renderAll();
   el.editorDialog.close();
-  toast(isPrincessTheme(settings.theme) ? randomFrom(PRAISE_MESSAGES) : 'Meal saved');
+  toast(praiseMessage());
 }
 
 /* ---------- settings ---------- */

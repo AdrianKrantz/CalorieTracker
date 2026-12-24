@@ -19,6 +19,10 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
   - **Dark Princess** – clean near-black surfaces with pink accents.
   - **Demon** – black with red accents.
 - **Princess extras** – only when Princess or Dark Princess is active: a time-of-day greeting under the date (`Good morning …`, `Good afternoon …`, `Good evening …`, `Good night …` + an endearment + a favourite emoji) and a random motivational message instead of the plain "Meal saved" toast when logging a meal. Both mix English and Persian (Latin and script). Demon keeps the plain toasts and hides the greeting.
+- **Seasonal touches** – automatic from the device date, any year:
+  - **🎄 Christmas, 1–26 December** – a small Christmas badge under the date; in Princess themes the greeting and meal-praise messages switch to Christmas wording (tree, gifts, snow, fairy lights, Budapest at Christmas, and the year-free Persian endearments).
+  - **🎆 New Year, 27 December–7 January** – the badge switches to New Year and greetings/praises switch to countdown, fireworks and midnight wording, including the upcoming year (`2027 princess` in late December, `2027 is yours 👑✨` in the first days of January, using that January's year).
+  - Outside those windows (and for the rest of the year) there is no badge and everything is exactly as before. The Demon theme only shows the small badge; its toast stays "Meal saved".
 - **Automatic backups** – every save is mirrored to two extra on-device stores (IndexedDB and Cache Storage). If the app's `localStorage` is cleared, the newest valid copy is restored automatically on the next launch and a "Backup restored" toast is shown. The app also asks the browser for persistent storage and shows a reminder to save a backup file when there are meals and no recent export.
 - **Backup file** – one-click JSON export and import. This is the only protection against uninstalling the app or clearing all website data; the API key is never included in a backup file.
 - **Offline shell** – service worker caches the app; only AI requests need the network.
