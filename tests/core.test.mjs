@@ -281,16 +281,26 @@ test('settings persist theme, targets and API key across reloads', async () => {
 
     assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.theme), 'princess-dark');
     assert.strictEqual((await page.textContent('#calValue')).trim(), '0 / 2100 kcal');
-    const darkSurfaces = await page.evaluate(() => ({
+    const darkSurfaces = await page.evaluate(async () => ({
       rootBg: getComputedStyle(document.documentElement).backgroundColor,
       bodyBg: getComputedStyle(document.body).backgroundColor,
       scheme: getComputedStyle(document.documentElement).colorScheme,
+      metaScheme: document.querySelector('meta[name="color-scheme"]').getAttribute('content'),
       themeColor: document.querySelector('meta[name="theme-color"]').getAttribute('content'),
+      manifest: document.querySelector('link[rel="manifest"]').getAttribute('href'),
+      manifestColors: await (await fetch('manifest-dark.json')).json().then((m) => [m.background_color, m.theme_color]),
     }));
     assert.strictEqual(darkSurfaces.rootBg, 'rgb(12, 12, 15)', 'root/safe-area background matches dark theme');
     assert.strictEqual(darkSurfaces.bodyBg, 'rgb(12, 12, 15)', 'body background matches dark theme');
     assert.strictEqual(darkSurfaces.scheme, 'dark', 'system UI / safe area prefers dark scheme');
+    assert.strictEqual(
+      darkSurfaces.metaScheme,
+      'dark',
+      'meta color-scheme follows the app theme for Android system bars'
+    );
     assert.strictEqual(darkSurfaces.themeColor, '#1a0f16');
+    assert.strictEqual(darkSurfaces.manifest, 'manifest-dark.json', 'dark manifest used for Android system bars');
+    assert.deepStrictEqual(darkSurfaces.manifestColors, ['#0c0c0f', '#0c0c0f']);
 
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForTimeout(250);
