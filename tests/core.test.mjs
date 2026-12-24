@@ -266,6 +266,108 @@ test('editing a meal can ask AI to re-estimate from new details', async () => {
   }
 });
 
+test('typed meal specifics stay in the title and are sent when re-estimating', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const prompts = [];
+    const settings = {
+      apiKey: 'sk-test',
+      baseUrl: `${server.url}mock`,
+      model: 'deepseek-chat',
+      theme: 'princess',
+      targets: { calories: 2000, protein: 120, carbs: 250, fat: 70 },
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: { 'calorietracker.settings.v1': settings },
+      setupPage: async (page) => {
+        await page.route('**/mock/chat/completions', async (route) => {
+          const body = route.request().postDataJSON();
+          prompts.push(String(body.messages[0].content));
+          const estimate =
+            prompts.length === 1
+              ? {
+                  meal_name: 'Hummus and bread',
+                  estimated_calories: 300,
+                  protein_g: 12,
+                  carbs_g: 35,
+                  fat_g: 12,
+                  ingredients: ['hummus', 'bread', 'egg'],
+                }
+              : prompts.length === 2
+                ? {
+                    meal_name: 'Hummus and bread',
+                    estimated_calories: 330,
+                    protein_g: 14,
+                    carbs_g: 35,
+                    fat_g: 14,
+                    ingredients: ['hummus', 'bread', 'egg'],
+                  }
+                : {
+                    meal_name: 'Hummus and bread with olive oil',
+                    estimated_calories: 420,
+                    protein_g: 14,
+                    carbs_g: 35,
+                    fat_g: 23,
+                    ingredients: ['hummus', 'bread', 'egg', 'olive oil'],
+                  };
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ choices: [{ message: { content: JSON.stringify(estimate) } }] }),
+          });
+        });
+      },
+    });
+
+    const typed = '1 egg, 40 grams hummus, 50 grams bread';
+    await page.click('#textLogBtn');
+    await page.waitForSelector('#textDialog[open]');
+    await page.fill('#textInput', typed);
+    await page.click('#textAnalyze');
+    await page.waitForSelector('#editorDialog[open]');
+    await page.waitForFunction(() => document.getElementById('fCal').value === '300');
+    assert.strictEqual(await page.inputValue('#fName'), typed, 'AI name does not replace the typed specifics');
+    await page.click('#editorSave');
+    await page.waitForFunction(() => !document.getElementById('editorDialog').open);
+    assert.strictEqual((await page.locator('.meal-title').innerText()).trim(), typed);
+
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.log.v1'))['2026-09-15'][0]);
+    assert.strictEqual(saved.name, typed);
+    assert.strictEqual(saved.description, typed, 'typed description is stored on the meal');
+
+    await page.click('.meal-edit');
+    await page.waitForSelector('#editorDialog[open]');
+    await page.click('#reestimateBtn');
+    await page.waitForFunction(() => document.getElementById('fCal').value === '330');
+    assert.strictEqual(await page.inputValue('#fName'), typed);
+    assert.ok(prompts[1].includes(typed), 'unchanged re-estimate sends the original typed description');
+
+    await page.fill('#fIng', 'hummus\nbread\negg\n10 grams olive oil');
+    await page.click('#reestimateBtn');
+    await page.waitForFunction(() => document.getElementById('fCal').value === '420');
+    assert.ok(prompts[2].includes('10 grams olive oil'), 'edited details are sent to the AI');
+    assert.ok(prompts[2].includes(typed), 'title specifics remain in the re-estimate prompt');
+    assert.strictEqual(await page.inputValue('#fPro'), '14');
+    assert.strictEqual(await page.inputValue('#fFat'), '23');
+
+    await page.click('#editorSave');
+    await page.waitForFunction(() => !document.getElementById('editorDialog').open);
+    const updated = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('calorietracker.log.v1'))['2026-09-15'][0]
+    );
+    assert.strictEqual(updated.name, typed);
+    assert.match(updated.description, /10 grams olive oil/);
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
 test('settings persist theme, targets and API key across reloads', async () => {
   const server = await startServer();
   const browser = await launchBrowser();

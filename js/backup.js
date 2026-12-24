@@ -294,6 +294,9 @@ function importBackup(file) {
                     .slice(0, LIMITS.ingredients)
                 : [],
               group: isMealGroup(item.group) ? item.group : mealGroupOf({ createdAt }),
+              description: String(item.description || '')
+                .trim()
+                .slice(0, LIMITS.description),
               source: item.source === 'text' ? 'text' : 'photo',
               createdAt,
             });

@@ -49,6 +49,8 @@ function showEditor({ source, dataUrl, description, prefill }) {
     source,
     dataUrl: dataUrl || null,
     description: description || null,
+    originalName: null,
+    originalIngredients: null,
     busy: false,
     editingId: null,
     retry: () => runEditorAnalysis(),
@@ -89,6 +91,10 @@ async function runEditorAnalysis() {
       description: session.source === 'text' ? session.description : null,
     });
     if (editor !== session) return;
+    if (session.source === 'text' && session.description) {
+      const typed = session.description.trim().replace(/\s+/g, ' ').slice(0, LIMITS.mealName);
+      if (typed) meal.name = typed;
+    }
     fillEditor(meal);
     setEditorBusy(false);
   } catch (err) {
@@ -116,13 +122,17 @@ function readEditorMeal() {
   };
 }
 
-function editorDescriptionFromFields() {
-  const name = el.fName.value.trim().slice(0, LIMITS.mealName);
-  const ingredients = el.fIng.value
+function editorIngredients() {
+  return el.fIng.value
     .split(/\n|,/)
     .map((item) => item.trim().slice(0, LIMITS.ingredient))
     .filter(Boolean)
     .slice(0, LIMITS.ingredients);
+}
+
+function editorDescriptionFromFields() {
+  const name = el.fName.value.trim().slice(0, LIMITS.mealName);
+  const ingredients = editorIngredients();
   if (!name && !ingredients.length) return '';
   return [name, ingredients.length ? `Ingredients: ${ingredients.join(', ')}` : '']
     .filter(Boolean)
@@ -130,9 +140,29 @@ function editorDescriptionFromFields() {
     .slice(0, LIMITS.description);
 }
 
+function typedTitle() {
+  return editor.description ? editor.description.trim().replace(/\s+/g, ' ').slice(0, LIMITS.mealName) : '';
+}
+
+function editorFieldsChanged() {
+  if (!editor.editingId) {
+    return !editor.description || el.fName.value.trim() !== typedTitle();
+  }
+  const ingredients = editorIngredients().join('\n');
+  return el.fName.value.trim() !== (editor.originalName || '') || ingredients !== (editor.originalIngredients || '');
+}
+
+function mealDescriptionForSave() {
+  if (editor.description && !editorFieldsChanged()) return editor.description.trim().slice(0, LIMITS.description);
+  return editorDescriptionFromFields();
+}
+
 async function runEditorReestimate() {
   if (editor.busy || !editor.editingId) return;
-  const description = editorDescriptionFromFields();
+  const description =
+    editor.description && !editorFieldsChanged()
+      ? editor.description.trim().slice(0, LIMITS.description)
+      : editorDescriptionFromFields();
   if (!description) {
     el.editorErrorText.textContent = 'Add a meal name or ingredients first.';
     el.editorError.hidden = false;
@@ -165,10 +195,17 @@ function makeId() {
 }
 
 function openEditMeal(meal) {
+  const ingredients = Array.isArray(meal.ingredients) ? meal.ingredients : [];
   editor = {
     source: meal.source || 'text',
     dataUrl: null,
-    description: null,
+    description: meal.description ? String(meal.description).trim().slice(0, LIMITS.description) : null,
+    originalName: String(meal.name || ''),
+    originalIngredients: ingredients
+      .map((item) => String(item).trim().slice(0, LIMITS.ingredient))
+      .filter(Boolean)
+      .slice(0, LIMITS.ingredients)
+      .join('\n'),
     busy: false,
     editingId: meal.id,
     retry: () => runEditorReestimate(),
@@ -190,12 +227,13 @@ function openEditMeal(meal) {
 
 function saveEditorMeal() {
   const fields = readEditorMeal();
+  const description = mealDescriptionForSave();
   const meals = mealsFor(currentDate);
   const before = sumMeals(meals);
   if (editor.editingId) {
     const index = meals.findIndex((item) => item.id === editor.editingId);
     if (index >= 0) {
-      meals[index] = { ...meals[index], ...fields };
+      meals[index] = { ...meals[index], ...fields, description };
       log[currentDate] = meals;
       saveLog();
       const after = sumMeals(meals);
@@ -206,7 +244,7 @@ function saveEditorMeal() {
       return;
     }
   }
-  const meal = { id: makeId(), ...fields, source: editor.source, createdAt: new Date().toISOString() };
+  const meal = { id: makeId(), ...fields, description, source: editor.source, createdAt: new Date().toISOString() };
   if (!Array.isArray(log[currentDate])) log[currentDate] = [];
   log[currentDate].push(meal);
   saveLog();
@@ -236,6 +274,9 @@ function quickLogMeal(meal) {
           .filter(Boolean)
           .slice(0, LIMITS.ingredients)
       : [],
+    description: String(meal.description || '')
+      .trim()
+      .slice(0, LIMITS.description),
     group: mealGroupOf(meal),
     source: meal.source === 'text' ? 'text' : 'photo',
     createdAt: new Date().toISOString(),

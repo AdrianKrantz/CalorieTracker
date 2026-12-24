@@ -7,10 +7,10 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
 ## Features
 
 - **Photo logging** – **Take photo** opens the camera directly (`capture="environment"`), **Photo library** lets you pick an existing picture (`accept="image/*"`). Either is compressed on-device (max 800 px, JPEG 0.8) and sent to an OpenAI-compatible vision model.
-- **Text logging** – describe the meal instead of photographing it.
+- **Text logging** – describe the meal instead of photographing it. What you type (e.g. `1 egg, 40 grams hummus, 50 grams bread`) stays as the meal title instead of being replaced by a generic AI name, and the full text is stored with the meal as its description.
 - **Editable results** – every AI estimate can be adjusted before it is saved.
 - **Manual meals** – save a meal by hand (no AI key needed), and edit any saved meal later with the pencil button.
-- **AI re-estimate while editing** – when editing a saved meal, add or change the name/ingredients and tap **Re-estimate with AI** to refresh only the calories and macros from the new description; what you typed stays intact.
+- **AI re-estimate while editing** – when editing a saved meal, add or change the name/ingredients and tap **Re-estimate with AI** to refresh only the calories and macros from the new description; what you typed stays intact. If you have not changed the fields, the original typed description (including exact quantities) is sent to the AI so the estimate stays consistent.
 - **Favourites / log again** – a compact horizontal strip of your five most-logged meals (frequency, then recency) sits above the log; one tap logs that meal again on the selected day, with an Undo action. Hidden until there is meal history.
 - **Meal groups** – every meal is Breakfast, Lunch, Dinner or Snack (picked automatically from the time, adjustable in the editor); the day view groups meals under small headings with a per-group kcal subtotal.
 - **Undo delete** – deleting a meal shows an Undo action in the toast and restores it to its original day and position.
@@ -68,7 +68,7 @@ Settings default to DeepSeek: base URL `https://api.deepseek.com/v1`, model `dee
 Everything lives in `localStorage` on the device:
 
 - `calorietracker.settings.v1` – `{ apiKey, baseUrl, model, theme, targets: { calories, protein, carbs, fat } }`. `theme` is `princess` (default), `princess-dark` or `black-red`; legacy value `midnight` resolves to `black-red`.
-- `calorietracker.log.v1` – `{ "YYYY-MM-DD": [meal, …] }` keyed by local date. A meal is `{ id, name, calories, protein, carbs, fat, ingredients[], group: "breakfast" | "lunch" | "dinner" | "snack", source: "photo" | "text", createdAt }`. Meals saved before groups existed (or imported without one) get their group inferred from `createdAt`'s local hour: 05–10 breakfast, 11–15 lunch, 16–21 dinner, otherwise snack.
+- `calorietracker.log.v1` – `{ "YYYY-MM-DD": [meal, …] }` keyed by local date. A meal is `{ id, name, calories, protein, carbs, fat, ingredients[], group: "breakfast" | "lunch" | "dinner" | "snack", description, source: "photo" | "text", createdAt }`. `description` keeps the typed details (or the composed name + ingredients for photo/manual meals) for AI re-estimates. Meals saved before groups existed (or imported without one) get their group inferred from `createdAt`'s local hour: 05–10 breakfast, 11–15 lunch, 16–21 dinner, otherwise snack.
 - `calorietracker.installHintDismissed` – remembers that the iOS install banner was dismissed.
 - `calorietracker.savedAt.v1` – timestamp of the latest local save, used to decide whether a mirror is newer than local data.
 
