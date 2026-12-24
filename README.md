@@ -11,7 +11,8 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
 - **Editable results** – every AI estimate can be adjusted before it is saved.
 - **Daily progress** – calories, protein, carbs and fat against your targets.
 - **History** – date switcher for past days, delete individual meals.
-- **Settings** – API key, base URL, model and daily targets stored in `localStorage`.
+- **Settings** – API key, base URL, model, daily targets and theme stored in `localStorage`.
+- **Themes** – **Midnight** (dark, default) and **Princess** (soft pink with rose and gold accents), switchable per device.
 - **Backup** – one-click JSON export and import (iPhone clears unused web-app storage after 7 days).
 - **Offline shell** – service worker caches the app; only AI requests need the network.
 

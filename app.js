@@ -8,8 +8,11 @@ const DEFAULT_SETTINGS = {
   apiKey: '',
   baseUrl: 'https://api.deepseek.com/v1',
   model: 'deepseek-chat',
+  theme: 'midnight',
   targets: { calories: 2000, protein: 120, carbs: 250, fat: 70 },
 };
+
+const THEME_COLORS = { midnight: '#0b1220', princess: '#ffeef6' };
 
 const MAX_IMAGE_EDGE = 800;
 const JPEG_QUALITY = 0.8;
@@ -97,6 +100,17 @@ const el = {
   toast: $('toast'),
 };
 
+function normalizeTheme(value) {
+  return value === 'princess' ? 'princess' : 'midnight';
+}
+
+function applyTheme(theme) {
+  const name = normalizeTheme(theme);
+  document.documentElement.dataset.theme = name;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', THEME_COLORS[name]);
+}
+
 let settings = loadSettings();
 let log = loadLog();
 let currentDate = todayKey();
@@ -117,6 +131,7 @@ function loadSettings() {
     return {
       ...clone(DEFAULT_SETTINGS),
       ...raw,
+      theme: normalizeTheme(raw.theme),
       targets: { ...clone(DEFAULT_SETTINGS.targets), ...(raw.targets || {}) },
     };
   } catch {
@@ -597,6 +612,8 @@ function fillSettingsForm() {
   el.sPro.value = String(settings.targets.protein);
   el.sCarb.value = String(settings.targets.carbs);
   el.sFat.value = String(settings.targets.fat);
+  const themeRadio = document.querySelector(`input[name="theme"][value="${normalizeTheme(settings.theme)}"]`);
+  if (themeRadio) themeRadio.checked = true;
 }
 
 function positiveOr(value, fallback) {
@@ -608,6 +625,8 @@ function saveSettingsForm() {
   settings.apiKey = el.sApiKey.value.trim();
   settings.baseUrl = el.sBaseUrl.value.trim() || DEFAULT_SETTINGS.baseUrl;
   settings.model = el.sModel.value.trim() || DEFAULT_SETTINGS.model;
+  const themeRadio = document.querySelector('input[name="theme"]:checked');
+  settings.theme = normalizeTheme(themeRadio ? themeRadio.value : settings.theme);
   settings.targets = {
     calories: positiveOr(el.sCal.value, DEFAULT_SETTINGS.targets.calories),
     protein: positiveOr(el.sPro.value, DEFAULT_SETTINGS.targets.protein),
@@ -615,6 +634,7 @@ function saveSettingsForm() {
     fat: positiveOr(el.sFat.value, DEFAULT_SETTINGS.targets.fat),
   };
   saveSettings();
+  applyTheme(settings.theme);
   renderProgress();
 }
 
@@ -823,6 +843,14 @@ function bindEvents() {
     toast('Settings saved');
   });
 
+  // Live preview while picking; revert to the saved theme if the dialog is dismissed.
+  document.querySelectorAll('input[name="theme"]').forEach((radio) => {
+    radio.addEventListener('change', () => {
+      if (radio.checked) applyTheme(radio.value);
+    });
+  });
+  el.settingsDialog.addEventListener('close', () => applyTheme(settings.theme));
+
   el.settingsClose.addEventListener('click', () => el.settingsDialog.close());
   el.settingsCancel.addEventListener('click', () => el.settingsDialog.close());
 
@@ -882,6 +910,7 @@ function registerServiceWorker() {
 }
 
 function init() {
+  applyTheme(settings.theme);
   bindEvents();
   setupInstallUI();
   renderAll();
