@@ -6,7 +6,7 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
 
 ## Features
 
-- **Photo logging** – pick or take a photo, it is compressed on-device (max 800 px, JPEG 0.8) and sent to an OpenAI-compatible vision model.
+- **Photo logging** – **Take photo** opens the camera directly (`capture="environment"`), **Photo library** lets you pick an existing picture (`accept="image/*"`). Either is compressed on-device (max 800 px, JPEG 0.8) and sent to an OpenAI-compatible vision model.
 - **Text logging** – describe the meal instead of photographing it.
 - **Editable results** – every AI estimate can be adjusted before it is saved.
 - **Manual meals** – save a meal by hand (no AI key needed), and edit any saved meal later with the pencil button (manual edits only, no AI call).
@@ -26,7 +26,7 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
 
 - `manifest.json`, Apple touch icon and `apple-mobile-web-app-capable` for Home Screen installs without browser chrome.
 - Safe-area insets (`env(safe-area-inset-*)`) for the notch, Dynamic Island and swipe bar.
-- `<input type="file" accept="image/*">` without `capture`, so iOS and Android both offer "Take Photo" or "Photo Library".
+- Two photo inputs: `capture="environment"` (`accept="image/*"`) opens the rear camera app directly on iPhone and Android; a second `accept="image/*"` input without `capture` opens the library / "Take Photo or Photo Library" chooser. Both feed the same compression + analysis flow.
 - Photos are drawn to a canvas before upload, avoiding Safari memory crashes with HEIC / large photos.
 - Inputs are 16 px+ so iOS Safari does not zoom on focus.
 

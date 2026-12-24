@@ -399,6 +399,7 @@ const el = {
   calSub: $('calSub'),
   proSub: $('proSub'),
   photoInput: $('photoInput'),
+  cameraInput: $('cameraInput'),
   textLogBtn: $('textLogBtn'),
   mealList: $('mealList'),
   emptyState: $('emptyState'),
@@ -1348,9 +1349,10 @@ function bindEvents() {
     setView('day');
   });
 
-  el.photoInput.addEventListener('change', async () => {
-    const file = el.photoInput.files && el.photoInput.files[0];
-    el.photoInput.value = '';
+  const onPhotoPicked = async (event) => {
+    const input = event.target;
+    const file = input.files && input.files[0];
+    input.value = '';
     if (!file) return;
     try {
       const dataUrl = await compressImage(file);
@@ -1358,7 +1360,9 @@ function bindEvents() {
     } catch (err) {
       toast((err && err.message) || 'Could not read that photo.');
     }
-  });
+  };
+  el.photoInput.addEventListener('change', onPhotoPicked);
+  el.cameraInput.addEventListener('change', onPhotoPicked);
 
   el.textLogBtn.addEventListener('click', () => {
     el.textInput.value = '';
