@@ -425,7 +425,10 @@ test('settings persist theme, targets and API key across reloads', async () => {
       inlineScheme: document.documentElement.style.colorScheme,
       themeColor: document.querySelector('meta[name="theme-color"]').getAttribute('content'),
       manifest: document.querySelector('link[rel="manifest"]').getAttribute('href'),
-      manifestColors: await (await fetch('manifest-dark.json')).json().then((m) => [m.background_color, m.theme_color]),
+      manifestColors: await (await fetch('manifest-dark.json')).json().then((m) => ({
+        background: m.background_color,
+        hasThemeColor: Object.prototype.hasOwnProperty.call(m, 'theme_color'),
+      })),
     }));
     assert.strictEqual(darkSurfaces.rootBg, 'rgb(12, 12, 15)', 'root/safe-area background matches dark theme');
     assert.strictEqual(darkSurfaces.bodyBg, 'rgb(12, 12, 15)', 'body background matches dark theme');
@@ -438,7 +441,16 @@ test('settings persist theme, targets and API key across reloads', async () => {
     assert.strictEqual(darkSurfaces.inlineScheme, 'dark');
     assert.strictEqual(darkSurfaces.themeColor, '#1a0f16');
     assert.strictEqual(darkSurfaces.manifest, 'manifest-dark.json', 'dark manifest used for Android system bars');
-    assert.deepStrictEqual(darkSurfaces.manifestColors, ['#0c0c0f', '#0c0c0f']);
+    assert.deepStrictEqual(
+      darkSurfaces.manifestColors,
+      { background: '#0c0c0f', hasThemeColor: false },
+      'manifest omits theme_color so installed Android WebAPKs do not lock the bottom bar'
+    );
+    const lightManifest = await page.evaluate(async () => {
+      const m = await (await fetch('manifest.json')).json();
+      return { background: m.background_color, hasThemeColor: Object.prototype.hasOwnProperty.call(m, 'theme_color') };
+    });
+    assert.deepStrictEqual(lightManifest, { background: '#ffeef6', hasThemeColor: false });
 
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForTimeout(250);
