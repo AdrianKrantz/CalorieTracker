@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE = 'calorietracker-v2';
+const CACHE = 'calorietracker-v3';
 const ASSETS = [
   './',
   './index.html',

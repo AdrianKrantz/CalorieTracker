@@ -31,6 +31,7 @@ const $ = (id) => document.getElementById(id);
 const el = {
   app: document.querySelector('.app'),
   installBtn: $('installBtn'),
+  themeBtn: $('themeBtn'),
   settingsBtn: $('settingsBtn'),
   iosHint: $('iosHint'),
   iosHintDismiss: $('iosHintDismiss'),
@@ -109,6 +110,7 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = name;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', THEME_COLORS[name]);
+  el.themeBtn.setAttribute('aria-label', name === 'princess' ? 'Switch to Midnight theme' : 'Switch to Princess theme');
 }
 
 let settings = loadSettings();
@@ -834,6 +836,14 @@ function bindEvents() {
     fillSettingsForm();
     el.installHint.textContent = installHintText();
     el.settingsDialog.showModal();
+  });
+
+  el.themeBtn.addEventListener('click', () => {
+    settings.theme = settings.theme === 'princess' ? 'midnight' : 'princess';
+    saveSettings();
+    applyTheme(settings.theme);
+    if (el.settingsDialog.open) fillSettingsForm();
+    toast(settings.theme === 'princess' ? 'Princess theme on' : 'Midnight theme on');
   });
 
   el.settingsForm.addEventListener('submit', (event) => {
