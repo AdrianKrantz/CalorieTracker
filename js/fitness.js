@@ -209,6 +209,8 @@ function renderMaxList() {
     .sort((a, b) => a.name.localeCompare(b.name));
   const entries = allEntries.filter((entry) => maxSearchMatches(entry, maxQuery));
   if (fitEl.maxSearchWrap) fitEl.maxSearchWrap.hidden = allEntries.length === 0;
+  const maxesSection = fitEl.maxList.closest('.maxes-section');
+  if (maxesSection) maxesSection.classList.toggle('is-searching', Boolean(maxQuery.trim() && allEntries.length));
   const noMaxes = allEntries.length === 0;
   fitEl.maxEmpty.textContent = noMaxes
     ? 'No maxes yet. Save your current max reps and weight for an exercise.'
@@ -1204,6 +1206,7 @@ function setPickerPart(part) {
 function renderExerciseGrid() {
   const query = pickerQuery.trim().toLowerCase();
   const searching = Boolean(query);
+  if (fitEl.exercisePickerDialog) fitEl.exercisePickerDialog.classList.toggle('is-searching', searching);
   pickerExercises = searching
     ? EXERCISE_CATALOG.filter((exercise) => exerciseMatchesSearch(exercise, query))
     : EXERCISE_CATALOG.filter((exercise) => exercise.bodyPart === pickerPart);
@@ -1811,6 +1814,7 @@ function setupFitness() {
   fitEl.maxSearch.addEventListener('input', () => {
     maxQuery = fitEl.maxSearch.value;
     renderMaxList();
+    if (maxQuery.trim()) scrollSearchBarToTop(fitEl.maxSearch);
   });
   fitEl.maxList.addEventListener('click', (event) => {
     const logButton = event.target.closest('[data-max-log]');
@@ -1906,6 +1910,7 @@ function setupFitness() {
   fitEl.exerciseSearch.addEventListener('input', () => {
     pickerQuery = fitEl.exerciseSearch.value;
     renderExerciseGrid();
+    if (pickerQuery.trim()) scrollSearchBarToTop(fitEl.exerciseSearch);
   });
   document.querySelectorAll('input[name="exercisePart"]').forEach((radio) => {
     radio.addEventListener('change', () => {

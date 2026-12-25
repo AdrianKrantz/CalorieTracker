@@ -917,6 +917,10 @@ dialog.sheet::backdrop {
   -webkit-overflow-scrolling: touch;
 }
 
+#exercisePickerDialog.is-searching .sheet-body {
+  min-height: min(92vh, min(92dvh, 920px));
+}
+
 .sheet-head {
   display: flex;
   align-items: center;
@@ -1742,6 +1746,11 @@ dialog.sheet::backdrop {
 .maxes-section {
   display: flex;
   flex-direction: column;
+}
+
+.maxes-section.is-searching {
+  min-height: calc(100vh + 80px);
+  min-height: calc(100dvh + 80px);
 }
 
 .max-list {

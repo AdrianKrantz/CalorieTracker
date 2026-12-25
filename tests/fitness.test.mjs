@@ -1039,6 +1039,107 @@ test('fitness: personal maxes can be searched, logged into today and mapped onto
   }
 });
 
+test('fitness: searching scrolls the search bar to the top and keeps few results tidy', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const seededMaxes = {};
+    for (let index = 0; index < 25; index += 1) {
+      const name = `Exercise ${String(index).padStart(2, '0')}`;
+      seededMaxes[name.toLowerCase()] = {
+        name,
+        bodyPart: 'arms',
+        weight: 10 + index,
+        reps: 10,
+        updatedAt: '2026-09-14T10:00:00.000Z',
+      };
+    }
+    seededMaxes['bench press'] = {
+      name: 'Bench press (Barbell)',
+      bodyPart: 'chest',
+      weight: 60,
+      reps: 8,
+      updatedAt: '2026-09-14T10:00:00.000Z',
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: { 'calorietracker.maxes.v1': seededMaxes },
+    });
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    await page.evaluate(() => document.getElementById('maxSearch').scrollIntoView({ block: 'center' }));
+    const topbarHeight = await page.evaluate(() => document.querySelector('.topbar').getBoundingClientRect().height);
+    await page.fill('#maxSearch', 'bench');
+    await page.waitForFunction(
+      (expected) => Math.abs(document.getElementById('maxSearch').getBoundingClientRect().top - expected) <= 2,
+      topbarHeight + 8
+    );
+    assert.strictEqual(await page.locator('.max-item').count(), 1);
+    assert.match(await page.getAttribute('.maxes-section', 'class'), /is-searching/);
+    await page.fill('#maxSearch', '');
+    await page.waitForFunction(() => document.querySelectorAll('.max-item').length === 26);
+    assert.doesNotMatch(await page.getAttribute('.maxes-section', 'class'), /is-searching/);
+
+    await page.click('#addExerciseBtn');
+    await page.waitForSelector('#exercisePickerDialog[open]');
+    await page.waitForTimeout(150);
+    const pickerMetrics = () =>
+      page.evaluate(() => {
+        const dialog = document.getElementById('exercisePickerDialog');
+        const input = document.getElementById('exerciseSearch');
+        const body = dialog.querySelector('.sheet-body');
+        return {
+          dialogTop: dialog.getBoundingClientRect().top,
+          dialogHeight: dialog.getBoundingClientRect().height,
+          inputTop: input.getBoundingClientRect().top,
+          bodyScrollTop: body.scrollTop,
+          searching: dialog.classList.contains('is-searching'),
+        };
+      });
+    const before = await pickerMetrics();
+    await page.fill('#exerciseSearch', 'zzzz');
+    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 0);
+    await page.waitForTimeout(250);
+    const fewResults = await pickerMetrics();
+    assert.strictEqual(fewResults.searching, true);
+    assert.ok(
+      Math.abs(fewResults.inputTop - before.inputTop) <= 2,
+      `search bar stays near the top: ${fewResults.inputTop} vs ${before.inputTop}`
+    );
+    assert.ok(
+      Math.abs(fewResults.dialogHeight - before.dialogHeight) <= 2,
+      'picker does not collapse and jump when there are no matches'
+    );
+
+    // If the list is scrolled down before a new query, the dialog scrolls itself back so the search bar is at the top.
+    await page.fill('#exerciseSearch', 'a');
+    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length > 5);
+    await page.evaluate(() => {
+      const body = document.querySelector('#exercisePickerDialog .sheet-body');
+      body.scrollTop = 300;
+      const input = document.getElementById('exerciseSearch');
+      input.value = 'press';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.waitForFunction(() => {
+      const dialog = document.getElementById('exercisePickerDialog');
+      const input = document.getElementById('exerciseSearch');
+      const body = dialog.querySelector('.sheet-body');
+      return (
+        dialog.classList.contains('is-searching') &&
+        body.scrollHeight > body.clientHeight &&
+        Math.abs(input.getBoundingClientRect().top - (dialog.getBoundingClientRect().top + 8)) <= 2
+      );
+    });
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
 test('fitness: cardio input validation and daily exercise/set limits are enforced', async () => {
   const server = await startServer();
   const browser = await launchBrowser();

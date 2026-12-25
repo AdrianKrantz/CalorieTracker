@@ -214,6 +214,30 @@ function renderAll() {
   if (view === 'fitness' && typeof renderFitness === 'function') renderFitness();
 }
 
+function scrollSearchBarToTop(input) {
+  if (!input) return;
+  const reduceMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const behavior = reduceMotion ? 'auto' : 'smooth';
+  const topGap = 8;
+  requestAnimationFrame(() => {
+    const dialog = input.closest('dialog[open]');
+    if (dialog) {
+      const container = input.closest('.sheet-body');
+      if (!container || container.scrollHeight <= container.clientHeight) return;
+      const desired = Math.max(
+        0,
+        input.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop - topGap
+      );
+      if (Math.abs(container.scrollTop - desired) > 2) container.scrollTo({ top: desired, behavior });
+      return;
+    }
+    const topbar = document.querySelector('.topbar');
+    const stickyHeight = topbar ? topbar.getBoundingClientRect().height : 0;
+    const desired = Math.max(0, window.scrollY + input.getBoundingClientRect().top - stickyHeight - topGap);
+    if (Math.abs(window.scrollY - desired) > 2) window.scrollTo({ top: desired, behavior });
+  });
+}
+
 function renderWeekdayRow() {
   const cells = [];
   const now = new Date();
