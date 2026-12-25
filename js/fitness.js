@@ -11,6 +11,20 @@ const fitEl = {
   nextDay: document.getElementById('fitNextDay'),
   dateLabel: document.getElementById('fitDateLabel'),
   dateSub: document.getElementById('fitDateSub'),
+  workoutCalendarBtn: document.getElementById('workoutCalendarBtn'),
+  workoutMonthView: document.getElementById('workoutMonthView'),
+  workoutMonthPrev: document.getElementById('workoutMonthPrev'),
+  workoutMonthNext: document.getElementById('workoutMonthNext'),
+  workoutMonthThis: document.getElementById('workoutMonthThis'),
+  workoutMonthBack: document.getElementById('workoutMonthBack'),
+  workoutMonthLabel: document.getElementById('workoutMonthLabel'),
+  workoutMonthSub: document.getElementById('workoutMonthSub'),
+  workoutWeekdayRow: document.getElementById('workoutWeekdayRow'),
+  workoutMonthGrid: document.getElementById('workoutMonthGrid'),
+  workoutSumDays: document.getElementById('workoutSumDays'),
+  workoutSumBurn: document.getElementById('workoutSumBurn'),
+  workoutSumAvg: document.getElementById('workoutSumAvg'),
+  workoutSumPrs: document.getElementById('workoutSumPrs'),
   panels: {
     workouts: document.getElementById('fitnessWorkouts'),
     progress: document.getElementById('fitnessProgress'),
@@ -119,6 +133,7 @@ const fitEl = {
 };
 
 let workoutDate = todayKey();
+let workoutMonthCursor = monthStart(new Date());
 let fitnessTab = 'workouts';
 let pickerPart = 'arms';
 let pickerMode = 'exercise';
@@ -437,6 +452,10 @@ function maybeRequestAiBurn(dateKey) {
 }
 
 function refreshBurnDisplay(dateKey) {
+  if (view === 'workoutMonth') {
+    renderWorkoutMonth();
+    return;
+  }
   if (view === 'fitness') {
     if (fitnessTab === 'workouts' && workoutDate === dateKey) renderWorkoutPanel();
     else updateWorkoutBonusHint();
@@ -642,6 +661,16 @@ function exerciseProgressSeries(name) {
     if (item.pr) bestScore = score;
   });
   return series;
+}
+
+function workoutPrCountsByDate() {
+  const counts = {};
+  progressExerciseNames().forEach((name) => {
+    exerciseProgressSeries(name).forEach((item) => {
+      if (item.pr && item.dateKey) counts[item.dateKey] = (counts[item.dateKey] || 0) + 1;
+    });
+  });
+  return counts;
 }
 
 function renderLineChart(container, points, unit) {
@@ -857,6 +886,76 @@ function renderProgressPanel() {
   } else {
     fitEl.progressWeightChart.innerHTML = '<p class="hint">No weighted sets yet.</p>';
   }
+}
+
+/* ---------- rendering: workout calendar ---------- */
+
+function renderWorkoutMonth() {
+  if (!fitEl.workoutMonthGrid) return;
+  const year = workoutMonthCursor.getFullYear();
+  const month = workoutMonthCursor.getMonth();
+  const now = new Date();
+  const atCurrentMonth = year === now.getFullYear() && month === now.getMonth();
+  const todayStr = todayKey();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+  fitEl.workoutMonthLabel.textContent = workoutMonthCursor.toLocaleDateString(undefined, {
+    month: 'long',
+    year: 'numeric',
+  });
+  fitEl.workoutMonthPrev.disabled = year <= 1970 && month === 0;
+  fitEl.workoutMonthNext.disabled = atCurrentMonth;
+  fitEl.workoutMonthThis.hidden = atCurrentMonth;
+  if (fitEl.workoutWeekdayRow) fitEl.workoutWeekdayRow.innerHTML = weekdayRowHtml();
+  const prCounts = workoutPrCountsByDate();
+  const markIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${mdiPath(
+    'mdiDumbbell'
+  )}"/></svg>`;
+  let workedDays = 0;
+  let totalBurn = 0;
+  let totalPrs = 0;
+  const cells = [];
+  for (let i = 0; i < firstWeekday; i += 1) cells.push('<div class="day-spacer" aria-hidden="true"></div>');
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const date = new Date(year, month, day);
+    const key = keyOf(date);
+    const list = workoutsFor(key);
+    const worked = list.length > 0;
+    const burn = worked ? workoutBurnForDate(key, list) : 0;
+    const prs = worked ? prCounts[key] || 0 : 0;
+    if (worked) {
+      workedDays += 1;
+      totalBurn += burn;
+      totalPrs += prs;
+    }
+    const isFuture = key > todayStr;
+    const isToday = key === todayStr;
+    const cls =
+      `day-cell workout-day-cell ${worked ? 'worked-out' : 'empty'}` +
+      `${isToday ? ' today' : ''}${isFuture ? ' future' : ''}`;
+    let aria = date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+    aria += worked
+      ? `: worked out, ${formatNumber(burn, 0)} kcal burnt, ${prs} PR${prs === 1 ? '' : 's'} broken`
+      : ': no workout';
+    cells.push(
+      `<button type="button" class="${cls}" data-workout-day="${key}"${
+        isFuture ? ' disabled' : ''
+      } aria-label="${escapeHtml(aria)}">` +
+        `<span class="day-num">${day}</span>` +
+        `<span class="day-kcal">${worked ? formatNumber(burn, 0) : '–'}</span>` +
+        (worked ? `<span class="day-workout-mark" aria-hidden="true">${markIcon}</span>` : '') +
+        (worked ? `<span class="day-pr-badge${prs ? '' : ' zero'}">${prs} PR${prs === 1 ? '' : 's'}</span>` : '') +
+        `</button>`
+    );
+  }
+  fitEl.workoutMonthGrid.innerHTML = cells.join('');
+  fitEl.workoutMonthSub.textContent = workedDays
+    ? `${workedDays} of ${daysInMonth} days worked out`
+    : 'No workouts logged this month';
+  fitEl.workoutSumDays.textContent = String(workedDays);
+  fitEl.workoutSumBurn.textContent = workedDays ? `${formatNumber(totalBurn, 0)} kcal` : '–';
+  fitEl.workoutSumAvg.textContent = workedDays ? `${formatNumber(totalBurn / workedDays, 0)} kcal` : '–';
+  fitEl.workoutSumPrs.textContent = String(totalPrs);
 }
 
 /* ---------- rendering: weight ---------- */
@@ -1843,6 +1942,37 @@ function setupFitness() {
     if (workoutDate >= todayKey()) return;
     workoutDate = shiftKey(workoutDate, 1);
     renderWorkoutPanel();
+  });
+  fitEl.workoutCalendarBtn.addEventListener('click', () => {
+    workoutMonthCursor = monthStart(parseKey(workoutDate));
+    setView('workoutMonth');
+  });
+  fitEl.workoutMonthPrev.addEventListener('click', () => {
+    if (workoutMonthCursor.getFullYear() <= 1970 && workoutMonthCursor.getMonth() === 0) return;
+    workoutMonthCursor = new Date(workoutMonthCursor.getFullYear(), workoutMonthCursor.getMonth() - 1, 1);
+    renderWorkoutMonth();
+  });
+  fitEl.workoutMonthNext.addEventListener('click', () => {
+    const now = new Date();
+    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    if (workoutMonthCursor.getTime() >= thisMonth.getTime()) return;
+    workoutMonthCursor = new Date(workoutMonthCursor.getFullYear(), workoutMonthCursor.getMonth() + 1, 1);
+    renderWorkoutMonth();
+  });
+  fitEl.workoutMonthThis.addEventListener('click', () => {
+    workoutMonthCursor = monthStart(new Date());
+    renderWorkoutMonth();
+  });
+  fitEl.workoutMonthBack.addEventListener('click', () => {
+    setFitnessTab('workouts');
+    setView('fitness');
+  });
+  fitEl.workoutMonthGrid.addEventListener('click', (event) => {
+    const cell = event.target.closest('[data-workout-day]');
+    if (!cell || cell.disabled) return;
+    workoutDate = cell.getAttribute('data-workout-day');
+    setFitnessTab('workouts');
+    setView('fitness');
   });
   document.querySelectorAll('input[name="fitnessTab"]').forEach((radio) => {
     radio.addEventListener('change', () => {

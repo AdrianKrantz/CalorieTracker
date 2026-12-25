@@ -1594,6 +1594,67 @@ dialog.sheet::backdrop {
   margin: 0 4px 8px;
 }
 
+.workout-month-grid .day-cell,
+.workout-month-grid .day-spacer {
+  min-height: 80px;
+}
+
+.workout-month-grid .day-kcal {
+  font-size: 9.5px;
+}
+
+.workout-day-cell.worked-out {
+  background: var(--chip-bg);
+  border-color: var(--chip-border);
+}
+
+.workout-day-cell.worked-out .day-num {
+  color: var(--text);
+}
+
+.workout-day-cell.worked-out .day-kcal {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.day-workout-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+  color: var(--accent);
+  line-height: 0;
+}
+
+.day-workout-mark svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+}
+
+.day-pr-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--primary-text);
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-pr-badge.zero {
+  padding: 1px 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+}
+
 .home-view {
   display: flex;
   flex-direction: column;

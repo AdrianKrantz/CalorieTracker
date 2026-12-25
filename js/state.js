@@ -147,6 +147,7 @@ const el = {
   monthBtn: $('monthBtn'),
   dayView: $('dayView'),
   monthView: $('monthView'),
+  workoutMonthView: $('workoutMonthView'),
   fitnessView: $('fitnessView'),
   monthLabel: $('monthLabel'),
   monthSub: $('monthSub'),

@@ -1261,6 +1261,89 @@ test('fitness: progress uses a searchable exercise list instead of a dropdown', 
   }
 });
 
+test('fitness: workout calendar shows workouts, calories burnt and PRs broken per day', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const ex = (id, name, bodyPart, reps, weight) => ({
+      id,
+      name,
+      bodyPart,
+      sets: [{ reps, weight }],
+      createdAt: '2026-09-15T10:00:00.000Z',
+    });
+    const cardio = (id, name, minutes, kcal) => ({
+      id,
+      kind: 'cardio',
+      name,
+      minutes,
+      pace: '',
+      met: 9.8,
+      kcal,
+      weightKg: 65,
+      createdAt: '2026-09-15T10:00:00.000Z',
+    });
+    const seeded = {
+      '2026-09-10': [ex('a', 'Bench press (Barbell)', 'chest', 8, 60)],
+      '2026-09-12': [ex('b', 'Bench press (Barbell)', 'chest', 8, 65), ex('c', 'Squat (Barbell)', 'legs', 5, 80)],
+      '2026-09-14': [ex('d', 'Bench press (Barbell)', 'chest', 8, 60), cardio('e', 'Running', 30, 358)],
+      '2026-09-15': [ex('f', 'Bench press (Barbell)', 'chest', 8, 70)],
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: { 'calorietracker.workouts.v1': seeded },
+    });
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    assert.strictEqual(await page.isVisible('#workoutCalendarBtn'), true);
+    await page.click('#workoutCalendarBtn');
+    await page.waitForSelector('#workoutMonthView:not([hidden])');
+    assert.strictEqual(await page.isVisible('#fitnessView'), false);
+    assert.strictEqual((await page.textContent('#workoutMonthLabel')).trim(), 'September 2026');
+    assert.strictEqual((await page.textContent('#workoutMonthSub')).trim(), '4 of 30 days worked out');
+    assert.strictEqual((await page.textContent('#workoutSumDays')).trim(), '4');
+    assert.strictEqual((await page.textContent('#workoutSumBurn')).trim(), '395 kcal');
+    assert.strictEqual((await page.textContent('#workoutSumAvg')).trim(), '99 kcal');
+    assert.strictEqual((await page.textContent('#workoutSumPrs')).trim(), '4');
+    assert.strictEqual(await page.locator('.workout-day-cell.worked-out').count(), 4);
+    assert.match(await page.locator('[data-workout-day="2026-09-10"]').innerText(), /10[\s\S]*7[\s\S]*1 PR/);
+    assert.match(await page.locator('[data-workout-day="2026-09-12"]').innerText(), /12[\s\S]*15[\s\S]*2 PRs/);
+    assert.match(await page.locator('[data-workout-day="2026-09-14"]').innerText(), /14[\s\S]*365[\s\S]*0 PRs/);
+    assert.match(await page.locator('[data-workout-day="2026-09-15"]').innerText(), /15[\s\S]*8[\s\S]*1 PR/);
+    assert.match(
+      await page.getAttribute('[data-workout-day="2026-09-12"]', 'aria-label'),
+      /worked out, 15 kcal burnt, 2 PRs broken/
+    );
+    assert.strictEqual(await page.locator('[data-workout-day="2026-09-16"]').isDisabled(), true);
+
+    await page.click('#workoutMonthPrev');
+    await page.waitForFunction(() => document.getElementById('workoutMonthLabel').textContent === 'August 2026');
+    assert.strictEqual(await page.locator('.workout-day-cell.worked-out').count(), 0);
+    assert.strictEqual((await page.textContent('#workoutSumDays')).trim(), '0');
+    assert.strictEqual((await page.textContent('#workoutSumBurn')).trim(), '–');
+    assert.strictEqual(await page.isVisible('#workoutMonthThis'), true);
+    await page.click('#workoutMonthThis');
+    await page.waitForFunction(() => document.getElementById('workoutMonthLabel').textContent === 'September 2026');
+    assert.strictEqual(await page.isVisible('#workoutMonthThis'), false);
+
+    await page.click('[data-workout-day="2026-09-12"]');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    assert.strictEqual((await page.textContent('#fitDateSub')).trim(), 'Saturday, 12 September 2026');
+    assert.strictEqual(await page.locator('.workout-item').count(), 2);
+    await page.click('#workoutCalendarBtn');
+    await page.waitForSelector('#workoutMonthView:not([hidden])');
+    await page.click('#workoutMonthBack');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    assert.strictEqual(await page.isVisible('#fitnessWorkouts'), true);
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
 test('fitness: cardio input validation and daily exercise/set limits are enforced', async () => {
   const server = await startServer();
   const browser = await launchBrowser();

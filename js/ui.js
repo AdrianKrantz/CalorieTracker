@@ -212,6 +212,7 @@ function renderAll() {
   if (typeof updateWorkoutBonusHint === 'function') updateWorkoutBonusHint();
   if (view === 'month') renderMonth();
   if (view === 'fitness' && typeof renderFitness === 'function') renderFitness();
+  if (view === 'workoutMonth' && typeof renderWorkoutMonth === 'function') renderWorkoutMonth();
 }
 
 function scrollSearchBarToTop(input) {
@@ -238,7 +239,7 @@ function scrollSearchBarToTop(input) {
   });
 }
 
-function renderWeekdayRow() {
+function weekdayRowHtml() {
   const cells = [];
   const now = new Date();
   const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
@@ -246,7 +247,11 @@ function renderWeekdayRow() {
     const day = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
     cells.push(`<span>${escapeHtml(day.toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2))}</span>`);
   }
-  el.weekdayRow.innerHTML = cells.join('');
+  return cells.join('');
+}
+
+function renderWeekdayRow() {
+  el.weekdayRow.innerHTML = weekdayRowHtml();
 }
 
 function renderMonth() {
@@ -331,13 +336,24 @@ function renderMonth() {
 }
 
 function setView(name) {
-  view = name === 'month' ? 'month' : name === 'fitness' ? 'fitness' : name === 'day' ? 'day' : 'home';
+  view =
+    name === 'month'
+      ? 'month'
+      : name === 'fitness'
+        ? 'fitness'
+        : name === 'workoutMonth'
+          ? 'workoutMonth'
+          : name === 'day'
+            ? 'day'
+            : 'home';
   const showHome = view === 'home';
   const showMonth = view === 'month';
   const showFitness = view === 'fitness';
+  const showWorkoutMonth = view === 'workoutMonth';
   if (el.homeView) el.homeView.hidden = !showHome;
   el.dayView.hidden = view !== 'day';
   el.monthView.hidden = !showMonth;
+  if (el.workoutMonthView) el.workoutMonthView.hidden = !showWorkoutMonth;
   el.fitnessView.hidden = !showFitness;
   if (el.monthBtn) el.monthBtn.hidden = showHome;
   if (el.fitnessBtn) el.fitnessBtn.hidden = showHome;
@@ -353,6 +369,8 @@ function setView(name) {
     renderMonth();
   } else if (showFitness) {
     if (typeof renderFitness === 'function') renderFitness();
+  } else if (showWorkoutMonth) {
+    if (typeof renderWorkoutMonth === 'function') renderWorkoutMonth();
   } else {
     renderAll();
   }

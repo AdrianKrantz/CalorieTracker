@@ -37,7 +37,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=59">
+  <link rel="stylesheet" href="styles.css?v=60">
 </head>
 <body>
   <div id="seasonBackdrop" class="season-backdrop" hidden aria-hidden="true"></div>
@@ -223,6 +223,52 @@
         <p class="hint month-hint">Tap a day to open it. Each day shows its calories and how it compares to your daily goal.</p>
       </section>
 
+      <section id="workoutMonthView" class="month-view" hidden aria-label="Workout calendar">
+        <div class="datebar">
+          <button id="workoutMonthPrev" class="icon-btn" type="button" aria-label="Previous month">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
+          </button>
+          <div class="date-label-wrap">
+            <div id="workoutMonthLabel" class="date-label">Month</div>
+            <div id="workoutMonthSub" class="date-sub"></div>
+          </div>
+          <button id="workoutMonthNext" class="icon-btn" type="button" aria-label="Next month">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4L13.2 12z"/></svg>
+          </button>
+        </div>
+        <div class="month-actions">
+          <button id="workoutMonthThis" class="ghost-btn" type="button" hidden>Jump to this month</button>
+          <button id="workoutMonthBack" class="ghost-btn" type="button">Back to workouts</button>
+        </div>
+
+        <section class="card month-summary" aria-label="Workout month summary">
+          <div class="summary-grid">
+            <div class="summary-item">
+              <div id="workoutSumDays" class="summary-value">0</div>
+              <div class="summary-label">Days worked out</div>
+            </div>
+            <div class="summary-item">
+              <div id="workoutSumBurn" class="summary-value">–</div>
+              <div class="summary-label">Total kcal burnt</div>
+            </div>
+            <div class="summary-item">
+              <div id="workoutSumAvg" class="summary-value">–</div>
+              <div class="summary-label">Avg kcal / workout</div>
+            </div>
+            <div class="summary-item">
+              <div id="workoutSumPrs" class="summary-value">0</div>
+              <div class="summary-label">PRs broken</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card month-grid-card" aria-label="Workout days of the month">
+          <div class="weekday-row" id="workoutWeekdayRow" aria-hidden="true"></div>
+          <div class="month-grid workout-month-grid" id="workoutMonthGrid"></div>
+        </section>
+        <p class="hint month-hint">Tap a day to open or log that workout. Coloured days are workout days; the number is calories burnt (kcal) and the badge shows PRs broken.</p>
+      </section>
+
       <section id="fitnessView" class="fitness-view" hidden aria-label="Fitness">
         <div class="datebar">
           <button id="fitPrevDay" class="icon-btn" type="button" aria-label="Previous day">
@@ -235,6 +281,9 @@
           <button id="fitNextDay" class="icon-btn" type="button" aria-label="Next day">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4L13.2 12z"/></svg>
           </button>
+        </div>
+        <div class="month-actions workout-calendar-actions">
+          <button id="workoutCalendarBtn" class="ghost-btn" type="button">Workout calendar</button>
         </div>
 
         <div class="segment fitness-tabs" role="tablist" aria-label="Fitness sections">
@@ -738,40 +787,40 @@
     <button id="toastAction" class="toast-action" type="button" hidden></button>
   </div>
 
-  <script src="js/utils.js?v=59" defer></script>
-  <script src="js/calendar.js?v=59" defer></script>
-  <script src="js/content.js?v=59" defer></script>
-  <script src="js/seasons/registry.js?v=59" defer></script>
-  <script src="js/seasons/christmas.js?v=59" defer></script>
-  <script src="js/seasons/new-year.js?v=59" defer></script>
-  <script src="js/seasons/kings-day.js?v=59" defer></script>
-  <script src="js/seasons/easter.js?v=59" defer></script>
-  <script src="js/seasons/lente.js?v=59" defer></script>
-  <script src="js/seasons/zomer.js?v=59" defer></script>
-  <script src="js/seasons/chaharshanbe-suri.js?v=59" defer></script>
-  <script src="js/seasons/nowruz.js?v=59" defer></script>
-  <script src="js/seasons/sizdah-bedar.js?v=59" defer></script>
-  <script src="js/seasons/yalda.js?v=59" defer></script>
-  <script src="js/seasons/sadeh.js?v=59" defer></script>
-  <script src="js/seasons/sepandarmazgan.js?v=59" defer></script>
-  <script src="js/seasons/mehregan.js?v=59" defer></script>
-  <script src="js/seasons/index.js?v=59" defer></script>
-  <script src="js/icons.js?v=59" defer></script>
-<script src="js/exercise-library.js?v=59" defer></script>
-<script src="js/workout-catalog.js?v=59" defer></script>
-<script src="js/cardio.js?v=59" defer></script>
-  <script src="js/backup.js?v=59" defer></script>
-  <script src="js/theme.js?v=59" defer></script>
-  <script src="js/state.js?v=59" defer></script>
-  <script src="js/habits.js?v=59" defer></script>
-  <script src="js/decor.js?v=59" defer></script>
-  <script src="js/ui.js?v=59" defer></script>
-  <script src="js/voice.js?v=59" defer></script>
-  <script src="js/celebrate.js?v=59" defer></script>
-  <script src="js/ai.js?v=59" defer></script>
-  <script src="js/editor.js?v=59" defer></script>
-  <script src="js/settings.js?v=59" defer></script>
-  <script src="js/fitness.js?v=59" defer></script>
-  <script src="js/app.js?v=59" defer></script>
+  <script src="js/utils.js?v=60" defer></script>
+  <script src="js/calendar.js?v=60" defer></script>
+  <script src="js/content.js?v=60" defer></script>
+  <script src="js/seasons/registry.js?v=60" defer></script>
+  <script src="js/seasons/christmas.js?v=60" defer></script>
+  <script src="js/seasons/new-year.js?v=60" defer></script>
+  <script src="js/seasons/kings-day.js?v=60" defer></script>
+  <script src="js/seasons/easter.js?v=60" defer></script>
+  <script src="js/seasons/lente.js?v=60" defer></script>
+  <script src="js/seasons/zomer.js?v=60" defer></script>
+  <script src="js/seasons/chaharshanbe-suri.js?v=60" defer></script>
+  <script src="js/seasons/nowruz.js?v=60" defer></script>
+  <script src="js/seasons/sizdah-bedar.js?v=60" defer></script>
+  <script src="js/seasons/yalda.js?v=60" defer></script>
+  <script src="js/seasons/sadeh.js?v=60" defer></script>
+  <script src="js/seasons/sepandarmazgan.js?v=60" defer></script>
+  <script src="js/seasons/mehregan.js?v=60" defer></script>
+  <script src="js/seasons/index.js?v=60" defer></script>
+  <script src="js/icons.js?v=60" defer></script>
+<script src="js/exercise-library.js?v=60" defer></script>
+<script src="js/workout-catalog.js?v=60" defer></script>
+<script src="js/cardio.js?v=60" defer></script>
+  <script src="js/backup.js?v=60" defer></script>
+  <script src="js/theme.js?v=60" defer></script>
+  <script src="js/state.js?v=60" defer></script>
+  <script src="js/habits.js?v=60" defer></script>
+  <script src="js/decor.js?v=60" defer></script>
+  <script src="js/ui.js?v=60" defer></script>
+  <script src="js/voice.js?v=60" defer></script>
+  <script src="js/celebrate.js?v=60" defer></script>
+  <script src="js/ai.js?v=60" defer></script>
+  <script src="js/editor.js?v=60" defer></script>
+  <script src="js/settings.js?v=60" defer></script>
+  <script src="js/fitness.js?v=60" defer></script>
+  <script src="js/app.js?v=60" defer></script>
 </body>
 </html>
