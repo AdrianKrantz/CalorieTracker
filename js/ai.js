@@ -28,6 +28,28 @@ const WORKOUT_PROMPT = [
   'If the user gives reps without separate sets, return one set. Do not invent exercises that were not mentioned. Keep exercise names short (for example "Bench Press", "Squat", "Bicep Curl").',
 ].join('\n');
 
+const WEEKLY_RECAP_PROMPT = [
+  'You are a supportive fitness coach reviewing the user’s last 7 days from their tracker.',
+  'Use only the provided data. Be specific, practical and encouraging; never shame or give medical diagnoses.',
+  'Include actionable suggestions tied to their logged meals, workouts, cardio, weight, maxes and PRs.',
+  'Respond with ONLY valid JSON: {"summary": string, "wins": string[], "suggestions": string[]}',
+  'Keep summary to 2 short sentences, 2-5 wins, and 3-5 concrete actionable suggestions.',
+].join('\n');
+
+const HOME_AI_PROMPT = [
+  'You are the FitnessTracker assistant inside the user’s personal tracker app.',
+  'You can answer questions from the recent app data and log items when the user asks you to.',
+  'Respond with ONLY valid JSON: {"reply": string, "actions": array}. No markdown, no code fences.',
+  'If the user asks a question, answer it using the provided data and return "actions": []. Do not invent data; if something is not logged, say so.',
+  'If the user asks to log/add/record something, return actions in this exact shape:',
+  '{"type":"add_meals","date":"YYYY-MM-DD","meals":[{"name":string,"calories":number,"protein":number,"carbs":number,"fat":number,"ingredients":string[],"group":"breakfast"|"lunch"|"dinner"|"snack"}]}',
+  '{"type":"add_workout","date":"YYYY-MM-DD","exercises":[{"name":string,"bodyPart":"chest"|"shoulders"|"back"|"arms"|"abs"|"glutes"|"legs"|"calves"|"endurance","sets":[{"reps":number,"weight":number}],"notes":string}]}',
+  '{"type":"add_cardio","date":"YYYY-MM-DD","name":string,"minutes":number,"pace":string}',
+  '{"type":"add_weight","date":"YYYY-MM-DD","weight":number}',
+  '{"type":"set_max","name":string,"weight":number,"reps":number}',
+  'Dates must be real local dates from the current date or earlier; default to today when the user does not name a day. Use the user’s existing exercise names when possible. Estimate meal calories and macros realistically when the user describes food. Keep reply short and friendly and say what was logged.',
+].join('\n');
+
 const BURN_PROMPT = [
   'You are an exercise physiologist estimating realistic calories burned for one workout day.',
   'Use established exercise science: resistance training averages about 3.5-6.0 METs including rest periods; 1 MET is roughly 1 kcal per kg body weight per hour; lifting work adds about 0.005-0.01 kcal per kg-rep; two-arm dumbbell exercises use both dumbbells even when weight is stored per arm.',
@@ -330,7 +352,7 @@ async function analyzeDay(description) {
   return meals;
 }
 
-async function analyzeWorkout({ description, fileText, dataUrl }) {
+async function analyzeWorkout({ description, fileText, dataUrl, knownExercises }) {
   const parts = [];
   const descriptionText = description ? String(description).trim().slice(0, LIMITS.workoutText) : '';
   const fileContent = fileText ? String(fileText).trim().slice(0, LIMITS.workoutFile) : '';
@@ -338,7 +360,13 @@ async function analyzeWorkout({ description, fileText, dataUrl }) {
   if (fileContent) parts.push(`Uploaded workout data:\n${fileContent}`);
   if (!parts.length && !dataUrl) throw new Error('Describe or upload a workout first.');
   const habit = habitPromptSuffix();
-  const prompt = `${WORKOUT_PROMPT}${habit ? `\n\n${habit}` : ''}${
+  const known = Array.isArray(knownExercises)
+    ? [...new Set(knownExercises.map((name) => String(name || '').trim()).filter(Boolean))].slice(0, 120)
+    : [];
+  const knownText = known.length
+    ? `\n\nExercises this user has already logged — for voice input use these exact names and only these exercises: ${known.join(', ')}.`
+    : '';
+  const prompt = `${WORKOUT_PROMPT}${habit ? `\n\n${habit}` : ''}${knownText}${
     parts.length ? `\n\nWorkout data:\n${parts.join('\n\n')}` : ''
   }`;
   let content;
@@ -421,6 +449,57 @@ function normalizeProgressAnalysis(raw) {
       : [],
     createdAt: new Date().toISOString(),
   };
+}
+
+function normalizeWeeklyRecap(raw) {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  const summary = String(data.summary || '')
+    .trim()
+    .slice(0, 500);
+  const wins = (Array.isArray(data.wins) ? data.wins : [])
+    .map((item) => String(item).trim().slice(0, 220))
+    .filter(Boolean)
+    .slice(0, 6);
+  const suggestions = (Array.isArray(data.suggestions) ? data.suggestions : [])
+    .map((item) => String(item).trim().slice(0, 220))
+    .filter(Boolean)
+    .slice(0, 6);
+  if (!summary && !wins.length && !suggestions.length) {
+    throw new Error('The AI returned an empty weekly recap. Try again.');
+  }
+  return { summary, wins, suggestions };
+}
+
+async function analyzeWeeklyRecap(context) {
+  const data = context && typeof context === 'object' ? context : {};
+  const habit = habitPromptSuffix();
+  const prompt = `${WEEKLY_RECAP_PROMPT}${habit ? `\n\n${habit}` : ''}\n\nLast 7 days data:\n${JSON.stringify(data)}`;
+  return normalizeWeeklyRecap(await requestAi(prompt));
+}
+
+function normalizeHomeAssistant(raw) {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  const reply = String(data.reply || data.answer || data.message || '')
+    .trim()
+    .slice(0, 2000);
+  const actions = (Array.isArray(data.actions) ? data.actions : [])
+    .filter((item) => item && typeof item === 'object')
+    .slice(0, 8);
+  return { reply, actions };
+}
+
+async function analyzeHomeAssistant({ text, context }) {
+  const message = String(text || '')
+    .trim()
+    .slice(0, LIMITS.assistantText);
+  if (!message) throw new Error('Type what you want to ask or log.');
+  const habit = habitPromptSuffix();
+  const prompt = `${HOME_AI_PROMPT}${habit ? `\n\n${habit}` : ''}\n\nRecent app data:\n${JSON.stringify(
+    context || {}
+  )}\n\nUser message: ${message}`;
+  const result = normalizeHomeAssistant(await requestAi(prompt));
+  if (!result.reply && !result.actions.length) throw new Error('The AI did not return an answer. Try again.');
+  return result;
 }
 
 async function analyzeProgressPhotos({ currentDataUrl, previousDataUrl }) {

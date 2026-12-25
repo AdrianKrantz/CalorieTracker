@@ -6,6 +6,18 @@ function bindEvents() {
   el.homeBtn.addEventListener('click', () => setView('home'));
   el.homeCalorieBtn.addEventListener('click', () => setView('day'));
   el.homeFitnessBtn.addEventListener('click', () => setView('fitness'));
+  if (el.calorieTabBtn) {
+    el.calorieTabBtn.addEventListener('click', () => {
+      if (view !== 'day' && view !== 'month') setView('day');
+    });
+  }
+  if (el.fitnessBtn) {
+    el.fitnessBtn.addEventListener('click', () => {
+      if (view !== 'fitness' && view !== 'workoutMonth') setView('fitness');
+    });
+  }
+  if (el.updateReloadBtn) el.updateReloadBtn.addEventListener('click', () => window.location.reload());
+  if (el.copyDayBtn) el.copyDayBtn.addEventListener('click', openCopyDayDialog);
 
   el.prevDay.addEventListener('click', () => {
     if (currentDate <= MIN_DATE_KEY) return;
@@ -169,6 +181,7 @@ function bindEvents() {
     const removed = meals.splice(index, 1)[0];
     if (meals.length) log[dateKey] = meals;
     else delete log[dateKey];
+    if (typeof addTrashItem === 'function') addTrashItem('meal', removed.name || 'Meal', removed, { dateKey, index });
     saveLog();
     renderAll();
     toast('Meal deleted', {
@@ -293,12 +306,34 @@ function warmExerciseImageCache() {
     .catch(() => {});
 }
 
+let updateBannerShown = false;
+
+function showUpdateBanner() {
+  if (!el.updateBanner || updateBannerShown) return;
+  updateBannerShown = true;
+  el.updateBanner.hidden = false;
+}
+
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) showUpdateBanner();
+  });
   const register = () => {
     navigator.serviceWorker
       .register('./sw.js')
-      .then(() => warmExerciseImageCache())
+      .then((registration) => {
+        if (registration.waiting && hadController) showUpdateBanner();
+        registration.addEventListener('updatefound', () => {
+          const worker = registration.installing;
+          if (!worker) return;
+          worker.addEventListener('statechange', () => {
+            if (worker.state === 'installed' && hadController) showUpdateBanner();
+          });
+        });
+        warmExerciseImageCache();
+      })
       .catch(() => {
         /* offline support is optional */
       });
@@ -318,6 +353,9 @@ async function init() {
   bindEvents();
   setupVoiceInputs();
   if (typeof setupFitness === 'function') setupFitness();
+  if (typeof setupHomeAi === 'function') setupHomeAi();
+  if (typeof setupTrashUi === 'function') setupTrashUi();
+  if (typeof purgeExpiredTrash === 'function') purgeExpiredTrash();
   if (typeof refreshHabitMemory === 'function') refreshHabitMemory();
   setupInstallUI();
   renderAll();

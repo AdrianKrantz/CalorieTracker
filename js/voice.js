@@ -18,6 +18,7 @@ function setMicState(button, listening) {
 function stopVoiceInput() {
   if (!activeVoice) return;
   const session = activeVoice;
+  session.cancelled = true;
   activeVoice = null;
   try {
     session.recognition.stop();
@@ -56,7 +57,7 @@ function startVoiceInput(button) {
   recognition.maxAlternatives = 1;
   const separator = button.dataset.voiceSeparator !== undefined ? button.dataset.voiceSeparator : ' ';
   const baseValue = input.value;
-  const session = { recognition, button };
+  const session = { recognition, button, transcript: '', cancelled: false };
   activeVoice = session;
   setMicState(button, true);
 
@@ -75,6 +76,7 @@ function startVoiceInput(button) {
     }
     transcript = transcript.trim();
     if (!transcript) return;
+    session.transcript = transcript;
     const glue = baseValue && !/\s$/.test(baseValue) ? separator : '';
     input.value = `${baseValue}${glue}${transcript}`;
     input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -91,7 +93,13 @@ function startVoiceInput(button) {
     }
   };
 
-  recognition.onend = cleanup;
+  recognition.onend = () => {
+    const completed = !session.cancelled && Boolean(session.transcript);
+    cleanup();
+    if (completed) {
+      input.dispatchEvent(new CustomEvent('voice:complete', { bubbles: true, detail: { targetId } }));
+    }
+  };
 
   try {
     recognition.start();

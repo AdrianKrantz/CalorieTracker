@@ -348,12 +348,12 @@ test('reduced motion disables the twinkle and service worker caches the current 
         const cache = await caches.open(expectedName);
         const keys = await cache.keys();
         const count = keys.filter((request) => request.url.includes('/images/exercises/')).length;
-        return count === 369 ? count : false;
+        return count === 371 ? count : false;
       },
       cacheName,
       { timeout: 20000 }
     );
-    assert.strictEqual(await imageCount.jsonValue(), 369, 'all exercise drawings are cached for offline use');
+    assert.strictEqual(await imageCount.jsonValue(), 371, 'all exercise drawings are cached for offline use');
     assert.deepStrictEqual(errors, []);
     await context.close();
   } finally {

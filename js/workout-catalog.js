@@ -221,13 +221,18 @@ function normalizeExercise(raw) {
       .trim()
       .slice(0, 80) || 'Exercise';
   const bodyPart = guessBodyPart(name, data.body_part || data.bodyPart || data.part);
-  return {
+  const notes = String(data.notes || data.note || '')
+    .trim()
+    .slice(0, LIMITS.note);
+  const out = {
     id: typeof data.id === 'string' && data.id ? data.id.slice(0, 100) : workoutId(),
     name,
     bodyPart,
     sets: normalizeSets(data.sets || data.sets_reps || data.set_details),
     createdAt: typeof data.createdAt === 'string' ? data.createdAt.slice(0, 40) : new Date().toISOString(),
   };
+  if (notes) out.notes = notes;
+  return out;
 }
 
 function normalizeWorkoutPayload(raw) {

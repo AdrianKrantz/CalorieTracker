@@ -52,6 +52,7 @@ function snapshotEntryCount(snapshot) {
   }
   if (snapshot.weights && typeof snapshot.weights === 'object') count += Object.keys(snapshot.weights).length;
   if (snapshot.maxes && typeof snapshot.maxes === 'object') count += Object.keys(snapshot.maxes).length;
+  if (Array.isArray(snapshot.templates)) count += snapshot.templates.length;
   return count;
 }
 
@@ -166,7 +167,7 @@ function buildSnapshot() {
   let savedAt = Number(storageGet(SAVED_AT_KEY) || 0);
   if (!Number.isFinite(savedAt) || savedAt <= 0) savedAt = Date.now();
   storageSet(SAVED_AT_KEY, String(savedAt));
-  return { savedAt, log, settings, workouts, weights, maxes, habits };
+  return { savedAt, log, settings, workouts, weights, maxes, templates, habits };
 }
 
 async function writeMirror() {
@@ -235,6 +236,7 @@ async function restoreFromMirror() {
   if (newest.workouts && typeof newest.workouts === 'object') storageSet(WORKOUTS_KEY, JSON.stringify(newest.workouts));
   if (newest.weights && typeof newest.weights === 'object') storageSet(WEIGHTS_KEY, JSON.stringify(newest.weights));
   if (newest.maxes && typeof newest.maxes === 'object') storageSet(MAXES_KEY, JSON.stringify(newest.maxes));
+  if (Array.isArray(newest.templates)) storageSet(TEMPLATES_KEY, JSON.stringify(newest.templates));
   if (newest.habits && typeof newest.habits === 'object') storageSet(HABITS_KEY, JSON.stringify(newest.habits));
   storageSet(SAVED_AT_KEY, String(newest.savedAt));
   settings = loadSettings();
@@ -242,6 +244,7 @@ async function restoreFromMirror() {
   workouts = loadWorkouts();
   weights = loadWeights();
   maxes = loadMaxes();
+  templates = loadTemplates();
   habits = loadHabits();
   if (typeof refreshHabitMemory === 'function') refreshHabitMemory();
   restoredFromMirror = true;
@@ -269,6 +272,7 @@ function exportBackup() {
     workouts,
     weights,
     maxes,
+    templates,
     habits,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -322,6 +326,19 @@ function importBackup(file) {
           }
         });
         saveMaxes();
+      }
+      if (Array.isArray(data.templates)) {
+        const incoming = normalizeTemplatesStore(data.templates);
+        const seen = new Set(templates.map((item) => item && item.id));
+        incoming.forEach((template) => {
+          if (!seen.has(template.id)) {
+            templates.push(template);
+            seen.add(template.id);
+          }
+        });
+        templates = templates.slice(0, LIMITS.templates);
+        saveTemplates();
+        if (typeof renderTemplatesList === 'function') renderTemplatesList();
       }
       if (data.log && typeof data.log === 'object') {
         Object.keys(data.log).forEach((date) => {

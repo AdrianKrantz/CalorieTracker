@@ -97,6 +97,13 @@ const TAMADU_EXERCISES = [
     image: 'images/exercises/incline-bench-press-dumbbell-start.webp',
   },
   {
+    name: 'Incline bench press (Machine)',
+    bodyPart: 'chest',
+    equipment: 'Machine · Strength',
+    type: 'Strength',
+    image: 'images/exercises/vertical-incline-bench-press-machine-start.webp',
+  },
+  {
     name: 'Larsen press (Barbell)',
     bodyPart: 'chest',
     equipment: 'Barbell · Strength',
@@ -1033,6 +1040,13 @@ const TAMADU_EXERCISES = [
     equipment: 'Dumbbell · Strength',
     type: 'Strength',
     image: 'images/exercises/preacher-curl-dumbbell-start.webp',
+  },
+  {
+    name: 'Preacher curl (Machine, single arm)',
+    bodyPart: 'arms',
+    equipment: 'Machine · Strength',
+    type: 'Strength',
+    image: 'images/exercises/preacher-curl-machine-single-arm-start.webp',
   },
   {
     name: 'Preacher curl (SZ-Bar)',
@@ -2629,4 +2643,14 @@ const LEGACY_EXERCISE_ALIASES = {
   'hyperextension bench': 'Hyperextension',
   'hyper extension bench': 'Hyperextension',
   'hyperextension machine': 'Hyperextension',
+  'preacher curl machine': 'Preacher curl (Machine, single arm)',
+  'single arm preacher curl': 'Preacher curl (Machine, single arm)',
+  'single-arm preacher curl': 'Preacher curl (Machine, single arm)',
+  'single arm preacher curl machine': 'Preacher curl (Machine, single arm)',
+  'single arm curl machine': 'Preacher curl (Machine, single arm)',
+  'vertical incline bench press machine': 'Incline bench press (Machine)',
+  'incline bench press machine': 'Incline bench press (Machine)',
+  'vertical bench press machine': 'Incline bench press (Machine)',
+  'incline press machine': 'Incline bench press (Machine)',
+  'chest press machine': 'Chest press (Machine)',
 };

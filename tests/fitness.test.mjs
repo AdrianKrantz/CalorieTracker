@@ -28,10 +28,10 @@ test('fitness: add exercises with sets, remembers last weights, clarifies weight
     await page.click('#addExerciseBtn');
     await page.waitForSelector('#exercisePickerDialog[open]');
     const catalogCounts = {
-      chest: 29,
+      chest: 30,
       shoulders: 44,
       back: 46,
-      arms: 49,
+      arms: 50,
       abs: 55,
       glutes: 40,
       legs: 67,
@@ -51,7 +51,7 @@ test('fitness: add exercises with sets, remembers last weights, clarifies weight
       );
       totalExercises += media.length;
     }
-    assert.strictEqual(totalExercises, 369);
+    assert.strictEqual(totalExercises, 371);
 
     await page.click('label:has(input[name="exercisePart"][value="arms"])');
     await page.fill('#exerciseSearch', 'lateral');
@@ -76,6 +76,38 @@ test('fitness: add exercises with sets, remembers last weights, clarifies weight
     assert.strictEqual(
       await page.locator('.exercise-card img').getAttribute('src'),
       'images/exercises/hyperextension-start.webp'
+    );
+    await page.fill('#exerciseSearch', 'vertical incline bench press machine');
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('.exercise-card')].some((card) =>
+        card.textContent.includes('Incline bench press (Machine)')
+      )
+    );
+    assert.strictEqual(
+      await page
+        .locator('.exercise-card', { hasText: 'Incline bench press (Machine)' })
+        .locator('img')
+        .getAttribute('src'),
+      'images/exercises/vertical-incline-bench-press-machine-start.webp'
+    );
+    await page.fill('#exerciseSearch', 'single arm preacher curl machine');
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('.exercise-card')].some((card) =>
+        card.textContent.includes('Preacher curl (Machine, single arm)')
+      )
+    );
+    assert.strictEqual(
+      await page
+        .locator('.exercise-card', { hasText: 'Preacher curl (Machine, single arm)' })
+        .locator('img')
+        .getAttribute('src'),
+      'images/exercises/preacher-curl-machine-single-arm-start.webp'
+    );
+    await page.fill('#exerciseSearch', 'chest press machine');
+    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 1);
+    assert.strictEqual(
+      await page.locator('.exercise-card img').getAttribute('src'),
+      'images/exercises/chest-press-machine-start.webp'
     );
     await page.fill('#exerciseSearch', 'zzzz');
     await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 0);
@@ -122,7 +154,7 @@ test('fitness: add exercises with sets, remembers last weights, clarifies weight
     await page.waitForFunction(() => !document.getElementById('exerciseDialog').open);
 
     // Day view shows the suggested workout calorie bonus.
-    await page.click('#fitnessBtn');
+    await page.click('#calorieTabBtn');
     await page.waitForSelector('#dayView:not([hidden])');
     assert.strictEqual(await page.isVisible('#workoutBonusHint'), true);
     assert.match(await page.textContent('#workoutBonusHint'), /23 kcal workout today · suggested budget 2023 kcal/);
@@ -1498,7 +1530,7 @@ test('fitness: deleting a progress photo during analysis does not resurrect it a
               const get = tx.objectStore('photos').getAll();
               get.onsuccess = () => {
                 db.close();
-                resolve(get.result.length);
+                resolve(get.result.filter((photo) => !photo.deletedAt).length);
               };
             };
           })
@@ -1521,6 +1553,490 @@ test('fitness: deleting a progress photo during analysis does not resurrect it a
     await page.waitForFunction(() => document.querySelectorAll('.photo-card').length === 1);
     assert.strictEqual(await page.isEnabled('#analyzePhotosBtn'), true);
     assert.strictEqual(await photoCountInDb(), 1);
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('fitness: copy previous day, templates, same as last time, notes, auto max and PR badges', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const yesterday = '2026-09-14';
+    const seededLog = {
+      [yesterday]: [
+        {
+          id: 'prev-meal',
+          name: 'Chicken rice',
+          calories: 520,
+          protein: 40,
+          carbs: 55,
+          fat: 12,
+          ingredients: ['chicken', 'rice'],
+          group: 'lunch',
+          source: 'text',
+          createdAt: '2026-09-14T12:00:00.000Z',
+        },
+      ],
+    };
+    const seededWorkouts = {
+      [yesterday]: [
+        {
+          id: 'prev-ex',
+          name: 'Bench Press',
+          bodyPart: 'chest',
+          sets: [
+            { reps: 8, weight: 60 },
+            { reps: 6, weight: 65 },
+          ],
+          notes: 'Pause reps',
+          createdAt: '2026-09-14T12:00:00.000Z',
+        },
+      ],
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: {
+        'calorietracker.log.v1': seededLog,
+        'calorietracker.workouts.v1': seededWorkouts,
+      },
+    });
+
+    await page.click('#copyDayBtn');
+    await page.waitForSelector('#copyDayDialog[open]');
+    assert.strictEqual(await page.inputValue('#copyDayDate'), yesterday);
+    await page.click('#copyDayForm button[type="submit"]');
+    await page.waitForFunction(() => !document.getElementById('copyDayDialog').open);
+    await page.waitForFunction(() => {
+      const stored = JSON.parse(localStorage.getItem('calorietracker.workouts.v1') || '{}');
+      return stored['2026-09-15'] && stored['2026-09-15'].length === 1;
+    });
+    const copied = await page.evaluate(() => ({
+      log: JSON.parse(localStorage.getItem('calorietracker.log.v1') || '{}')['2026-09-15'],
+      workouts: JSON.parse(localStorage.getItem('calorietracker.workouts.v1') || '{}')['2026-09-15'],
+      maxes: JSON.parse(localStorage.getItem('calorietracker.maxes.v1') || '{}'),
+    }));
+    assert.strictEqual(copied.log.length, 1);
+    assert.strictEqual(copied.log[0].name, 'Chicken rice');
+    assert.notStrictEqual(copied.log[0].id, 'prev-meal');
+    assert.strictEqual(copied.workouts[0].name, 'Bench Press');
+    assert.strictEqual(copied.workouts[0].notes, 'Pause reps');
+    assert.notStrictEqual(copied.workouts[0].id, 'prev-ex');
+    assert.deepStrictEqual(copied.workouts[0].sets, [
+      { reps: 8, weight: 60 },
+      { reps: 6, weight: 65 },
+    ]);
+    assert.ok(Object.values(copied.maxes).some((entry) => entry.name === 'Bench Press' && entry.weight === 65));
+
+    // Undo the copy, then copy again to keep it.
+    await page.click('#toastAction');
+    await page.waitForFunction(() => {
+      const stored = JSON.parse(localStorage.getItem('calorietracker.workouts.v1') || '{}');
+      return !stored['2026-09-15'];
+    });
+    await page.click('#copyDayBtn');
+    await page.waitForSelector('#copyDayDialog[open]');
+    await page.click('#copyDayForm button[type="submit"]');
+    await page.waitForFunction(() => !document.getElementById('copyDayDialog').open);
+
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    assert.strictEqual(await page.locator('.workout-note').innerText(), 'Pause reps');
+
+    // Save and apply a template.
+    await page.click('#templatesBtn');
+    await page.waitForSelector('#templatesDialog[open]');
+    await page.fill('#templateName', 'Push day');
+    await page.click('#saveTemplateBtn');
+    await page.waitForSelector('.template-item');
+    assert.match(await page.locator('.template-item').innerText(), /Push day/);
+    await page.click('[data-template-apply]');
+    await page.waitForFunction(() => !document.getElementById('templatesDialog').open);
+    await page.waitForFunction(() => document.querySelectorAll('.workout-item').length === 2);
+    await page.click('#toastAction');
+    await page.waitForFunction(() => document.querySelectorAll('.workout-item').length === 1);
+
+    // Same as last time, notes, PR badge and automatic max update.
+    await page.click('[data-workout-edit]');
+    await page.waitForSelector('#exerciseDialog[open]');
+    assert.strictEqual(await page.inputValue('#exerciseNotes'), 'Pause reps');
+    await page.click('#sameAsLastTimeBtn');
+    assert.deepStrictEqual(await page.locator('[data-set-reps]').evaluateAll((nodes) => nodes.map((n) => n.value)), [
+      '8',
+      '6',
+    ]);
+    assert.deepStrictEqual(await page.locator('[data-set-weight]').evaluateAll((nodes) => nodes.map((n) => n.value)), [
+      '60',
+      '65',
+    ]);
+    await page.fill('#exerciseNotes', 'Felt strong');
+    await page.fill('[data-set-weight] >> nth=0', '70');
+    await page.click('#exerciseSave');
+    await page.waitForFunction(() => !document.getElementById('exerciseDialog').open);
+    await page.waitForFunction(() => document.querySelectorAll('.workout-item').length === 1);
+    assert.strictEqual(await page.locator('.workout-note').innerText(), 'Felt strong');
+    assert.strictEqual(await page.locator('.pr-badge').count(), 1);
+    const updatedMaxes = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.maxes.v1') || '{}'));
+    assert.ok(
+      Object.values(updatedMaxes).some(
+        (entry) => entry.name === 'Bench Press' && entry.weight === 70 && entry.reps === 8
+      )
+    );
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('fitness: workout voice only uses history, weekly recap, persistent tabs and update banner', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const yesterday = '2026-09-14';
+    const prompts = [];
+    const seededWorkouts = {
+      [yesterday]: [
+        {
+          id: 'h1',
+          name: 'Bench Press',
+          bodyPart: 'chest',
+          sets: [{ reps: 8, weight: 60 }],
+          createdAt: '2026-09-14T12:00:00.000Z',
+        },
+      ],
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: {
+        'calorietracker.settings.v1': MOCK_SETTINGS(server.url),
+        'calorietracker.workouts.v1': seededWorkouts,
+      },
+      addInitScript: () => {
+        class FakeRecognition {
+          start() {
+            setTimeout(() => {
+              if (this.onresult) this.onresult({ results: [[{ transcript: 'bench press 3 sets 8 reps 55 kilos' }]] });
+              if (this.onend) this.onend();
+            }, 5);
+          }
+          stop() {
+            if (this.onend) this.onend();
+          }
+          abort() {}
+        }
+        window.SpeechRecognition = FakeRecognition;
+        window.webkitSpeechRecognition = FakeRecognition;
+      },
+      setupPage: async (page) => {
+        await page.route('**/mock/chat/completions', async (route) => {
+          const body = route.request().postDataJSON();
+          const prompt = String(body.messages[0].content);
+          prompts.push(prompt);
+          let payload;
+          if (prompt.includes('supportive fitness coach')) {
+            payload = {
+              summary: 'Solid week of training.',
+              wins: ['Logged workouts consistently'],
+              suggestions: ['Add one more protein-rich meal on workout days.'],
+            };
+          } else {
+            payload = {
+              exercises: [
+                { name: 'Bench Press', body_part: 'chest', sets: [{ reps: 8, weight_kg: 55 }] },
+                { name: 'Moon Jump', body_part: 'legs', sets: [{ reps: 10, weight_kg: 20 }] },
+              ],
+            };
+          }
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ choices: [{ message: { content: JSON.stringify(payload) } }] }),
+          });
+        });
+      },
+    });
+
+    assert.strictEqual(await page.isVisible('#mainTabs'), true);
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    await page.click('#fitnessBtn');
+    await page.waitForTimeout(100);
+    assert.strictEqual(await page.isVisible('#fitnessView'), true, 'clicking Workout again never deselects it');
+    assert.strictEqual(await page.getAttribute('#fitnessBtn', 'aria-selected'), 'true');
+    await page.click('#calorieTabBtn');
+    await page.waitForSelector('#dayView:not([hidden])');
+    await page.click('#calorieTabBtn');
+    await page.waitForTimeout(100);
+    assert.strictEqual(await page.isVisible('#dayView'), true);
+    assert.strictEqual(await page.getAttribute('#calorieTabBtn', 'aria-selected'), 'true');
+
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    await page.click('#aiWorkoutBtn');
+    await page.waitForSelector('#workoutAiDialog[open]');
+    assert.strictEqual(await page.isVisible('#workoutAiMic'), true);
+    await page.click('#workoutAiMic');
+    await page.waitForFunction(() => !document.getElementById('workoutAiDialog').open);
+    await page.waitForFunction(() => document.querySelectorAll('.workout-item').length === 1);
+    const stored = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('calorietracker.workouts.v1'))['2026-09-15']
+    );
+    assert.strictEqual(stored.length, 1);
+    assert.match(stored[0].name, /Bench press/i);
+    assert.ok(prompts[0].includes('Exercises this user has already logged'));
+    assert.ok(prompts[0].includes('Bench press (Barbell)'));
+    assert.match(await page.textContent('#toastText'), /1 not in your history/);
+
+    await page.click('#weeklyRecapBtn');
+    await page.waitForSelector('#weeklyRecapDialog[open]');
+    await page.waitForSelector('#weeklyRecapContent:not([hidden])');
+    assert.match(await page.textContent('#weeklyRecapSummary'), /Solid week/);
+    assert.match(await page.textContent('#weeklyRecapWins'), /Logged workouts consistently/);
+    assert.match(await page.textContent('#weeklyRecapSuggestions'), /protein-rich meal/);
+    assert.ok(prompts.some((prompt) => prompt.includes('supportive fitness coach') && prompt.includes('2026-09-15')));
+    await page.click('#weeklyRecapDone');
+    await page.waitForFunction(() => !document.getElementById('weeklyRecapDialog').open);
+
+    await page.evaluate(() => window.showUpdateBanner());
+    await page.waitForSelector('#updateBanner:not([hidden])');
+    assert.match(await page.textContent('#updateBanner'), /new version/i);
+    assert.strictEqual((await page.textContent('#updateReloadBtn')).trim(), 'Reload');
+
+    // Delete the added exercise and restore it from Settings → Recently deleted.
+    await page.click('[data-workout-delete]');
+    await page.waitForFunction(() => document.querySelectorAll('.workout-item').length === 0);
+    await page.click('#settingsBtn');
+    await page.waitForSelector('#settingsDialog[open]');
+    await page.waitForSelector('#trashList .trash-item');
+    assert.match(await page.textContent('#trashList'), /Bench press/i);
+    await page.click('#trashList .trash-item [data-trash-restore]');
+    await page.waitForFunction(() => {
+      const stored = JSON.parse(localStorage.getItem('calorietracker.workouts.v1') || '{}');
+      return stored['2026-09-15'] && stored['2026-09-15'].length === 1;
+    });
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('home AI answers from recent data, logs to days with undo, and settings restores deleted items', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const yesterday = '2026-09-14';
+    const prompts = [];
+    const seededLog = {
+      [yesterday]: [
+        {
+          id: 'm-chicken',
+          name: 'Chicken bowl',
+          calories: 500,
+          protein: 40,
+          carbs: 45,
+          fat: 15,
+          ingredients: ['chicken', 'rice'],
+          group: 'lunch',
+          source: 'text',
+          createdAt: '2026-09-14T12:00:00.000Z',
+        },
+      ],
+    };
+    const seededWorkouts = {
+      [yesterday]: [
+        {
+          id: 'w-bench',
+          name: 'Bench Press',
+          bodyPart: 'chest',
+          sets: [{ reps: 8, weight: 60 }],
+          createdAt: '2026-09-14T12:00:00.000Z',
+        },
+      ],
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      startView: 'home',
+      seed: {
+        'calorietracker.settings.v1': MOCK_SETTINGS(server.url),
+        'calorietracker.log.v1': seededLog,
+        'calorietracker.workouts.v1': seededWorkouts,
+        'calorietracker.weights.v1': { [yesterday]: 70 },
+        'calorietracker.maxes.v1': {
+          'bench press': {
+            name: 'Bench Press',
+            bodyPart: 'chest',
+            weight: 60,
+            reps: 8,
+            updatedAt: '2026-09-14T12:00:00.000Z',
+          },
+        },
+      },
+      addInitScript: () => {
+        class FakeRecognition {
+          start() {
+            setTimeout(() => {
+              if (this.onresult) this.onresult({ results: [[{ transcript: 'two eggs for breakfast' }]] });
+              if (this.onend) this.onend();
+            }, 5);
+          }
+          stop() {
+            if (this.onend) this.onend();
+          }
+          abort() {}
+        }
+        window.SpeechRecognition = FakeRecognition;
+        window.webkitSpeechRecognition = FakeRecognition;
+      },
+      setupPage: async (page) => {
+        await page.route('**/mock/chat/completions', async (route) => {
+          const body = route.request().postDataJSON();
+          const prompt = String(body.messages[0].content);
+          prompts.push(prompt);
+          let payload;
+          if (prompt.includes('How many calories')) {
+            payload = { reply: 'You ate about 500 kcal yesterday.', actions: [] };
+          } else {
+            payload = {
+              reply: 'Logged everything for you.',
+              actions: [
+                {
+                  type: 'add_meals',
+                  date: yesterday,
+                  meals: [
+                    {
+                      name: 'Toast',
+                      calories: 180,
+                      protein: 6,
+                      carbs: 30,
+                      fat: 4,
+                      ingredients: ['bread'],
+                      group: 'breakfast',
+                    },
+                  ],
+                },
+                {
+                  type: 'add_workout',
+                  date: '2026-09-15',
+                  exercises: [
+                    {
+                      name: 'Squat',
+                      bodyPart: 'legs',
+                      sets: [{ reps: 8, weight: 80 }],
+                      notes: 'Deep',
+                    },
+                  ],
+                },
+                {
+                  type: 'add_cardio',
+                  date: yesterday,
+                  name: 'Running',
+                  minutes: 20,
+                  pace: '5:30 /km',
+                },
+                { type: 'add_weight', date: '2026-09-15', weight: 72.5 },
+                { type: 'set_max', name: 'Squat', weight: 80, reps: 8 },
+              ],
+            };
+          }
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ choices: [{ message: { content: JSON.stringify(payload) } }] }),
+          });
+        });
+      },
+    });
+
+    assert.strictEqual(await page.isVisible('#homeAiInput'), true);
+    assert.strictEqual(await page.isVisible('[data-voice-target="homeAiInput"]'), true);
+    await page.click('[data-voice-target="homeAiInput"]');
+    await page.waitForFunction(() => document.getElementById('homeAiInput').value === 'two eggs for breakfast');
+    await page.fill('#homeAiInput', 'How many calories did I eat yesterday?');
+    await page.click('#homeAiSend');
+    await page.waitForSelector('#homeAiResult:not([hidden])');
+    assert.match(await page.textContent('#homeAiReply'), /500 kcal yesterday/);
+    assert.ok(prompts[0].includes('Chicken bowl'));
+    assert.ok(prompts[0].includes('Bench Press'));
+    assert.ok(prompts[0].includes('"weight":70'));
+
+    await page.fill('#homeAiInput', 'Log my day, weight and squat max');
+    await page.click('#homeAiSend');
+    await page.waitForFunction(
+      () => document.getElementById('homeAiReply').textContent === 'Logged everything for you.'
+    );
+    const applied = await page.evaluate(() => ({
+      log: JSON.parse(localStorage.getItem('calorietracker.log.v1') || '{}')['2026-09-14'],
+      today: JSON.parse(localStorage.getItem('calorietracker.workouts.v1') || '{}')['2026-09-15'],
+      yesterday: JSON.parse(localStorage.getItem('calorietracker.workouts.v1') || '{}')['2026-09-14'],
+      weights: JSON.parse(localStorage.getItem('calorietracker.weights.v1') || '{}'),
+      maxes: JSON.parse(localStorage.getItem('calorietracker.maxes.v1') || '{}'),
+    }));
+    assert.strictEqual(applied.log.length, 2);
+    assert.strictEqual(applied.log[1].name, 'Toast');
+    assert.strictEqual(applied.today[0].name, 'Squat');
+    assert.strictEqual(applied.today[0].notes, 'Deep');
+    assert.ok(applied.yesterday.some((entry) => entry.kind === 'cardio' && entry.name === 'Running'));
+    assert.strictEqual(applied.weights['2026-09-15'], 72.5);
+    assert.ok(Object.values(applied.maxes).some((entry) => entry.name === 'Squat' && entry.weight === 80));
+
+    await page.click('#toastAction');
+    await page.waitForFunction(() => {
+      const stored = JSON.parse(localStorage.getItem('calorietracker.log.v1') || '{}');
+      return stored['2026-09-14'] && stored['2026-09-14'].length === 1;
+    });
+    const undone = await page.evaluate(() => ({
+      today: JSON.parse(localStorage.getItem('calorietracker.workouts.v1') || '{}')['2026-09-15'],
+      weights: JSON.parse(localStorage.getItem('calorietracker.weights.v1') || '{}'),
+      maxes: JSON.parse(localStorage.getItem('calorietracker.maxes.v1') || '{}'),
+    }));
+    assert.strictEqual(undone.today, undefined);
+    assert.strictEqual(undone.weights['2026-09-15'], undefined);
+    assert.ok(!Object.values(undone.maxes).some((entry) => entry.name === 'Squat'));
+
+    // Delete a meal, restore it from Settings, and check expired trash is purged.
+    await page.click('#homeCalorieBtn');
+    await page.waitForSelector('#dayView:not([hidden])');
+    await page.click('#prevDay');
+    await page.waitForFunction(() => document.querySelectorAll('.meal').length === 1);
+    await page.click('.meal-delete');
+    await page.waitForFunction(() => document.querySelectorAll('.meal').length === 0);
+    await page.click('#settingsBtn');
+    await page.waitForSelector('#settingsDialog[open]');
+    await page.waitForSelector('#trashList .trash-item');
+    assert.match(await page.textContent('#trashList'), /Chicken bowl/);
+    await page.click('#trashList .trash-item [data-trash-restore]');
+    await page.waitForFunction(() => {
+      const stored = JSON.parse(localStorage.getItem('calorietracker.log.v1') || '{}');
+      return stored['2026-09-14'] && stored['2026-09-14'].length === 1;
+    });
+    await page.evaluate(() => {
+      const items = JSON.parse(localStorage.getItem('calorietracker.trash.v1') || '[]');
+      items.push({
+        id: 'old-item',
+        kind: 'meal',
+        label: 'Old expired meal',
+        deletedAt: Date.now() - 8 * 24 * 60 * 60 * 1000,
+        data: { id: 'old-meal', name: 'Old meal', calories: 100 },
+      });
+      localStorage.setItem('calorietracker.trash.v1', JSON.stringify(items));
+    });
+    await page.click('#settingsClose');
+    await page.waitForFunction(() => !document.getElementById('settingsDialog').open);
+    await page.click('#settingsBtn');
+    await page.waitForSelector('#settingsDialog[open]');
+    await page.waitForTimeout(150);
+    assert.doesNotMatch(await page.textContent('#trashList'), /Old expired meal/);
+    await page.click('#settingsClose');
 
     assert.deepStrictEqual(errors, []);
     await context.close();

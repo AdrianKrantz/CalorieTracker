@@ -16,6 +16,8 @@ function fillSettingsForm() {
   const themeRadio = document.querySelector(`input[name="theme"][value="${normalizeTheme(settings.theme)}"]`);
   if (themeRadio) themeRadio.checked = true;
   syncThemeLock(isKingsDayActive());
+  if (typeof purgeExpiredTrash === 'function') purgeExpiredTrash();
+  if (typeof renderTrashList === 'function') renderTrashList();
 }
 
 function saveSettingsForm() {

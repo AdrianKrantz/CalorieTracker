@@ -130,6 +130,41 @@ const fitEl = {
   workoutAiError: document.getElementById('workoutAiError'),
   workoutAiErrorText: document.getElementById('workoutAiErrorText'),
   workoutAiSubmit: document.getElementById('workoutAiSubmit'),
+  workoutAiMic: document.getElementById('workoutAiMic'),
+  exerciseNotes: document.getElementById('exerciseNotes'),
+  sameAsLastTimeBtn: document.getElementById('sameAsLastTimeBtn'),
+  templatesBtn: document.getElementById('templatesBtn'),
+  templatesDialog: document.getElementById('templatesDialog'),
+  templatesClose: document.getElementById('templatesClose'),
+  templateName: document.getElementById('templateName'),
+  saveTemplateBtn: document.getElementById('saveTemplateBtn'),
+  templateList: document.getElementById('templateList'),
+  templateEmpty: document.getElementById('templateEmpty'),
+  weeklyRecapBtn: document.getElementById('weeklyRecapBtn'),
+  weeklyRecapDialog: document.getElementById('weeklyRecapDialog'),
+  weeklyRecapClose: document.getElementById('weeklyRecapClose'),
+  weeklyRecapDone: document.getElementById('weeklyRecapDone'),
+  weeklyRecapStatus: document.getElementById('weeklyRecapStatus'),
+  weeklyRecapError: document.getElementById('weeklyRecapError'),
+  weeklyRecapErrorText: document.getElementById('weeklyRecapErrorText'),
+  weeklyRecapRetry: document.getElementById('weeklyRecapRetry'),
+  weeklyRecapContent: document.getElementById('weeklyRecapContent'),
+  weeklyRecapSummary: document.getElementById('weeklyRecapSummary'),
+  weeklyRecapWins: document.getElementById('weeklyRecapWins'),
+  weeklyRecapSuggestions: document.getElementById('weeklyRecapSuggestions'),
+};
+
+const copyDayEl = {
+  dialog: document.getElementById('copyDayDialog'),
+  form: document.getElementById('copyDayForm'),
+  close: document.getElementById('copyDayClose'),
+  cancel: document.getElementById('copyDayCancel'),
+  targetHint: document.getElementById('copyDayTargetHint'),
+  date: document.getElementById('copyDayDate'),
+  meals: document.getElementById('copyDayMeals'),
+  workout: document.getElementById('copyDayWorkout'),
+  error: document.getElementById('copyDayError'),
+  errorText: document.getElementById('copyDayErrorText'),
 };
 
 let workoutDate = todayKey();
@@ -150,6 +185,9 @@ let photosLoaded = false;
 let photoAnalysisBusy = false;
 let photoDateEditorId = null;
 let progressExerciseSelection = '';
+let workoutVoiceUsed = false;
+let weeklyRecapBusy = false;
+let copyDayTarget = '';
 
 /* ---------- data helpers ---------- */
 
@@ -170,14 +208,88 @@ function allWorkoutEntries() {
   return entries;
 }
 
-function exerciseHistory(name) {
+function exerciseHistory(name, beforeDate) {
   const target = canonicalExerciseKey(name);
   if (!target) return null;
   let found = null;
   allWorkoutEntries().forEach((entry) => {
+    if (beforeDate && entry.dateKey >= beforeDate) return;
     if (canonicalExerciseKey(entry.exercise.name) === target) found = entry;
   });
   return found;
+}
+
+function knownExerciseNames() {
+  const names = new Set(progressExerciseNames());
+  Object.values(maxes).forEach((entry) => {
+    if (!entry || !entry.name) return;
+    const name = String(canonicalExerciseName(entry.name) || entry.name).trim();
+    if (name) names.add(name);
+  });
+  return [...names].sort((a, b) => a.localeCompare(b));
+}
+
+function matchKnownExerciseName(rawName, known) {
+  const targetKey = canonicalExerciseKey(canonicalExerciseName(rawName) || rawName);
+  const lower = String(canonicalExerciseName(rawName) || rawName || '')
+    .trim()
+    .toLowerCase();
+  let found = known.find((name) => canonicalExerciseKey(name) === targetKey || name.toLowerCase() === lower);
+  if (found) return found;
+  const words = lower.split(/[^a-z0-9]+/).filter((word) => word.length > 2);
+  if (!words.length) return '';
+  found = known.find((name) => {
+    const candidate = name.toLowerCase();
+    return words.every((word) => candidate.includes(word)) || candidate.includes(lower) || lower.includes(candidate);
+  });
+  return found || '';
+}
+
+function maxBeatExisting(best, existing) {
+  if (!best) return false;
+  if (best.weighted) {
+    if (!existing || !Number(existing.weight)) return true;
+    const oldBest = bestSetFromSets([{ reps: existing.reps || 0, weight: existing.weight || 0 }]);
+    if (!oldBest) return true;
+    if (best.score > oldBest.score + 1e-6) return true;
+    if (Math.abs(best.score - oldBest.score) <= 1e-6) {
+      return best.weight > oldBest.weight || (best.weight === oldBest.weight && best.reps > oldBest.reps);
+    }
+    return false;
+  }
+  if (!Number(best.reps)) return false;
+  if (!existing) return true;
+  if (Number(existing.weight) > 0) return false;
+  return best.reps > Number(existing.reps || 0);
+}
+
+function syncMaxFromExercise(entry, skipSave = false) {
+  if (!entry || isCardioEntry(entry)) return null;
+  const best = bestSetFromSets(entry.sets);
+  if (!best) return null;
+  const existing = maxForExercise(entry.name);
+  if (!maxBeatExisting(best, existing)) return null;
+  const name = existing ? existing.name : entry.name;
+  const key = String(name).trim().toLowerCase();
+  maxes[key] = normalizeMaxEntry({
+    name,
+    bodyPart: existing ? existing.bodyPart : entry.bodyPart,
+    weight: best.weighted ? best.weight : 0,
+    reps: best.reps,
+    updatedAt: new Date().toISOString(),
+  });
+  if (!skipSave) saveMaxes();
+  return maxes[key];
+}
+
+function syncMaxesFromExercises(entries) {
+  const updated = [];
+  (Array.isArray(entries) ? entries : []).forEach((entry) => {
+    const changed = syncMaxFromExercise(entry, true);
+    if (changed) updated.push(changed);
+  });
+  if (updated.length) saveMaxes();
+  return updated;
 }
 
 function maxForExercise(name) {
@@ -543,6 +655,9 @@ function renderWorkoutPanel() {
   }
 
   renderMaxList();
+  const prMap = workoutPrMapByDate();
+  const recentPrCutoff = shiftKey(todayKey(), -13);
+  const dayPrKeys = workoutDate >= recentPrCutoff && workoutDate <= todayKey() ? prMap[workoutDate] || null : null;
   fitEl.workoutList.innerHTML = '';
   fitEl.workoutEmpty.hidden = exerciseCount > 0;
   list.forEach((exercise, index) => {
@@ -552,11 +667,15 @@ function renderWorkoutPanel() {
     const meta = `${BODY_PART_LABELS[exercise.bodyPart] || 'Exercise'} · ${formatSets(exercise.sets, exercise.name)}`;
     const burn = entryBurnWithCache(exercise, burnCache);
     const burnHtml = burn > 0 ? `<div class="workout-burn">≈ ${formatNumber(burn, 0)} kcal burned</div>` : '';
+    const noteHtml = exercise.notes ? `<div class="workout-note">${escapeHtml(exercise.notes)}</div>` : '';
+    const isPr = Boolean(dayPrKeys && dayPrKeys.has(canonicalExerciseKey(exercise.name)));
+    const prHtml = isPr ? `<span class="pr-badge" title="New personal record">New PR</span>` : '';
     li.innerHTML =
       `<div class="workout-art">${exerciseArt(exercise.bodyPart, exercise.name)}</div>` +
       `<div class="workout-main">` +
-      `<div class="workout-name">${escapeHtml(exercise.name || 'Exercise')}</div>` +
+      `<div class="workout-name">${escapeHtml(exercise.name || 'Exercise')}${prHtml}</div>` +
       `<div class="workout-meta">${escapeHtml(meta)}</div>` +
+      noteHtml +
       burnHtml +
       `</div>` +
       `<div class="meal-tools">` +
@@ -663,12 +782,24 @@ function exerciseProgressSeries(name) {
   return series;
 }
 
-function workoutPrCountsByDate() {
-  const counts = {};
+function workoutPrMapByDate() {
+  const map = {};
   progressExerciseNames().forEach((name) => {
+    const key = canonicalExerciseKey(name);
     exerciseProgressSeries(name).forEach((item) => {
-      if (item.pr && item.dateKey) counts[item.dateKey] = (counts[item.dateKey] || 0) + 1;
+      if (!item.pr || !item.dateKey || !key) return;
+      if (!map[item.dateKey]) map[item.dateKey] = new Set();
+      map[item.dateKey].add(key);
     });
+  });
+  return map;
+}
+
+function workoutPrCountsByDate() {
+  const map = workoutPrMapByDate();
+  const counts = {};
+  Object.keys(map).forEach((dateKey) => {
+    counts[dateKey] = map[dateKey].size;
   });
   return counts;
 }
@@ -1029,6 +1160,9 @@ function deleteWeightEntry(dateKey) {
   if (!(dateKey in weights)) return;
   const removed = weights[dateKey];
   delete weights[dateKey];
+  if (typeof addTrashItem === 'function') {
+    addTrashItem('weight', `Weight (${dateSubLabel(dateKey)})`, removed, { dateKey });
+  }
   saveWeights();
   renderAll();
   toast('Weight entry deleted', {
@@ -1124,7 +1258,7 @@ async function ensurePhotosLoaded() {
   try {
     const list = await photoDbAll();
     progressPhotos = sortPhotosChronological(
-      list.filter((item) => item && item.id && typeof item.dataUrl === 'string')
+      list.filter((item) => item && item.id && typeof item.dataUrl === 'string' && !item.deletedAt)
     );
   } catch {
     progressPhotos = [];
@@ -1287,21 +1421,19 @@ async function deleteProgressPhoto(id) {
   const removed = progressPhotos.find((photo) => photo.id === id);
   if (!removed) return;
   try {
-    await photoDbDelete(id);
+    const trashed = { ...removed, deletedAt: Date.now() };
+    await photoDbPut(trashed);
     progressPhotos = progressPhotos.filter((photo) => photo.id !== id);
     renderPhotosPanel();
+    if (typeof renderTrashList === 'function') renderTrashList();
     toast('Progress photo deleted', {
       actionLabel: 'Undo',
       duration: 6000,
       onAction: async () => {
         try {
-          await photoDbPut(removed);
-          if (!progressPhotos.some((photo) => photo.id === removed.id)) {
-            progressPhotos.push(removed);
-            progressPhotos = sortPhotosChronological(progressPhotos);
-          }
-          renderPhotosPanel();
-          toast('Progress photo restored');
+          const restored = await restorePhotoFromTrash(id);
+          if (restored) toast('Progress photo restored');
+          else toast('Could not restore that photo.');
         } catch {
           toast('Could not restore that photo.');
         }
@@ -1309,6 +1441,50 @@ async function deleteProgressPhoto(id) {
     });
   } catch {
     toast('Could not delete that photo.');
+  }
+}
+
+async function restorePhotoFromTrash(id) {
+  try {
+    const all = await photoDbAll();
+    const photo = all.find((item) => item && item.id === id && item.deletedAt);
+    if (!photo) return false;
+    const restored = { ...photo };
+    delete restored.deletedAt;
+    await photoDbPut(restored);
+    if (!progressPhotos.some((item) => item.id === restored.id)) {
+      progressPhotos.push(restored);
+      progressPhotos = sortPhotosChronological(progressPhotos);
+    }
+    if (typeof renderPhotosPanel === 'function') renderPhotosPanel();
+    if (typeof renderTrashList === 'function') renderTrashList();
+    renderAll();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function purgeDeletedPhoto(id) {
+  try {
+    const all = await photoDbAll();
+    const photo = all.find((item) => item && item.id === id && item.deletedAt);
+    if (!photo) return false;
+    await photoDbDelete(id);
+    if (typeof renderTrashList === 'function') renderTrashList();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function purgeExpiredPhotoTrash(cutoff) {
+  try {
+    const all = await photoDbAll();
+    const expired = all.filter((item) => item && item.deletedAt && Number(item.deletedAt) < cutoff);
+    await Promise.all(expired.map((item) => photoDbDelete(item.id)));
+  } catch {
+    /* best effort */
   }
 }
 
@@ -1464,6 +1640,7 @@ function deleteMaxEntry(key) {
   const removed = maxes[key];
   if (!removed) return;
   delete maxes[key];
+  if (typeof addTrashItem === 'function') addTrashItem('max', removed.name || 'Personal max', removed, { key });
   saveMaxes();
   renderAll();
   toast('Max removed', {
@@ -1609,6 +1786,7 @@ function openExerciseEditor({ dateKey = workoutDate, index = null, name = '', bo
   fitEl.exerciseSave.textContent = existing ? 'Save changes' : 'Add to workout';
   setExerciseEditorPart(existing ? existing.bodyPart : bodyPart);
   renderSetRows(sets);
+  if (fitEl.exerciseNotes) fitEl.exerciseNotes.value = existing ? existing.notes || '' : '';
   refreshExerciseWeightLabels();
   if (history && !useMax) {
     fitEl.exerciseLastHint.hidden = false;
@@ -1642,26 +1820,33 @@ function saveExerciseEditor() {
   }
   const name = fitEl.exerciseName.value.trim().slice(0, 80) || 'Exercise';
   const bodyPart = getExerciseEditorPart();
+  const notes = fitEl.exerciseNotes ? fitEl.exerciseNotes.value.trim().slice(0, LIMITS.note) : '';
   const exercise = normalizeExercise({
     id: exerciseEditor.existingId || workoutId(),
     name,
     bodyPart,
     sets: sets.length ? sets : [{ reps: 10, weight: 0 }],
+    notes,
     createdAt: new Date().toISOString(),
   });
   if (!Array.isArray(workouts[dateKey])) workouts[dateKey] = [];
   const list = workouts[dateKey];
   if (exerciseEditor.index != null && list[exerciseEditor.index]) {
-    list[exerciseEditor.index] = { ...list[exerciseEditor.index], ...exercise };
+    const merged = { ...list[exerciseEditor.index], ...exercise };
+    if (notes) merged.notes = notes;
+    else delete merged.notes;
+    list[exerciseEditor.index] = merged;
   } else {
     list.push(exercise);
   }
   saveWorkouts();
   const updated = exerciseEditor.index != null;
+  const newMax = syncMaxFromExercise(exercise);
   exerciseEditor = null;
   fitEl.exerciseDialog.close();
   renderAll();
-  toast(updated ? 'Exercise updated' : 'Exercise added');
+  const base = updated ? 'Exercise updated' : 'Exercise added';
+  toast(newMax ? `${base} · New max: ${maxLabel(newMax)}` : base);
 }
 
 function deleteWorkoutExercise(dateKey, index) {
@@ -1672,6 +1857,8 @@ function deleteWorkoutExercise(dateKey, index) {
   next.splice(index, 1);
   if (next.length) workouts[dateKey] = next;
   else delete workouts[dateKey];
+  if (typeof addTrashItem === 'function')
+    addTrashItem('exercise', removed.name || 'Exercise', removed, { dateKey, index });
   saveWorkouts();
   renderAll();
   toast('Exercise removed', {
@@ -1786,6 +1973,7 @@ function deleteCardioEntry(dateKey, index) {
   next.splice(index, 1);
   if (next.length) workouts[dateKey] = next;
   else delete workouts[dateKey];
+  if (typeof addTrashItem === 'function') addTrashItem('cardio', removed.name || 'Cardio', removed, { dateKey, index });
   saveWorkouts();
   renderAll();
   toast('Cardio removed', {
@@ -1806,6 +1994,7 @@ function deleteCardioEntry(dateKey, index) {
 
 function resetWorkoutAiDialog() {
   pendingWorkoutFile = null;
+  workoutVoiceUsed = false;
   fitEl.workoutAiInput.value = '';
   fitEl.workoutAiFile.value = '';
   fitEl.workoutAiError.hidden = true;
@@ -1840,6 +2029,7 @@ async function handleWorkoutFile(file) {
 }
 
 async function submitWorkoutAi() {
+  if (fitEl.workoutAiSubmit.disabled) return;
   const description = fitEl.workoutAiInput.value.trim().slice(0, LIMITS.workoutText);
   if (!description && !pendingWorkoutFile) {
     fitEl.workoutAiErrorText.textContent = 'Describe or upload a workout first.';
@@ -1856,26 +2046,49 @@ async function submitWorkoutAi() {
   fitEl.workoutAiSubmit.disabled = true;
   fitEl.workoutAiSubmit.textContent = 'Analyzing…';
   try {
+    const known = workoutVoiceUsed ? knownExerciseNames() : [];
     const exercises = await analyzeWorkout({
       description,
       fileText: pendingWorkoutFile && pendingWorkoutFile.text,
       dataUrl: pendingWorkoutFile && pendingWorkoutFile.dataUrl,
+      knownExercises: known,
     });
-    const added = exercises.slice(0, room).map((exercise) => ({
+    let parsed = exercises;
+    let voiceSkipped = 0;
+    if (workoutVoiceUsed) {
+      if (!known.length) {
+        throw new Error('You have no logged exercises yet to match voice input. Add one manually first.');
+      }
+      parsed = [];
+      exercises.forEach((exercise) => {
+        const matched = matchKnownExerciseName(exercise.name, known);
+        if (matched) parsed.push({ ...exercise, name: matched, bodyPart: guessBodyPart(matched) });
+        else voiceSkipped += 1;
+      });
+      if (!parsed.length) {
+        throw new Error('No exercises from your history matched that. Say an exercise you have logged before.');
+      }
+    }
+    const added = parsed.slice(0, room).map((exercise) => ({
       ...exercise,
       id: workoutId(),
       createdAt: new Date().toISOString(),
     }));
-    const skipped = exercises.length - added.length;
+    const skipped = parsed.length - added.length;
     if (!Array.isArray(workouts[workoutDate])) workouts[workoutDate] = [];
     workouts[workoutDate].push(...added);
     saveWorkouts();
+    syncMaxesFromExercises(added);
     const dateKey = workoutDate;
     const ids = new Set(added.map((exercise) => exercise.id));
     fitEl.workoutAiDialog.close();
     renderAll();
     const label = added.length === 1 ? 'Added 1 exercise' : `Added ${added.length} exercises`;
-    toast(skipped ? `${label} (${skipped} skipped — daily limit)` : label, {
+    const skippedBits = [];
+    if (skipped) skippedBits.push(`${skipped} skipped — daily limit`);
+    if (voiceSkipped) skippedBits.push(`${voiceSkipped} not in your history`);
+    const skippedText = skippedBits.length ? ` (${skippedBits.join(' · ')})` : '';
+    toast(`${label}${skippedText}`, {
       actionLabel: 'Undo',
       duration: 6000,
       onAction: () => {
@@ -1893,6 +2106,324 @@ async function submitWorkoutAi() {
     fitEl.workoutAiErrorText.textContent = (err && err.message) || 'Workout analysis failed.';
     fitEl.workoutAiError.hidden = false;
   }
+}
+
+/* ---------- copy day, templates and weekly recap ---------- */
+
+function openCopyDayDialog() {
+  if (!copyDayEl.dialog) return;
+  copyDayTarget = currentDate;
+  const maxSource = shiftKey(copyDayTarget, -1);
+  copyDayEl.targetHint.textContent = `Copy meals and/or workouts into ${dateLabel(copyDayTarget)}.`;
+  copyDayEl.error.hidden = true;
+  copyDayEl.errorText.textContent = '';
+  copyDayEl.meals.checked = true;
+  copyDayEl.workout.checked = true;
+  if (maxSource >= MIN_DATE_KEY) {
+    copyDayEl.date.max = maxSource;
+    copyDayEl.date.value = maxSource;
+  } else {
+    copyDayEl.date.removeAttribute('max');
+    copyDayEl.date.value = '';
+  }
+  if (!copyDayEl.dialog.open) copyDayEl.dialog.showModal();
+}
+
+function copyDaySubmit() {
+  if (!copyDayTarget) return;
+  const source = copyDayEl.date.value;
+  if (!isValidDateKey(source)) {
+    copyDayEl.errorText.textContent = 'Pick a valid day to copy from.';
+    copyDayEl.error.hidden = false;
+    return;
+  }
+  if (source >= copyDayTarget) {
+    copyDayEl.errorText.textContent = 'Pick a day earlier than this day.';
+    copyDayEl.error.hidden = false;
+    return;
+  }
+  const includeMeals = copyDayEl.meals.checked;
+  const includeWorkout = copyDayEl.workout.checked;
+  if (!includeMeals && !includeWorkout) {
+    copyDayEl.errorText.textContent = 'Choose meals, workout or both.';
+    copyDayEl.error.hidden = false;
+    return;
+  }
+  const sourceMeals = mealsFor(source);
+  const sourceList = workoutsFor(source);
+  const sourceExercises = sourceList.filter((entry) => !isCardioEntry(entry));
+  const sourceCardio = sourceList.filter((entry) => isCardioEntry(entry));
+  if (includeMeals && !sourceMeals.length) {
+    copyDayEl.errorText.textContent = 'No meals on that day.';
+    copyDayEl.error.hidden = false;
+    return;
+  }
+  if (includeWorkout && !sourceList.length) {
+    copyDayEl.errorText.textContent = 'No workout on that day.';
+    copyDayEl.error.hidden = false;
+    return;
+  }
+  const previous = {
+    meals: Array.isArray(log[copyDayTarget]) ? clone(log[copyDayTarget]) : [],
+    workouts: Array.isArray(workouts[copyDayTarget]) ? clone(workouts[copyDayTarget]) : [],
+    maxes: clone(maxes),
+  };
+  let mealCount = 0;
+  if (includeMeals && sourceMeals.length) {
+    const targetMeals = Array.isArray(log[copyDayTarget]) ? log[copyDayTarget].slice() : [];
+    sourceMeals.forEach((meal) => {
+      const copied = normalizeLogMealEntry({
+        ...clone(meal),
+        id: `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+        createdAt: new Date().toISOString(),
+      });
+      if (copied) {
+        targetMeals.push(copied);
+        mealCount += 1;
+      }
+    });
+    if (mealCount) log[copyDayTarget] = targetMeals;
+    saveLog();
+  }
+  let exerciseCount = 0;
+  let cardioCount = 0;
+  if (includeWorkout && sourceList.length) {
+    const targetList = Array.isArray(workouts[copyDayTarget]) ? workouts[copyDayTarget].slice() : [];
+    const exerciseRoom = Math.max(0, 30 - targetList.filter((entry) => !isCardioEntry(entry)).length);
+    const cardioRoom = Math.max(0, 30 - targetList.filter((entry) => isCardioEntry(entry)).length);
+    const addedExercises = [];
+    sourceExercises.slice(0, exerciseRoom).forEach((entry) => {
+      const copied = normalizeExercise({
+        ...clone(entry),
+        id: workoutId(),
+        createdAt: new Date().toISOString(),
+      });
+      targetList.push(copied);
+      addedExercises.push(copied);
+      exerciseCount += 1;
+    });
+    sourceCardio.slice(0, cardioRoom).forEach((entry) => {
+      targetList.push(
+        normalizeCardioEntry({
+          ...clone(entry),
+          id: workoutId(),
+          createdAt: new Date().toISOString(),
+        })
+      );
+      cardioCount += 1;
+    });
+    if (exerciseCount || cardioCount) {
+      workouts[copyDayTarget] = targetList;
+      saveWorkouts();
+      syncMaxesFromExercises(addedExercises);
+    }
+  }
+  copyDayEl.dialog.close();
+  renderAll();
+  const bits = [];
+  if (mealCount) bits.push(`${mealCount} meal${mealCount === 1 ? '' : 's'}`);
+  if (exerciseCount || cardioCount) {
+    const workoutBits = [];
+    if (exerciseCount) workoutBits.push(`${exerciseCount} exercise${exerciseCount === 1 ? '' : 's'}`);
+    if (cardioCount) workoutBits.push(`${cardioCount} cardio`);
+    bits.push(workoutBits.join(' + '));
+  }
+  const summary = bits.length ? bits.join(' and ') : 'nothing';
+  toast(`Copied ${summary} from ${dateLabel(source)}`, {
+    actionLabel: 'Undo',
+    duration: 8000,
+    onAction: () => {
+      if (previous.meals.length) log[copyDayTarget] = previous.meals;
+      else delete log[copyDayTarget];
+      if (previous.workouts.length) workouts[copyDayTarget] = previous.workouts;
+      else delete workouts[copyDayTarget];
+      maxes = previous.maxes;
+      saveLog();
+      saveWorkouts();
+      saveMaxes();
+      renderAll();
+      toast('Copy undone');
+    },
+  });
+}
+
+function templateSummary(template) {
+  const bits = [];
+  if (template.exercises && template.exercises.length) {
+    bits.push(`${template.exercises.length} exercise${template.exercises.length === 1 ? '' : 's'}`);
+  }
+  if (template.cardio && template.cardio.length) bits.push(`${template.cardio.length} cardio`);
+  return bits.join(' · ') || 'Empty template';
+}
+
+function renderTemplatesList() {
+  if (!fitEl.templateList) return;
+  const list = Array.isArray(templates) ? templates : [];
+  fitEl.templateEmpty.hidden = list.length > 0;
+  fitEl.templateList.innerHTML = list
+    .map(
+      (template) =>
+        `<li class="template-item"><div class="template-main"><div class="template-name">${escapeHtml(
+          template.name
+        )}</div><div class="hint">${escapeHtml(templateSummary(template))}</div></div>` +
+        `<div class="template-tools"><button class="btn small secondary" type="button" data-template-apply="${escapeHtml(
+          template.id
+        )}">Apply</button><button class="meal-delete" type="button" data-template-delete="${escapeHtml(
+          template.id
+        )}" aria-label="Delete ${escapeHtml(template.name)}">${TRASH_ICON}</button></div></li>`
+    )
+    .join('');
+}
+
+function saveCurrentAsTemplate() {
+  const name = fitEl.templateName.value.trim().slice(0, LIMITS.templateName);
+  if (!name) {
+    toast('Name the template first.');
+    return;
+  }
+  const list = workoutsFor(workoutDate);
+  const exercises = list
+    .filter((entry) => !isCardioEntry(entry))
+    .map((entry) =>
+      normalizeExercise({
+        ...entry,
+        id: workoutId(),
+        createdAt: new Date().toISOString(),
+      })
+    );
+  const cardio = list.filter((entry) => isCardioEntry(entry)).map((entry) => normalizeCardioEntry(entry));
+  if (!exercises.length && !cardio.length) {
+    toast('Log exercises or cardio on this day first.');
+    return;
+  }
+  const template = {
+    id: `tpl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    name,
+    exercises,
+    cardio,
+    createdAt: new Date().toISOString(),
+  };
+  templates.unshift(template);
+  templates = templates.slice(0, LIMITS.templates);
+  saveTemplates();
+  fitEl.templateName.value = '';
+  renderTemplatesList();
+  toast(`Template saved: ${name}`);
+}
+
+function applyWorkoutTemplate(id) {
+  const template = templates.find((item) => item && item.id === id);
+  if (!template) return;
+  const targetList = workoutsFor(workoutDate).slice();
+  const exerciseRoom = Math.max(0, 30 - targetList.filter((entry) => !isCardioEntry(entry)).length);
+  const cardioRoom = Math.max(0, 30 - targetList.filter((entry) => isCardioEntry(entry)).length);
+  const added = [];
+  const beforeMaxes = clone(maxes);
+  (template.exercises || []).slice(0, exerciseRoom).forEach((entry) => {
+    const copy = normalizeExercise({ ...clone(entry), id: workoutId(), createdAt: new Date().toISOString() });
+    targetList.push(copy);
+    added.push(copy);
+  });
+  const addedCardio = [];
+  (template.cardio || []).slice(0, cardioRoom).forEach((entry) => {
+    const copy = normalizeCardioEntry({ ...clone(entry), id: workoutId(), createdAt: new Date().toISOString() });
+    targetList.push(copy);
+    addedCardio.push(copy);
+  });
+  if (!added.length && !addedCardio.length) {
+    toast('This day is full or the template is empty.');
+    return;
+  }
+  workouts[workoutDate] = targetList;
+  saveWorkouts();
+  syncMaxesFromExercises(added);
+  fitEl.templatesDialog.close();
+  renderAll();
+  const label = template.name;
+  const skipped =
+    (template.exercises || []).length + (template.cardio || []).length - added.length - addedCardio.length;
+  toast(`Applied template: ${label}${skipped ? ` (${skipped} skipped — daily limit)` : ''}`, {
+    actionLabel: 'Undo',
+    duration: 8000,
+    onAction: () => {
+      const ids = new Set([...added, ...addedCardio].map((entry) => entry.id));
+      const next = workoutsFor(workoutDate).filter((entry) => !ids.has(entry.id));
+      if (next.length) workouts[workoutDate] = next;
+      else delete workouts[workoutDate];
+      maxes = beforeMaxes;
+      saveWorkouts();
+      saveMaxes();
+      renderAll();
+      toast('Template application undone');
+    },
+  });
+}
+
+function deleteWorkoutTemplate(id) {
+  const index = templates.findIndex((item) => item && item.id === id);
+  if (index < 0) return;
+  const removed = templates.splice(index, 1)[0];
+  if (typeof addTrashItem === 'function')
+    addTrashItem('template', removed.name || 'Workout template', removed, { index });
+  saveTemplates();
+  renderTemplatesList();
+  toast('Template deleted', {
+    actionLabel: 'Undo',
+    duration: 6000,
+    onAction: () => {
+      if (!templates.some((item) => item.id === removed.id)) {
+        templates.splice(Math.min(index, templates.length), 0, removed);
+        saveTemplates();
+        renderTemplatesList();
+      }
+      toast('Template restored');
+    },
+  });
+}
+
+function setWeeklyRecapBusy(busy) {
+  weeklyRecapBusy = busy;
+  if (fitEl.weeklyRecapStatus) fitEl.weeklyRecapStatus.hidden = !busy;
+  if (fitEl.weeklyRecapRetry) fitEl.weeklyRecapRetry.disabled = busy;
+}
+
+function renderWeeklyRecap(recap) {
+  fitEl.weeklyRecapSummary.textContent = recap.summary || 'Here is your week at a glance.';
+  fitEl.weeklyRecapWins.innerHTML = (recap.wins || []).map((item) => `<li>${escapeHtml(item)}</li>`).join('');
+  fitEl.weeklyRecapSuggestions.innerHTML = (recap.suggestions || [])
+    .map((item) => `<li>${escapeHtml(item)}</li>`)
+    .join('');
+  fitEl.weeklyRecapContent.hidden = false;
+}
+
+async function runWeeklyRecap() {
+  if (weeklyRecapBusy) return;
+  fitEl.weeklyRecapError.hidden = true;
+  fitEl.weeklyRecapErrorText.textContent = '';
+  fitEl.weeklyRecapContent.hidden = true;
+  setWeeklyRecapBusy(true);
+  try {
+    const context =
+      typeof buildRecentAppData === 'function'
+        ? await buildRecentAppData()
+        : { today: todayKey(), targets: settings.targets };
+    const recap = await analyzeWeeklyRecap(context);
+    setWeeklyRecapBusy(false);
+    renderWeeklyRecap(recap);
+  } catch (err) {
+    setWeeklyRecapBusy(false);
+    fitEl.weeklyRecapErrorText.textContent = (err && err.message) || 'Weekly recap failed.';
+    fitEl.weeklyRecapError.hidden = false;
+  }
+}
+
+function openWeeklyRecap() {
+  if (!fitEl.weeklyRecapDialog) return;
+  fitEl.weeklyRecapError.hidden = true;
+  fitEl.weeklyRecapErrorText.textContent = '';
+  fitEl.weeklyRecapContent.hidden = true;
+  if (!fitEl.weeklyRecapDialog.open) fitEl.weeklyRecapDialog.showModal();
+  runWeeklyRecap();
 }
 
 /* ---------- view wiring ---------- */
@@ -1932,7 +2463,37 @@ function setupFitness() {
   fitEl.weightDate.value = todayKey();
   fitEl.weightDate.max = todayKey();
 
-  el.fitnessBtn.addEventListener('click', () => setView(view === 'fitness' ? 'day' : 'fitness'));
+  if (copyDayEl.dialog) {
+    copyDayEl.close.addEventListener('click', () => copyDayEl.dialog.close());
+    copyDayEl.cancel.addEventListener('click', () => copyDayEl.dialog.close());
+    copyDayEl.form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      copyDaySubmit();
+    });
+  }
+  if (fitEl.templatesBtn) {
+    fitEl.templatesBtn.addEventListener('click', () => {
+      renderTemplatesList();
+      if (!fitEl.templatesDialog.open) fitEl.templatesDialog.showModal();
+    });
+  }
+  if (fitEl.templatesClose) fitEl.templatesClose.addEventListener('click', () => fitEl.templatesDialog.close());
+  if (fitEl.saveTemplateBtn) fitEl.saveTemplateBtn.addEventListener('click', saveCurrentAsTemplate);
+  if (fitEl.templateList) {
+    fitEl.templateList.addEventListener('click', (event) => {
+      const applyButton = event.target.closest('[data-template-apply]');
+      if (applyButton) {
+        applyWorkoutTemplate(applyButton.getAttribute('data-template-apply'));
+        return;
+      }
+      const deleteButton = event.target.closest('[data-template-delete]');
+      if (deleteButton) deleteWorkoutTemplate(deleteButton.getAttribute('data-template-delete'));
+    });
+  }
+  if (fitEl.weeklyRecapBtn) fitEl.weeklyRecapBtn.addEventListener('click', openWeeklyRecap);
+  if (fitEl.weeklyRecapClose) fitEl.weeklyRecapClose.addEventListener('click', () => fitEl.weeklyRecapDialog.close());
+  if (fitEl.weeklyRecapDone) fitEl.weeklyRecapDone.addEventListener('click', () => fitEl.weeklyRecapDialog.close());
+  if (fitEl.weeklyRecapRetry) fitEl.weeklyRecapRetry.addEventListener('click', runWeeklyRecap);
   fitEl.prevDay.addEventListener('click', () => {
     if (workoutDate <= MIN_DATE_KEY) return;
     workoutDate = shiftKey(workoutDate, -1);
@@ -2195,7 +2756,37 @@ function setupFitness() {
   fitEl.workoutAiCancel.addEventListener('click', () => fitEl.workoutAiDialog.close());
   fitEl.workoutAiDialog.addEventListener('close', () => {
     pendingWorkoutFile = null;
+    workoutVoiceUsed = false;
   });
+  if (fitEl.workoutAiMic) {
+    fitEl.workoutAiMic.addEventListener('click', () => {
+      workoutVoiceUsed = true;
+    });
+  }
+  fitEl.workoutAiInput.addEventListener('voice:complete', () => {
+    if (fitEl.workoutAiDialog.open && !fitEl.workoutAiSubmit.disabled) submitWorkoutAi();
+  });
+  if (fitEl.sameAsLastTimeBtn) {
+    fitEl.sameAsLastTimeBtn.addEventListener('click', () => {
+      if (!exerciseEditor) return;
+      const name = fitEl.exerciseName.value.trim();
+      if (!name) {
+        toast('Choose an exercise first.');
+        return;
+      }
+      const history = exerciseHistory(name, exerciseEditor.dateKey);
+      if (!history || !Array.isArray(history.exercise.sets) || !history.exercise.sets.length) {
+        toast('No previous sets for this exercise yet.');
+        return;
+      }
+      renderSetRows(history.exercise.sets);
+      fitEl.exerciseLastHint.hidden = false;
+      fitEl.exerciseLastHint.textContent = `Filled from ${dateLabel(history.dateKey)}: ${formatSets(
+        history.exercise.sets,
+        history.exercise.name
+      )}. Adjust if needed.`;
+    });
+  }
   fitEl.workoutAiFile.addEventListener('change', () => {
     const file = fitEl.workoutAiFile.files && fitEl.workoutAiFile.files[0];
     if (file) handleWorkoutFile(file);

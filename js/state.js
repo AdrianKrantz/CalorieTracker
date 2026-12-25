@@ -5,6 +5,8 @@ const LOG_KEY = 'calorietracker.log.v1';
 const WORKOUTS_KEY = 'calorietracker.workouts.v1';
 const WEIGHTS_KEY = 'calorietracker.weights.v1';
 const MAXES_KEY = 'calorietracker.maxes.v1';
+const TEMPLATES_KEY = 'calorietracker.templates.v1';
+const TRASH_KEY = 'calorietracker.trash.v1';
 const HABITS_KEY = 'calorietracker.habits.v1';
 const IOS_HINT_KEY = 'calorietracker.installHintDismissed';
 
@@ -42,7 +44,13 @@ const LIMITS = {
   workoutText: 2000,
   id: 100,
   date: 40,
+  note: 300,
+  templateName: 40,
+  templates: 30,
+  assistantText: 1000,
 };
+
+const TRASH_TTL_DAYS = 7;
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MIN_DATE_KEY = '1970-01-01';
@@ -55,6 +63,17 @@ const el = {
   homeView: $('homeView'),
   homeCalorieBtn: $('homeCalorieBtn'),
   homeFitnessBtn: $('homeFitnessBtn'),
+  homeAiInput: $('homeAiInput'),
+  homeAiSend: $('homeAiSend'),
+  homeAiError: $('homeAiError'),
+  homeAiErrorText: $('homeAiErrorText'),
+  homeAiResult: $('homeAiResult'),
+  homeAiReply: $('homeAiReply'),
+  homeAiApplied: $('homeAiApplied'),
+  mainTabs: $('mainTabs'),
+  calorieTabBtn: $('calorieTabBtn'),
+  updateBanner: $('updateBanner'),
+  updateReloadBtn: $('updateReloadBtn'),
   installBtn: $('installBtn'),
   fitnessBtn: $('fitnessBtn'),
   settingsBtn: $('settingsBtn'),
@@ -65,6 +84,7 @@ const el = {
   dateLabel: $('dateLabel'),
   dateSub: $('dateSub'),
   todayBtn: $('todayBtn'),
+  copyDayBtn: $('copyDayBtn'),
   meterCal: $('meterCal'),
   meterPro: $('meterPro'),
   meterCarb: $('meterCarb'),
@@ -168,6 +188,7 @@ let log = loadLog();
 let workouts = loadWorkouts();
 let weights = loadWeights();
 let maxes = loadMaxes();
+let templates = loadTemplates();
 let habits = loadHabits();
 let currentDate = todayKey();
 let lastToday = todayKey();
@@ -338,6 +359,49 @@ function saveMaxes() {
     toast('Could not save the max: storage is full or blocked.');
   }
   if (typeof refreshHabitMemory === 'function') refreshHabitMemory();
+  scheduleMirror();
+}
+
+function normalizeTemplatesStore(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  raw.slice(0, LIMITS.templates).forEach((item) => {
+    if (!item || typeof item !== 'object') return;
+    const name =
+      String(item.name || 'Template')
+        .trim()
+        .slice(0, LIMITS.templateName) || 'Template';
+    const exercises = normalizeWorkoutPayload(item.exercises || []);
+    const cardio = (Array.isArray(item.cardio) ? item.cardio : [])
+      .filter((entry) => entry && typeof entry === 'object')
+      .slice(0, 30)
+      .map((entry) => normalizeCardioEntry(entry));
+    out.push({
+      id: typeof item.id === 'string' && item.id ? item.id.slice(0, LIMITS.id) : `tpl-${out.length + 1}`,
+      name,
+      exercises,
+      cardio,
+      createdAt: typeof item.createdAt === 'string' ? item.createdAt.slice(0, LIMITS.date) : new Date().toISOString(),
+    });
+  });
+  return out;
+}
+
+function loadTemplates() {
+  try {
+    return normalizeTemplatesStore(JSON.parse(localStorage.getItem(TEMPLATES_KEY) || '[]'));
+  } catch {
+    return [];
+  }
+}
+
+function saveTemplates() {
+  try {
+    localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templates));
+    touchSavedAt();
+  } catch {
+    toast('Could not save the template: storage is full or blocked.');
+  }
   scheduleMirror();
 }
 

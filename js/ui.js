@@ -347,21 +347,28 @@ function setView(name) {
             ? 'day'
             : 'home';
   const showHome = view === 'home';
+  const showDay = view === 'day';
   const showMonth = view === 'month';
   const showFitness = view === 'fitness';
   const showWorkoutMonth = view === 'workoutMonth';
   if (el.homeView) el.homeView.hidden = !showHome;
-  el.dayView.hidden = view !== 'day';
+  el.dayView.hidden = !showDay;
   el.monthView.hidden = !showMonth;
   if (el.workoutMonthView) el.workoutMonthView.hidden = !showWorkoutMonth;
   el.fitnessView.hidden = !showFitness;
+  if (el.mainTabs) el.mainTabs.hidden = showHome;
   if (el.monthBtn) el.monthBtn.hidden = showHome;
-  if (el.fitnessBtn) el.fitnessBtn.hidden = showHome;
   el.monthBtn.classList.toggle('active', showMonth);
   el.monthBtn.setAttribute('aria-label', showMonth ? 'Back to day view' : 'Month overview');
+  const calorieActive = showDay || showMonth;
+  const workoutActive = showFitness || showWorkoutMonth;
+  if (el.calorieTabBtn) {
+    el.calorieTabBtn.classList.toggle('active', calorieActive);
+    el.calorieTabBtn.setAttribute('aria-selected', calorieActive ? 'true' : 'false');
+  }
   if (el.fitnessBtn) {
-    el.fitnessBtn.classList.toggle('active', showFitness);
-    el.fitnessBtn.setAttribute('aria-label', showFitness ? 'Back to day view' : 'Fitness and workouts');
+    el.fitnessBtn.classList.toggle('active', workoutActive);
+    el.fitnessBtn.setAttribute('aria-selected', workoutActive ? 'true' : 'false');
   }
   if (showHome) return;
   if (showMonth) {
