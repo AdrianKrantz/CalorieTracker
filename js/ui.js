@@ -208,7 +208,9 @@ function renderAll() {
   renderProgress();
   renderFavourites();
   renderMeals();
+  if (typeof updateWorkoutBonusHint === 'function') updateWorkoutBonusHint();
   if (view === 'month') renderMonth();
+  if (view === 'fitness' && typeof renderFitness === 'function') renderFitness();
 }
 
 function renderWeekdayRow() {
@@ -301,15 +303,23 @@ function renderMonth() {
 }
 
 function setView(name) {
-  view = name === 'month' ? 'month' : 'day';
+  view = name === 'month' ? 'month' : name === 'fitness' ? 'fitness' : 'day';
   const showMonth = view === 'month';
-  el.dayView.hidden = showMonth;
+  const showFitness = view === 'fitness';
+  el.dayView.hidden = showMonth || showFitness;
   el.monthView.hidden = !showMonth;
+  el.fitnessView.hidden = !showFitness;
   el.monthBtn.classList.toggle('active', showMonth);
   el.monthBtn.setAttribute('aria-label', showMonth ? 'Back to day view' : 'Month overview');
+  if (el.fitnessBtn) {
+    el.fitnessBtn.classList.toggle('active', showFitness);
+    el.fitnessBtn.setAttribute('aria-label', showFitness ? 'Back to day view' : 'Fitness and workouts');
+  }
   if (showMonth) {
     monthCursor = monthStart(parseKey(currentDate));
     renderMonth();
+  } else if (showFitness) {
+    if (typeof renderFitness === 'function') renderFitness();
   } else {
     renderAll();
   }

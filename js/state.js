@@ -2,6 +2,9 @@
 
 const SETTINGS_KEY = 'calorietracker.settings.v1';
 const LOG_KEY = 'calorietracker.log.v1';
+const WORKOUTS_KEY = 'calorietracker.workouts.v1';
+const WEIGHTS_KEY = 'calorietracker.weights.v1';
+const HABITS_KEY = 'calorietracker.habits.v1';
 const IOS_HINT_KEY = 'calorietracker.installHintDismissed';
 
 const DEFAULT_SETTINGS = {
@@ -9,6 +12,7 @@ const DEFAULT_SETTINGS = {
   baseUrl: 'https://api.deepseek.com/v1',
   model: 'deepseek-chat',
   theme: 'princess',
+  profileSex: 'woman',
   showFavourites: true,
   showSeasonalThemes: true,
   targets: { calories: 2000, protein: 120, carbs: 250, fat: 70 },
@@ -34,6 +38,8 @@ const LIMITS = {
   description: 2000,
   dayDescription: 4000,
   dayMeals: 8,
+  workoutFile: 12000,
+  workoutText: 2000,
   id: 100,
   date: 40,
 };
@@ -46,6 +52,7 @@ const $ = (id) => document.getElementById(id);
 const el = {
   app: document.querySelector('.app'),
   installBtn: $('installBtn'),
+  fitnessBtn: $('fitnessBtn'),
   settingsBtn: $('settingsBtn'),
   iosHint: $('iosHint'),
   iosHintDismiss: $('iosHintDismiss'),
@@ -68,6 +75,7 @@ const el = {
   fatBar: $('fatBar'),
   calSub: $('calSub'),
   proSub: $('proSub'),
+  workoutBonusHint: $('workoutBonusHint'),
   photoInput: $('photoInput'),
   cameraInput: $('cameraInput'),
   textLogBtn: $('textLogBtn'),
@@ -116,6 +124,7 @@ const el = {
   sModel: $('sModel'),
   sFavourites: $('sFavourites'),
   sSeasonalThemes: $('sSeasonalThemes'),
+  habitSummary: $('habitSummary'),
   sCal: $('sCal'),
   sPro: $('sPro'),
   sCarb: $('sCarb'),
@@ -134,6 +143,7 @@ const el = {
   monthBtn: $('monthBtn'),
   dayView: $('dayView'),
   monthView: $('monthView'),
+  fitnessView: $('fitnessView'),
   monthLabel: $('monthLabel'),
   monthSub: $('monthSub'),
   prevMonth: $('prevMonth'),
@@ -150,11 +160,25 @@ const el = {
 
 let settings = loadSettings();
 let log = loadLog();
+let workouts = loadWorkouts();
+let weights = loadWeights();
+let habits = loadHabits();
 let currentDate = todayKey();
 let lastToday = todayKey();
 let view = 'day';
 let monthCursor = monthStart(new Date());
-let editor = { source: null, dataUrl: null, description: null, busy: false, editingId: null, retry: null };
+let editor = {
+  source: null,
+  dataUrl: null,
+  description: null,
+  busy: false,
+  editingId: null,
+  batchIndex: null,
+  batchReview: false,
+  batchAnalysis: false,
+  reanalyzing: false,
+  retry: null,
+};
 let deferredPrompt = null;
 let toastTimer = 0;
 let toastHideTimer = 0;
@@ -171,6 +195,7 @@ function loadSettings() {
       baseUrl: String(raw.baseUrl || '').slice(0, LIMITS.baseUrl),
       model: String(raw.model || '').slice(0, LIMITS.model),
       theme: normalizeTheme(raw.theme),
+      profileSex: raw.profileSex === 'man' ? 'man' : 'woman',
       showFavourites: raw.showFavourites !== false,
       showSeasonalThemes: raw.showSeasonalThemes !== false,
       targets: {
@@ -210,6 +235,65 @@ function saveLog() {
     touchSavedAt();
   } catch {
     toast('Could not save the meal: storage is full or blocked.');
+  }
+  if (typeof refreshHabitMemory === 'function') refreshHabitMemory();
+  scheduleMirror();
+}
+
+function loadWorkouts() {
+  try {
+    return normalizeWorkoutsStore(JSON.parse(localStorage.getItem(WORKOUTS_KEY) || '{}'));
+  } catch {
+    return {};
+  }
+}
+
+function saveWorkouts() {
+  try {
+    localStorage.setItem(WORKOUTS_KEY, JSON.stringify(workouts));
+    touchSavedAt();
+  } catch {
+    toast('Could not save the workout: storage is full or blocked.');
+  }
+  if (typeof refreshHabitMemory === 'function') refreshHabitMemory();
+  scheduleMirror();
+}
+
+function loadWeights() {
+  try {
+    return normalizeWeightStore(JSON.parse(localStorage.getItem(WEIGHTS_KEY) || '{}'));
+  } catch {
+    return {};
+  }
+}
+
+function saveWeights() {
+  try {
+    localStorage.setItem(WEIGHTS_KEY, JSON.stringify(weights));
+    touchSavedAt();
+  } catch {
+    toast('Could not save the weight: storage is full or blocked.');
+  }
+  if (typeof refreshHabitMemory === 'function') refreshHabitMemory();
+  scheduleMirror();
+}
+
+function loadHabits() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(HABITS_KEY) || '{}');
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return emptyHabitMemory();
+    return raw;
+  } catch {
+    return emptyHabitMemory();
+  }
+}
+
+function saveHabits() {
+  try {
+    localStorage.setItem(HABITS_KEY, JSON.stringify(habits));
+    touchSavedAt();
+  } catch {
+    /* habit memory is best-effort */
   }
   scheduleMirror();
 }

@@ -19,7 +19,7 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
 - **Daily progress** – calories, protein, carbs and fat against your targets.
 - **History** – date switcher for past days, edit or delete saved meals.
 - **Month overview** – calendar button in the header opens a month page: summary (days logged, average kcal, days on target, balance vs goal) and a per-day grid showing each day's calories and how it compares to the daily goal, with back navigation through all previous months. Tap a day to open it.
-- **Settings** – API key, base URL, model, daily targets, theme and Display toggles (Seasonal themes, Favourites) stored in `localStorage`.
+- **Settings** – API key, base URL, model, daily targets, theme, **Profile → Exercise illustrations (Woman / Man)**, Display toggles (Seasonal themes, Favourites) and the read-only **AI memory** summary stored in `localStorage`.
 - **Themes** – three per-device themes, picked at the top of Settings:
   - **Princess** (default) – clean white surfaces with pink accents.
   - **Dark Princess** – clean near-black surfaces with pink accents.
@@ -43,7 +43,15 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
     - **Mehregan** – 16 Mehr (early October) – amber, rust and gold lights and faint autumn leaves, pomegranates, marigolds, suns, baskets and wheat; greetings and praise ("Mehregan Mubarak, eshgham 🍂", "Golden like Mehr ✨👑").
   - Overlap priority is Koningsdag → Yalda → Christmas → New Year → Sadeh → Sepandarmazgan → Chaharshanbe Suri → Nowruz → Sizdah Bedar → Mehregan → Easter → Lente → Zomer, so Yalda temporarily replaces Christmas, Nowruz/Sizdah Bedar replace Easter and Spring, and Koningsdag beats everything. Outside all windows there is no decor and the normal greeting/praise lists are used. The backdrop is fixed, `pointer-events: none` and faint (`--season-bg-opacity`, lower on light themes); bulbs have a soft twinkle disabled under `prefers-reduced-motion`. Except on Koningsdag, the Demon theme shows the decor only and keeps its greeting hidden and "Meal saved" toast.
 - **Automatic backups** – every save is mirrored to two extra on-device stores (IndexedDB and Cache Storage). If the app's `localStorage` is cleared, the newest valid copy is restored automatically on the next launch and a "Backup restored" toast is shown. The app also asks the browser for persistent storage.
-- **Backup file** – one-click JSON export and import. This is the only protection against uninstalling the app or clearing all website data; the API key is never included in a backup file.
+- **Backup file** – one-click JSON export and import. This is the only protection against uninstalling the app or clearing all website data; the API key is never included in a backup file. Logs, workouts, weights and habit memory are included; progress photos stay in their on-device IndexedDB store.
+- **Habit memory** – the app derives and stores a small profile from the meal and workout history (frequent meals, common ingredients, usual exercises with last used weights, latest weight). That memory is shown in **Settings → AI memory** and fed into the meal, whole-day and workout AI prompts so estimates and parsing personalise over time.
+- **Fitness & workouts** – a dumbbell button in the header opens the Fitness view with four tabs:
+  - **Workout** – per-day workout log; add exercises from a library organised by body part (Arms, Legs, Back, Shoulders, Chest) or add custom ones. Each exercise has sets with reps and weight per set; the last session's sets and weights are remembered and prefilled when the exercise is added again. Exercises can be deleted with Undo. **AI / upload** accepts a text description, workout file (text, CSV, JSON, etc.) or workout photo and organises it into exercises with sets automatically; AI batches can be undone.
+  - **Progress** – choose any logged exercise to see SVG graphs for **max weight** and **total reps** over sessions, plus best weight/reps summary.
+  - **Weight** – add weight entries by date, see latest weight and change vs previous, a weight history graph and a deletable list.
+  - **Photos** – take or upload body progress photos (stored locally in IndexedDB, compressed), delete them, and **Analyze progress** uses AI vision to compare the latest photo with the previous one and reports observations for Arms, Legs, Back, Shoulders and Chest.
+  - **Workout burn & suggested calorie budget** – estimates calories burned from the day's sets and shows a suggested intake (`daily target + workout burn`) in the Fitness view and under the day's calories meter.
+  - **Exercise illustrations** – original, copyright-free inline SVG artwork drawn for this app (no external images), with **Woman / Man** variants selected in **Settings → Profile → Exercise illustrations**. The artwork changes everywhere immediately.
 - **Offline shell** – service worker caches the app; only AI requests need the network.
 
 ## Phone compatibility
@@ -68,10 +76,14 @@ Settings default to DeepSeek: base URL `https://api.deepseek.com/v1`, model `dee
 
 Everything lives in `localStorage` on the device:
 
-- `calorietracker.settings.v1` – `{ apiKey, baseUrl, model, theme, showFavourites, showSeasonalThemes, targets: { calories, protein, carbs, fat } }`. `theme` is `princess` (default), `princess-dark` or `black-red`; legacy value `midnight` resolves to `black-red`. `showFavourites` defaults to `true` and hides the “log again” strip when `false`; `showSeasonalThemes` defaults to `true` and turns off all date-based themes (decor, seasonal greetings/praise and King's Day forcing) when `false`.
+- `calorietracker.settings.v1` – `{ apiKey, baseUrl, model, theme, profileSex, showFavourites, showSeasonalThemes, targets: { calories, protein, carbs, fat } }`. `theme` is `princess` (default), `princess-dark` or `black-red`; legacy value `midnight` resolves to `black-red`. `profileSex` is `woman` (default) or `man` and drives the exercise illustration silhouettes. `showFavourites` defaults to `true` and hides the “log again” strip when `false`; `showSeasonalThemes` defaults to `true` and turns off all date-based themes (decor, seasonal greetings/praise and King's Day forcing) when `false`.
 - `calorietracker.log.v1` – `{ "YYYY-MM-DD": [meal, …] }` keyed by local date. A meal is `{ id, name, calories, protein, carbs, fat, ingredients[], group: "breakfast" | "lunch" | "dinner" | "snack", description, source: "photo" | "text", createdAt }`. `description` keeps the typed details (or the composed name + ingredients for photo/manual meals) for AI re-analysis. Meals saved before groups existed (or imported without one) get their group inferred from `createdAt`'s local hour: 05–10 breakfast, 11–15 lunch, 16–21 dinner, otherwise snack.
 - `calorietracker.installHintDismissed` – remembers that the iOS install banner was dismissed.
 - `calorietracker.savedAt.v1` – timestamp of the latest local save, used to decide whether a mirror is newer than local data.
+- `calorietracker.workouts.v1` – `{ "YYYY-MM-DD": [exercise, …] }`; an exercise is `{ id, name, bodyPart: "arms" | "legs" | "back" | "shoulders" | "chest", sets: [{ reps, weight }], createdAt }`.
+- `calorietracker.weights.v1` – `{ "YYYY-MM-DD": kg }` for body weight entries (kg, 20–500).
+- `calorietracker.habits.v1` – derived AI memory snapshot `{ meals, ingredients, exercises, groups, weightKg, updatedAt }`; rebuilt after meal/workout/weight changes and after mirror restore.
+- Progress photos live in IndexedDB database `calorietracker-photos`, object store `photos` (records `{ id, date, createdAt, dataUrl, note, analysis }`).
 
 ### Automatic backups
 
@@ -89,6 +101,7 @@ Backup files contain `{ app: "CalorieTracker", version: 1, exportedAt, targets, 
 ### Limits (everything is bounded)
 
 - Meal name ≤ 80 chars, ≤ 20 ingredients of ≤ 80 chars each, description ≤ 2000 chars (whole-day description ≤ 4000 chars, max 8 meals per batch).
+- Workouts: ≤ 30 exercises per day, ≤ 30 sets per exercise, reps 0–500, weight 0–500 kg; body weight entries 20–500 kg; workout text ≤ 2000 chars per request, uploaded file text ≤ 12000 chars; progress-photo analysis compares the latest two photos and keeps photos in IndexedDB (compressed to 800 px JPEG).
 - Calories per meal ≤ 20,000 kcal, each macro ≤ 2,000 g; daily targets ≤ 20,000 kcal / 2,000 g per macro.
 - API key ≤ 500 chars, base URL ≤ 300, model ≤ 120.
 - Month navigation stops at January 1970; day navigation stops at 1970-01-01; future days are unreachable.
@@ -104,20 +117,23 @@ The app is vanilla HTML/CSS/JS with **no build step**. Scripts are plain `<scrip
 - `js/calendar.js` – dates: Gregorian Easter computus, Solar Hijri (Jalali) ↔ Gregorian conversion, Nowruz, Chaharshanbe Suri, King's Day rule, date-key helpers.
 - `js/content.js` – base (non-seasonal) greetings and praise.
 - `js/seasons/` – one self-contained data pack per seasonal theme (`christmas.js`, `new-year.js`, `kings-day.js`, `easter.js`, `lente.js`, `zomer.js`, `chaharshanbe-suri.js`, `nowruz.js`, `sizdah-bedar.js`, `yalda.js`, `sadeh.js`, `sepandarmazgan.js`, `mehregan.js`) + `registry.js`/`index.js` which merge them by priority and expose `seasonInfo(date)`.
-- `js/backup.js` – snapshot mirror (IndexedDB + Cache Storage) and JSON export/import.
-- `js/state.js` – keys, defaults, limits, element map (`el`), mutable state, settings/log persistence.
+- `js/workout-catalog.js` – body-part constants, exercise library, workout normalisers and original copyright-free SVG exercise artwork.
+- `js/backup.js` – snapshot mirror (IndexedDB + Cache Storage) and JSON export/import for log, workouts, weights and habits.
+- `js/state.js` – keys, defaults, limits, element map (`el`), mutable state, settings/log/workout/weight/habit persistence.
+- `js/habits.js` – habit memory derived from meals/workouts/weights, prompt context and Settings summary.
 - `js/theme.js` – theme selection and the forced orange King's Day theme.
 - `js/decor.js` – lights string, faint non-overlapping backdrop motifs, seasonal decor refresh.
-- `js/ui.js` – greeting/praise rendering, day (grouped meals, favourites strip) and month views, toast with optional Undo action.
+- `js/ui.js` – greeting/praise rendering, day (grouped meals, favourites strip), month and fitness view switching, toast with optional Undo action.
 - `js/celebrate.js` – protein-target detection and the canvas confetti burst.
-- `js/ai.js` – prompt, image compression (800 px JPEG 0.8), OpenAI-compatible request and response parsing.
+- `js/ai.js` – prompts, image compression (800 px JPEG 0.8), OpenAI-compatible request and response parsing, meal/day/workout/progress-photo analysis.
 - `js/voice.js` – Web Speech API dictation for meal description fields (hidden when unsupported).
 - `js/editor.js` – review/edit dialog for new and existing meals, meal-group picker, AI re-analyze, quick “log again”.
-- `js/settings.js` – settings form and install hints.
+- `js/settings.js` – settings form (theme, profile sex, display toggles, AI memory summary, AI provider, targets, backup) and install hints.
+- `js/fitness.js` – fitness view: workouts and sets, exercise picker/editor, AI workout dialog, progress charts, weight tracker, progress photos and burn suggestion.
 - `js/app.js` – event wiring, service-worker registration, `init()`.
 - `sw.js` – network-first service worker with offline cache (`ASSETS` lists every script, style and icon).
 - `manifest.json`, `manifest-dark.json`, `icons/` – PWA metadata (light and dark `background_color`; both intentionally omit `theme_color` so installed Android WebAPKs don't lock the bottom bar to one colour) and PNG icons (`favicon-32`, `icon-192`, `icon-512`, `apple-touch-icon`, `icon-maskable-512`), generated from the app icon artwork.
-- `tests/` – `node:test` + `playwright-core` suites: `core`, `seasons`, `calendar`, `backup`, `content`.
+- `tests/` – `node:test` + `playwright-core` suites: `core`, `fitness`, `seasons`, `calendar`, `backup`, `content`.
 - `scripts/` – `dev.mjs` (local server), `bump.mjs` (version bump), `check-assets.mjs`, `preview-themes.mjs`.
 - `AGENTS.md` – conventions, invariants and step-by-step recipes for AI/contributor edits.
 - `README.md` – this file.
@@ -141,7 +157,7 @@ npm run bump         # bump ?v=N + CACHE version everywhere
 npm run preview:themes # screenshots every season into previews/
 ```
 
-The suite verifies the logging flow, favourites/log-again + undo, meal groups, protein confetti, AI re-analyze (review, edit and voice input), settings + dark safe-area colours, month view, every seasonal theme (dates, greetings, praise, palettes, non-overlapping decor, no Dutch outside King's Day, forced orange on King's Day), Easter/Jalali calendars across 2025–2200, backup/restore and content invariants. A ready GitHub Actions workflow lives in `scripts/ci-workflow.yml`: copy it to `.github/workflows/ci.yml` (push with a workflow-scoped token) to run `check:assets`, `lint` and `test` on pushes and PRs.
+The suite verifies the logging flow, favourites/log-again + undo, meal groups, protein confetti, AI re-analyze (review, edit and voice input), settings + dark safe-area colours, month view, fitness (workout sets/history prefill, AI text/file parsing, habit memory, burn suggestion, progress graphs, weight tracker, progress photos + AI comparison, man/woman artwork), every seasonal theme (dates, greetings, praise, palettes, non-overlapping decor, no Dutch outside King's Day, forced orange on King's Day), Easter/Jalali calendars across 2025–2200, backup/restore and content invariants. A ready GitHub Actions workflow lives in `scripts/ci-workflow.yml`: copy it to `.github/workflows/ci.yml` (push with a workflow-scoped token) to run `check:assets`, `lint` and `test` on pushes and PRs.
 
 ## Deploy to GitHub Pages
 

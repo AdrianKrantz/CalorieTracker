@@ -8,6 +8,11 @@ function fillSettingsForm() {
   el.sModel.value = settings.model || DEFAULT_SETTINGS.model;
   el.sFavourites.checked = settings.showFavourites !== false;
   el.sSeasonalThemes.checked = settings.showSeasonalThemes !== false;
+  const sexRadio = document.querySelector(
+    `input[name="profileSex"][value="${settings.profileSex === 'man' ? 'man' : 'woman'}"]`
+  );
+  if (sexRadio) sexRadio.checked = true;
+  if (el.habitSummary) el.habitSummary.textContent = typeof habitSummaryText === 'function' ? habitSummaryText() : '';
   el.sCal.value = String(settings.targets.calories);
   el.sPro.value = String(settings.targets.protein);
   el.sCarb.value = String(settings.targets.carbs);
@@ -24,6 +29,8 @@ function saveSettingsForm() {
   settings.model = el.sModel.value.trim().slice(0, LIMITS.model) || DEFAULT_SETTINGS.model;
   settings.showFavourites = el.sFavourites.checked;
   settings.showSeasonalThemes = el.sSeasonalThemes.checked;
+  const sexRadio = document.querySelector('input[name="profileSex"]:checked');
+  settings.profileSex = sexRadio && sexRadio.value === 'man' ? 'man' : 'woman';
   const themeRadio = document.querySelector('input[name="theme"]:checked');
   // King's Day locks the orange theme; the saved choice must stay untouched for the next day.
   if (!isKingsDayActive()) settings.theme = normalizeTheme(themeRadio ? themeRadio.value : settings.theme);

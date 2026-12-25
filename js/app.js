@@ -295,6 +295,8 @@ async function init() {
   renderWeekdayRow();
   bindEvents();
   setupVoiceInputs();
+  if (typeof setupFitness === 'function') setupFitness();
+  if (typeof refreshHabitMemory === 'function') refreshHabitMemory();
   setupInstallUI();
   renderAll();
   registerServiceWorker();

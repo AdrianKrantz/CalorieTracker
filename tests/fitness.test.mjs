@@ -1,0 +1,365 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { launchBrowser, openApp, startServer } from './helpers.mjs';
+
+const TODAY = '2026-09-15';
+const PHOTO_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nXcAAAAASUVORK5CYII=',
+  'base64'
+);
+
+const MOCK_SETTINGS = (baseUrl) => ({
+  apiKey: 'sk-test',
+  baseUrl: `${baseUrl}mock`,
+  model: 'deepseek-chat',
+  theme: 'princess',
+  targets: { calories: 2000, protein: 120, carbs: 250, fat: 70 },
+});
+
+test('fitness: add exercises with sets, remembers last weights, switches art and shows burn bonus', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const { context, page, errors } = await openApp(browser, server.url, { date: [2026, 8, 15, 10, 30] });
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    assert.strictEqual(await page.isVisible('#workoutEmpty'), true);
+
+    await page.click('#addExerciseBtn');
+    await page.waitForSelector('#exercisePickerDialog[open]');
+    assert.ok((await page.locator('.exercise-card').count()) >= 5, 'lots of exercise options');
+    assert.strictEqual(await page.locator('.exercise-card .ex-art').first().getAttribute('data-sex'), 'woman');
+    await page.click('.exercise-card >> nth=0');
+    await page.waitForSelector('#exerciseDialog[open]');
+    assert.strictEqual(await page.inputValue('#exerciseName'), 'Bicep Curl');
+    await page.fill('[data-set-reps] >> nth=0', '12');
+    await page.fill('[data-set-weight] >> nth=0', '12');
+    await page.click('#exerciseSave');
+    await page.waitForFunction(() => !document.getElementById('exerciseDialog').open);
+    await page.waitForSelector('.workout-item');
+
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.workouts.v1')));
+    assert.strictEqual(stored[TODAY][0].name, 'Bicep Curl');
+    assert.strictEqual(stored[TODAY][0].bodyPart, 'arms');
+    assert.strictEqual(stored[TODAY][0].sets.length, 3);
+    assert.deepStrictEqual(stored[TODAY][0].sets[0], { reps: 12, weight: 12 });
+    assert.match(await page.locator('.workout-meta').innerText(), /12×12 kg/);
+    assert.match(await page.textContent('#burnKcal'), /^51 kcal$/);
+    assert.match(await page.textContent('#burnHint'), /Suggested intake today: 2000 \+ 51 = 2051 kcal/);
+
+    // Re-adding the same exercise prefills last session's reps and weight.
+    await page.click('#addExerciseBtn');
+    await page.waitForSelector('#exercisePickerDialog[open]');
+    assert.match(await page.locator('.exercise-card').first().innerText(), /Last: 12×12 kg/);
+    await page.click('.exercise-card >> nth=0');
+    await page.waitForSelector('#exerciseDialog[open]');
+    assert.strictEqual(await page.inputValue('[data-set-reps] >> nth=0'), '12');
+    assert.strictEqual(await page.inputValue('[data-set-weight] >> nth=0'), '12');
+    assert.strictEqual(await page.isVisible('#exerciseLastHint'), true);
+    await page.click('#exerciseCancel');
+    await page.waitForFunction(() => !document.getElementById('exerciseDialog').open);
+
+    // Day view shows the suggested workout calorie bonus.
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#dayView:not([hidden])');
+    assert.strictEqual(await page.isVisible('#workoutBonusHint'), true);
+    assert.match(await page.textContent('#workoutBonusHint'), /51 kcal workout today · suggested budget 2051 kcal/);
+
+    // Switching to Man changes the exercise illustrations.
+    await page.click('#settingsBtn');
+    await page.waitForSelector('#settingsDialog[open]');
+    await page.click('label:has(input[name="profileSex"][value="man"])');
+    await page.click('#settingsForm button[type="submit"]');
+    await page.waitForFunction(() => !document.getElementById('settingsDialog').open);
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    assert.strictEqual(await page.locator('.workout-art .ex-art').first().getAttribute('data-sex'), 'man');
+    await page.click('#addExerciseBtn');
+    await page.waitForSelector('#exercisePickerDialog[open]');
+    assert.strictEqual(await page.locator('.exercise-card .ex-art').first().getAttribute('data-sex'), 'man');
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('fitness: AI workout parsing, file upload, progress charts and habit memory', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const prompts = [];
+    const seededLog = {
+      '2026-09-14': [
+        {
+          id: 'm1',
+          name: 'Chicken rice bowl',
+          calories: 500,
+          protein: 40,
+          carbs: 55,
+          fat: 12,
+          ingredients: ['chicken', 'rice'],
+          group: 'lunch',
+          source: 'text',
+          createdAt: '2026-09-14T12:00:00.000Z',
+        },
+      ],
+    };
+    const seededWorkouts = {
+      '2026-09-10': [
+        {
+          id: 'w1',
+          name: 'Bench Press',
+          bodyPart: 'chest',
+          sets: [{ reps: 10, weight: 40 }],
+          createdAt: '2026-09-10T12:00:00.000Z',
+        },
+      ],
+      '2026-09-12': [
+        {
+          id: 'w2',
+          name: 'Bench Press',
+          bodyPart: 'chest',
+          sets: [
+            { reps: 10, weight: 45 },
+            { reps: 8, weight: 45 },
+          ],
+          createdAt: '2026-09-12T12:00:00.000Z',
+        },
+      ],
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: {
+        'calorietracker.settings.v1': MOCK_SETTINGS(server.url),
+        'calorietracker.log.v1': seededLog,
+        'calorietracker.workouts.v1': seededWorkouts,
+        'calorietracker.weights.v1': { '2026-09-14': 65.5 },
+      },
+      setupPage: async (page) => {
+        await page.route('**/mock/chat/completions', async (route) => {
+          const body = route.request().postDataJSON();
+          prompts.push(String(body.messages[0].content));
+          const data =
+            prompts.length === 1
+              ? {
+                  exercises: [
+                    {
+                      name: 'Bench Press',
+                      body_part: 'chest',
+                      sets: [
+                        { reps: 8, weight_kg: 50 },
+                        { reps: 6, weight_kg: 55 },
+                      ],
+                    },
+                    { name: 'Squats', body_part: 'legs', sets: [{ reps: 8, weight_kg: 60 }] },
+                  ],
+                }
+              : {
+                  exercises: [{ name: 'Bicep Curl', body_part: 'arms', sets: [{ reps: 12, weight_kg: 10 }] }],
+                };
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ choices: [{ message: { content: JSON.stringify(data) } }] }),
+          });
+        });
+      },
+    });
+
+    // AI text workout.
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    await page.click('#aiWorkoutBtn');
+    await page.waitForSelector('#workoutAiDialog[open]');
+    await page.fill('#workoutAiInput', 'Bench press 8x50kg, 6x55kg and squats 8x60kg');
+    await page.click('#workoutAiSubmit');
+    await page.waitForFunction(() => !document.getElementById('workoutAiDialog').open);
+    await page.waitForFunction(() => document.querySelectorAll('.workout-item').length === 2);
+    assert.ok(prompts[0].includes('Body parts are exactly: arms, legs, back, shoulders, chest'));
+    assert.ok(prompts[0].includes('Common ingredients: chicken, rice'), 'habit memory feeds the AI prompt');
+    assert.ok(prompts[0].includes('Usual exercises: Bench Press, last 45 kg'), 'usual exercise + weight remembered');
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.workouts.v1')));
+    assert.deepStrictEqual(stored[TODAY][0].sets, [
+      { reps: 8, weight: 50 },
+      { reps: 6, weight: 55 },
+    ]);
+    assert.strictEqual(stored[TODAY][1].bodyPart, 'legs');
+
+    // Undo the AI batch.
+    await page.click('#toastAction');
+    await page.waitForFunction(() => document.querySelectorAll('.workout-item').length === 0);
+
+    // Upload a workout file.
+    await page.click('#aiWorkoutBtn');
+    await page.waitForSelector('#workoutAiDialog[open]');
+    await page.setInputFiles('#workoutAiFile', {
+      name: 'workout.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('exercise,sets,reps,weight\nBicep Curl,3,12,10\n'),
+    });
+    await page.waitForFunction(() =>
+      /File loaded: workout.csv/.test(document.getElementById('workoutAiFileHint').textContent)
+    );
+    await page.click('#workoutAiSubmit');
+    await page.waitForFunction(() => !document.getElementById('workoutAiDialog').open);
+    await page.waitForFunction(() => document.querySelectorAll('.workout-item').length === 1);
+    assert.ok(prompts[1].includes('Uploaded workout data:'));
+    assert.ok(prompts[1].includes('Bicep Curl,3,12,10'));
+
+    // Habits persisted and visible in Settings.
+    const habits = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.habits.v1')));
+    assert.ok(habits.meals.some((item) => item.name === 'Chicken rice bowl'));
+    assert.ok(habits.ingredients.some((item) => item.name === 'chicken'));
+    assert.ok(habits.exercises.some((item) => item.name === 'Bench Press' && item.lastWeight === 45));
+    await page.click('#fitnessBtn');
+    await page.click('#settingsBtn');
+    await page.waitForSelector('#settingsDialog[open]');
+    assert.match(await page.textContent('#habitSummary'), /Frequent meals: Chicken rice bowl/);
+    assert.match(await page.textContent('#habitSummary'), /Common ingredients: chicken, rice/);
+    await page.click('#settingsCancel');
+    await page.waitForFunction(() => !document.getElementById('settingsDialog').open);
+
+    // Progress graphs.
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    await page.click('label:has(input[name="fitnessTab"][value="progress"])');
+    await page.waitForSelector('#fitnessProgress:not([hidden])');
+    assert.strictEqual(await page.locator('#progressExercise option').count(), 2);
+    assert.strictEqual(await page.locator('#progressWeightChart svg').count(), 1);
+    assert.strictEqual(await page.locator('#progressRepsChart svg').count(), 1);
+    assert.match(await page.textContent('#progressSummary'), /Best weight 45 kg/);
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('fitness: weight tracker persists, charts and deletes entries', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const { context, page, errors } = await openApp(browser, server.url, { date: [2026, 8, 15, 10, 30] });
+    await page.click('#fitnessBtn');
+    await page.click('label:has(input[name="fitnessTab"][value="weight"])');
+    await page.waitForSelector('#fitnessWeight:not([hidden])');
+    assert.strictEqual(await page.isVisible('#weightEmpty'), true);
+    await page.fill('#weightDate', '2026-09-10');
+    await page.fill('#weightInput', '66.2');
+    await page.click('#saveWeightBtn');
+    await page.waitForFunction(() => /66\.2/.test(document.getElementById('weightSummary').textContent));
+    await page.fill('#weightDate', '2026-09-15');
+    await page.fill('#weightInput', '65.5');
+    await page.click('#saveWeightBtn');
+    await page.waitForFunction(() => /65\.5 kg/.test(document.getElementById('weightSummary').textContent));
+    assert.match(await page.textContent('#weightSummary'), /−0\.7 kg vs previous/);
+    assert.strictEqual(await page.locator('#weightChart svg').count(), 1);
+    assert.strictEqual(await page.locator('.weight-item').count(), 2);
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.weights.v1')));
+    assert.deepStrictEqual(stored, { '2026-09-10': 66.2, '2026-09-15': 65.5 });
+    await page.click('.weight-item .meal-delete >> nth=0');
+    await page.waitForFunction(() => document.querySelectorAll('.weight-item').length === 1);
+    const after = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.weights.v1')));
+    assert.deepStrictEqual(after, { '2026-09-10': 66.2 });
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('fitness: progress photos are saved locally, analyzed by AI and survive reload', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const prompts = [];
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: { 'calorietracker.settings.v1': MOCK_SETTINGS(server.url) },
+      setupPage: async (page) => {
+        await page.route('**/mock/chat/completions', async (route) => {
+          const body = route.request().postDataJSON();
+          prompts.push(JSON.stringify(body.messages[0].content));
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    content: JSON.stringify({
+                      summary: 'Shoulders look a little fuller compared with the earlier photo.',
+                      parts: {
+                        arms: 'Arms look steady.',
+                        legs: 'Legs look steady.',
+                        back: 'Back posture looks stronger.',
+                        shoulders: 'Shoulders show more definition.',
+                        chest: 'Chest looks unchanged.',
+                      },
+                      suggestions: ['Keep logging workouts consistently.'],
+                    }),
+                  },
+                },
+              ],
+            }),
+          });
+        });
+      },
+    });
+
+    await page.click('#fitnessBtn');
+    await page.click('label:has(input[name="fitnessTab"][value="photos"])');
+    await page.waitForSelector('#fitnessPhotos:not([hidden])');
+    assert.strictEqual(await page.isVisible('#photoEmpty'), true);
+    await page.setInputFiles('#progressPhotoInput', { name: 'before.png', mimeType: 'image/png', buffer: PHOTO_PNG });
+    await page.waitForFunction(() => document.querySelectorAll('.photo-card').length === 1);
+    await page.setInputFiles('#progressPhotoInput', { name: 'after.png', mimeType: 'image/png', buffer: PHOTO_PNG });
+    await page.waitForFunction(() => document.querySelectorAll('.photo-card').length === 2);
+    assert.strictEqual(await page.isEnabled('#analyzePhotosBtn'), true);
+
+    await page.click('#analyzePhotosBtn');
+    await page.waitForSelector('#photoAnalysis:not([hidden])');
+    assert.match(await page.textContent('#photoAnalysis'), /Shoulders look a little fuller/);
+    assert.match(await page.textContent('#photoAnalysis'), /Shoulders show more definition/);
+    assert.match(await page.textContent('#photoAnalysis'), /Keep logging workouts consistently/);
+    assert.ok(prompts[0].includes('Previous progress photo'), 'compares with the previous photo');
+    assert.ok(prompts[0].includes('Current progress photo'));
+    assert.strictEqual((prompts[0].match(/"type":"image_url"/g) || []).length, 2, 'two photos sent to the AI');
+
+    const saved = await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const req = indexedDB.open('calorietracker-photos', 1);
+          req.onsuccess = () => {
+            const db = req.result;
+            const tx = db.transaction('photos', 'readonly');
+            const get = tx.objectStore('photos').getAll();
+            get.onsuccess = () => {
+              db.close();
+              resolve(get.result.length);
+            };
+          };
+        })
+    );
+    assert.strictEqual(saved, 2, 'photos stored in IndexedDB');
+
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForTimeout(250);
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    await page.click('label:has(input[name="fitnessTab"][value="photos"])');
+    await page.waitForFunction(() => document.querySelectorAll('.photo-card').length === 2);
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});

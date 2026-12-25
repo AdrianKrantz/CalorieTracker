@@ -42,8 +42,16 @@ function validSnapshot(snapshot) {
   );
 }
 
-function snapshotMealCount(snapshot) {
-  return Object.values(snapshot.log).reduce((sum, meals) => sum + (Array.isArray(meals) ? meals.length : 0), 0);
+function snapshotEntryCount(snapshot) {
+  let count = Object.values(snapshot.log || {}).reduce(
+    (sum, meals) => sum + (Array.isArray(meals) ? meals.length : 0),
+    0
+  );
+  if (snapshot.workouts && typeof snapshot.workouts === 'object') {
+    count += Object.values(snapshot.workouts).reduce((sum, list) => sum + (Array.isArray(list) ? list.length : 0), 0);
+  }
+  if (snapshot.weights && typeof snapshot.weights === 'object') count += Object.keys(snapshot.weights).length;
+  return count;
 }
 
 function openMirrorDb() {
@@ -157,7 +165,7 @@ function buildSnapshot() {
   let savedAt = Number(storageGet(SAVED_AT_KEY) || 0);
   if (!Number.isFinite(savedAt) || savedAt <= 0) savedAt = Date.now();
   storageSet(SAVED_AT_KEY, String(savedAt));
-  return { savedAt, log, settings };
+  return { savedAt, log, settings, workouts, weights, habits };
 }
 
 async function writeMirror() {
@@ -209,15 +217,28 @@ async function restoreFromMirror() {
   const newest = candidates[0];
 
   const localSavedAt = Number(storageGet(SAVED_AT_KEY) || 0) || 0;
-  const localHasMeals = Object.values(loadLog()).some((meals) => Array.isArray(meals) && meals.length > 0);
-  const shouldRestore = newest.savedAt > localSavedAt || (!localHasMeals && snapshotMealCount(newest) > 0);
+  const localLog = loadLog();
+  const localWorkouts = loadWorkouts();
+  const localWeights = loadWeights();
+  const localHasData =
+    Object.values(localLog).some((meals) => Array.isArray(meals) && meals.length > 0) ||
+    Object.values(localWorkouts).some((list) => Array.isArray(list) && list.length > 0) ||
+    Object.keys(localWeights).length > 0;
+  const shouldRestore = newest.savedAt > localSavedAt || (!localHasData && snapshotEntryCount(newest) > 0);
   if (!shouldRestore) return;
 
   storageSet(LOG_KEY, JSON.stringify(newest.log));
   if (newest.settings && typeof newest.settings === 'object') storageSet(SETTINGS_KEY, JSON.stringify(newest.settings));
+  if (newest.workouts && typeof newest.workouts === 'object') storageSet(WORKOUTS_KEY, JSON.stringify(newest.workouts));
+  if (newest.weights && typeof newest.weights === 'object') storageSet(WEIGHTS_KEY, JSON.stringify(newest.weights));
+  if (newest.habits && typeof newest.habits === 'object') storageSet(HABITS_KEY, JSON.stringify(newest.habits));
   storageSet(SAVED_AT_KEY, String(newest.savedAt));
   settings = loadSettings();
   log = loadLog();
+  workouts = loadWorkouts();
+  weights = loadWeights();
+  habits = loadHabits();
+  if (typeof refreshHabitMemory === 'function') refreshHabitMemory();
   restoredFromMirror = true;
 }
 
@@ -240,6 +261,9 @@ function exportBackup() {
     exportedAt: new Date().toISOString(),
     targets: settings.targets,
     log,
+    workouts,
+    weights,
+    habits,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -265,6 +289,23 @@ function importBackup(file) {
       }
       if (!data || typeof data !== 'object' || (!data.log && !data.targets)) {
         throw new Error('That does not look like a CalorieTracker backup.');
+      }
+      if (data.workouts && typeof data.workouts === 'object') {
+        const incoming = normalizeWorkoutsStore(data.workouts);
+        Object.keys(incoming).forEach((date) => {
+          const existing = Array.isArray(workouts[date]) ? workouts[date] : [];
+          const seen = new Set(existing.map((item) => item && item.id));
+          const cleaned = incoming[date].filter((item) => !seen.has(item.id));
+          if (cleaned.length) workouts[date] = existing.concat(cleaned);
+        });
+        saveWorkouts();
+      }
+      if (data.weights && typeof data.weights === 'object') {
+        const incoming = normalizeWeightStore(data.weights);
+        Object.keys(incoming).forEach((date) => {
+          if (!(date in weights)) weights[date] = incoming[date];
+        });
+        saveWeights();
       }
       if (data.log && typeof data.log === 'object') {
         Object.keys(data.log).forEach((date) => {
@@ -314,7 +355,9 @@ function importBackup(file) {
         };
         saveSettings();
       }
+      if (typeof refreshHabitMemory === 'function') refreshHabitMemory();
       renderAll();
+      if (typeof renderFitness === 'function' && typeof view !== 'undefined' && view === 'fitness') renderFitness();
       toast('Backup imported');
     })
     .catch((err) => toast((err && err.message) || 'Import failed'));

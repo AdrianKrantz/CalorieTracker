@@ -1,0 +1,1053 @@
+'use strict';
+
+/* ---------- fitness: workouts, progress, weight, progress photos ---------- */
+
+const PHOTO_DB = 'calorietracker-photos';
+const PHOTO_STORE = 'photos';
+
+const fitEl = {
+  view: document.getElementById('fitnessView'),
+  prevDay: document.getElementById('fitPrevDay'),
+  nextDay: document.getElementById('fitNextDay'),
+  dateLabel: document.getElementById('fitDateLabel'),
+  dateSub: document.getElementById('fitDateSub'),
+  panels: {
+    workouts: document.getElementById('fitnessWorkouts'),
+    progress: document.getElementById('fitnessProgress'),
+    weight: document.getElementById('fitnessWeight'),
+    photos: document.getElementById('fitnessPhotos'),
+  },
+  burnKcal: document.getElementById('burnKcal'),
+  burnHint: document.getElementById('burnHint'),
+  addExerciseBtn: document.getElementById('addExerciseBtn'),
+  aiWorkoutBtn: document.getElementById('aiWorkoutBtn'),
+  workoutList: document.getElementById('workoutList'),
+  workoutEmpty: document.getElementById('workoutEmpty'),
+  progressExercise: document.getElementById('progressExercise'),
+  progressSummary: document.getElementById('progressSummary'),
+  progressCharts: document.getElementById('progressCharts'),
+  progressWeightChart: document.getElementById('progressWeightChart'),
+  progressRepsChart: document.getElementById('progressRepsChart'),
+  progressEmpty: document.getElementById('progressEmpty'),
+  weightDate: document.getElementById('weightDate'),
+  weightInput: document.getElementById('weightInput'),
+  saveWeightBtn: document.getElementById('saveWeightBtn'),
+  weightSummary: document.getElementById('weightSummary'),
+  weightChart: document.getElementById('weightChart'),
+  weightList: document.getElementById('weightList'),
+  weightEmpty: document.getElementById('weightEmpty'),
+  progressPhotoInput: document.getElementById('progressPhotoInput'),
+  analyzePhotosBtn: document.getElementById('analyzePhotosBtn'),
+  photoAnalysis: document.getElementById('photoAnalysis'),
+  photoList: document.getElementById('photoList'),
+  photoEmpty: document.getElementById('photoEmpty'),
+  exercisePickerDialog: document.getElementById('exercisePickerDialog'),
+  exercisePickerClose: document.getElementById('exercisePickerClose'),
+  exerciseGrid: document.getElementById('exerciseGrid'),
+  customExerciseBtn: document.getElementById('customExerciseBtn'),
+  exerciseDialog: document.getElementById('exerciseDialog'),
+  exerciseForm: document.getElementById('exerciseForm'),
+  exerciseTitle: document.getElementById('exerciseTitle'),
+  exerciseClose: document.getElementById('exerciseClose'),
+  exerciseCancel: document.getElementById('exerciseCancel'),
+  exerciseName: document.getElementById('exerciseName'),
+  exerciseLastHint: document.getElementById('exerciseLastHint'),
+  setList: document.getElementById('setList'),
+  addSetBtn: document.getElementById('addSetBtn'),
+  exerciseSave: document.getElementById('exerciseSave'),
+  workoutAiDialog: document.getElementById('workoutAiDialog'),
+  workoutAiForm: document.getElementById('workoutAiForm'),
+  workoutAiClose: document.getElementById('workoutAiClose'),
+  workoutAiCancel: document.getElementById('workoutAiCancel'),
+  workoutAiInput: document.getElementById('workoutAiInput'),
+  workoutAiFile: document.getElementById('workoutAiFile'),
+  workoutAiFileHint: document.getElementById('workoutAiFileHint'),
+  workoutAiError: document.getElementById('workoutAiError'),
+  workoutAiErrorText: document.getElementById('workoutAiErrorText'),
+  workoutAiSubmit: document.getElementById('workoutAiSubmit'),
+};
+
+let workoutDate = todayKey();
+let fitnessTab = 'workouts';
+let pickerPart = 'arms';
+let pickerExercises = [];
+let exerciseEditor = null;
+let pendingWorkoutFile = null;
+let progressPhotos = [];
+let photosLoaded = false;
+let photoAnalysisBusy = false;
+let progressExerciseSelection = '';
+
+/* ---------- data helpers ---------- */
+
+function workoutsFor(dateKey) {
+  const list = workouts[dateKey];
+  return Array.isArray(list) ? list : [];
+}
+
+function allWorkoutEntries() {
+  const entries = [];
+  Object.keys(workouts)
+    .sort()
+    .forEach((dateKey) => {
+      workoutsFor(dateKey).forEach((exercise) => entries.push({ dateKey, exercise }));
+    });
+  return entries;
+}
+
+function exerciseHistory(name) {
+  const target = String(name || '')
+    .trim()
+    .toLowerCase();
+  if (!target) return null;
+  let found = null;
+  allWorkoutEntries().forEach((entry) => {
+    if (
+      String(entry.exercise.name || '')
+        .trim()
+        .toLowerCase() === target
+    )
+      found = entry;
+  });
+  return found;
+}
+
+function formatSets(sets) {
+  const list = Array.isArray(sets) ? sets : [];
+  if (!list.length) return 'No sets yet';
+  return list
+    .map((set) => {
+      const reps = Math.round(clampWorkoutNumber(set && set.reps, 0, 500));
+      const weight = clampWorkoutNumber(set && set.weight, 0, 500);
+      if (weight > 0) return `${reps}×${formatNumber(weight, weight % 1 ? 1 : 0)} kg`;
+      return `${reps} reps`;
+    })
+    .join(' · ');
+}
+
+function latestWeightKg() {
+  let latest = null;
+  Object.keys(weights)
+    .sort()
+    .forEach((dateKey) => {
+      const value = sanitizeWeightValue(weights[dateKey]);
+      if (value !== null) latest = value;
+    });
+  return latest;
+}
+
+function sanitizeWeightValue(value) {
+  const num =
+    typeof value === 'number'
+      ? value
+      : parseFloat(String(value === undefined || value === null ? '' : value).replace(',', '.'));
+  if (!Number.isFinite(num) || num < 20 || num > 500) return null;
+  return Math.round(num * 10) / 10;
+}
+
+function estimateWorkoutBurn(exercises) {
+  const list = Array.isArray(exercises) ? exercises : [];
+  const totalSets = list.reduce((sum, ex) => sum + (Array.isArray(ex.sets) ? ex.sets.length : 0), 0);
+  if (!totalSets) return 0;
+  const heavy = list.some((ex) => ['legs', 'back', 'chest'].includes(ex.bodyPart));
+  const met = heavy ? 6 : 4.5;
+  const minutes = Math.max(10, totalSets * 3.5);
+  const kg = latestWeightKg() || (settings.profileSex === 'man' ? 80 : 65);
+  return Math.round(met * kg * (minutes / 60));
+}
+
+function updateWorkoutBonusHint() {
+  if (!el.workoutBonusHint) return;
+  const list = workoutsFor(currentDate);
+  const burn = estimateWorkoutBurn(list);
+  if (!list.length || burn <= 0) {
+    el.workoutBonusHint.hidden = true;
+    el.workoutBonusHint.textContent = '';
+    return;
+  }
+  const target = Number(settings.targets.calories) || 0;
+  el.workoutBonusHint.hidden = false;
+  el.workoutBonusHint.textContent = `+${burn} kcal workout today · suggested budget ${formatNumber(target + burn, 0)} kcal`;
+}
+
+/* ---------- rendering: workouts ---------- */
+
+function renderWorkoutPanel() {
+  if (!fitEl.dateLabel) return;
+  fitEl.dateLabel.textContent = dateLabel(workoutDate);
+  fitEl.dateSub.textContent = dateSubLabel(workoutDate);
+  fitEl.nextDay.disabled = workoutDate >= todayKey();
+  const list = workoutsFor(workoutDate);
+  const burn = estimateWorkoutBurn(list);
+  const target = Number(settings.targets.calories) || 0;
+  fitEl.burnKcal.textContent = `${formatNumber(burn, 0)} kcal`;
+  fitEl.burnHint.textContent = list.length
+    ? `Suggested intake today: ${formatNumber(target, 0)} + ${formatNumber(burn, 0)} = ${formatNumber(
+        target + burn,
+        0
+      )} kcal (keeps your deficit after this workout).`
+    : 'Log a workout to see your suggested calorie budget and deficit.';
+
+  fitEl.workoutList.innerHTML = '';
+  fitEl.workoutEmpty.hidden = list.length > 0;
+  list.forEach((exercise, index) => {
+    const li = document.createElement('li');
+    li.className = 'workout-item';
+    const meta = `${BODY_PART_LABELS[exercise.bodyPart] || 'Exercise'} · ${formatSets(exercise.sets)}`;
+    li.innerHTML =
+      `<div class="workout-art">${exerciseArt(exercise.bodyPart, settings.profileSex)}</div>` +
+      `<div class="workout-main">` +
+      `<div class="workout-name">${escapeHtml(exercise.name || 'Exercise')}</div>` +
+      `<div class="workout-meta">${escapeHtml(meta)}</div>` +
+      `</div>` +
+      `<div class="meal-tools">` +
+      `<button class="meal-edit" type="button" data-workout-edit="${index}" aria-label="Edit ${escapeHtml(exercise.name || 'exercise')}">${PENCIL_ICON}</button>` +
+      `<button class="meal-delete" type="button" data-workout-delete="${index}" aria-label="Delete ${escapeHtml(exercise.name || 'exercise')}">${TRASH_ICON}</button>` +
+      `</div>`;
+    fitEl.workoutList.appendChild(li);
+  });
+  updateWorkoutBonusHint();
+}
+
+/* ---------- rendering: progress charts ---------- */
+
+function progressExerciseNames() {
+  const map = new Map();
+  allWorkoutEntries().forEach(({ exercise }) => {
+    const name = String(exercise.name || '').trim();
+    if (!name) return;
+    const key = name.toLowerCase();
+    const entry = map.get(key) || { name, count: 0 };
+    entry.count += 1;
+    map.set(key, entry);
+  });
+  return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).map((item) => item.name);
+}
+
+function exerciseProgressSeries(name) {
+  const target = String(name || '')
+    .trim()
+    .toLowerCase();
+  const series = [];
+  if (!target) return series;
+  Object.keys(workouts)
+    .sort()
+    .forEach((dateKey) => {
+      const matches = workoutsFor(dateKey).filter(
+        (exercise) =>
+          String(exercise.name || '')
+            .trim()
+            .toLowerCase() === target
+      );
+      if (!matches.length) return;
+      let maxWeight = 0;
+      let totalReps = 0;
+      matches.forEach((exercise) => {
+        (exercise.sets || []).forEach((set) => {
+          maxWeight = Math.max(maxWeight, safeNumber(set && set.weight, 500));
+          totalReps += safeNumber(set && set.reps, 500);
+        });
+      });
+      series.push({ dateKey, maxWeight, totalReps });
+    });
+  return series;
+}
+
+function renderLineChart(container, points, unit) {
+  if (!container) return;
+  if (!points || !points.length) {
+    container.innerHTML = '<p class="hint">No data yet.</p>';
+    return;
+  }
+  const width = 320;
+  const height = 150;
+  const padL = 36;
+  const padR = 12;
+  const padT = 12;
+  const padB = 24;
+  const values = points.map((point) => point.value);
+  let min = Math.min(...values);
+  let max = Math.max(...values);
+  if (min === max) {
+    min = Math.max(0, min - (min ? Math.abs(min) * 0.1 : 1));
+    max += max ? Math.abs(max) * 0.1 : 1;
+  }
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+  const xAt = (index) => padL + (points.length === 1 ? plotW / 2 : (index / (points.length - 1)) * plotW);
+  const yAt = (value) => padT + (1 - (value - min) / (max - min)) * plotH;
+  const coords = points.map((point, index) => [xAt(index), yAt(point.value)]);
+  const line = coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const grid = [min, (min + max) / 2, max]
+    .map((value) => {
+      const y = yAt(value);
+      return (
+        `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${width - padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1"/>` +
+        `<text x="${padL - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" class="chart-label">${escapeHtml(
+          formatNumber(value, 0)
+        )}</text>`
+      );
+    })
+    .join('');
+  const dots = coords
+    .map(
+      ([x, y], index) =>
+        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6" fill="var(--accent)"><title>${escapeHtml(
+          points[index].label
+        )}: ${escapeHtml(formatNumber(points[index].value, points[index].value % 1 ? 1 : 0))} ${escapeHtml(unit)}</title></circle>`
+    )
+    .join('');
+  const labels = [points[0], points[points.length - 1]]
+    .filter((point, index, arr) => point && (index === 0 || arr.length > 1))
+    .map((point, index, arr) => {
+      const isFirst = index === 0;
+      const x = isFirst ? padL : width - padR;
+      return `<text x="${x}" y="${height - 6}" text-anchor="${isFirst ? 'start' : 'end'}" class="chart-label">${escapeHtml(
+        point.label
+      )}</text>`;
+    })
+    .join('');
+  container.innerHTML =
+    `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Progress graph">` +
+    grid +
+    `<polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+    dots +
+    labels +
+    `</svg>`;
+}
+
+function renderProgressPanel() {
+  if (!fitEl.progressExercise) return;
+  const names = progressExerciseNames();
+  if (!names.length) {
+    fitEl.progressExercise.innerHTML = '';
+    fitEl.progressSummary.textContent = '';
+    fitEl.progressCharts.hidden = true;
+    fitEl.progressEmpty.hidden = false;
+    return;
+  }
+  if (!names.includes(progressExerciseSelection)) progressExerciseSelection = names[0];
+  fitEl.progressExercise.innerHTML = names
+    .map(
+      (name) =>
+        `<option value="${escapeHtml(name)}"${name === progressExerciseSelection ? ' selected' : ''}>${escapeHtml(
+          name
+        )}</option>`
+    )
+    .join('');
+  const series = exerciseProgressSeries(progressExerciseSelection);
+  fitEl.progressEmpty.hidden = true;
+  fitEl.progressCharts.hidden = false;
+  const bestWeight = series.reduce((max, item) => Math.max(max, item.maxWeight), 0);
+  const bestReps = series.reduce((max, item) => Math.max(max, item.totalReps), 0);
+  fitEl.progressSummary.innerHTML =
+    `<span><strong>${series.length}</strong> sessions</span>` +
+    `<span>Best weight <strong>${escapeHtml(formatNumber(bestWeight, bestWeight % 1 ? 1 : 0))} kg</strong></span>` +
+    `<span>Best reps <strong>${escapeHtml(formatNumber(bestReps, 0))}</strong></span>`;
+  renderLineChart(
+    fitEl.progressWeightChart,
+    series.map((item) => ({ label: item.dateKey.slice(5), value: item.maxWeight })),
+    'kg'
+  );
+  renderLineChart(
+    fitEl.progressRepsChart,
+    series.map((item) => ({ label: item.dateKey.slice(5), value: item.totalReps })),
+    'reps'
+  );
+}
+
+/* ---------- rendering: weight ---------- */
+
+function renderWeightPanel() {
+  if (!fitEl.weightList) return;
+  if (!fitEl.weightDate.value) fitEl.weightDate.value = todayKey();
+  fitEl.weightDate.max = todayKey();
+  const entries = Object.keys(weights)
+    .map((dateKey) => ({ dateKey, value: sanitizeWeightValue(weights[dateKey]) }))
+    .filter((item) => item.value !== null)
+    .sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+  const latest = entries[entries.length - 1];
+  const previous = entries[entries.length - 2];
+  if (latest) {
+    const change = previous ? latest.value - previous.value : 0;
+    const changeText = previous
+      ? change === 0
+        ? 'No change'
+        : `${change > 0 ? '+' : '−'}${formatNumber(Math.abs(change), 1)} kg vs previous`
+      : 'First entry';
+    fitEl.weightSummary.innerHTML =
+      `<span class="weight-now">${escapeHtml(formatNumber(latest.value, 1))} kg</span>` +
+      `<span class="hint">${escapeHtml(changeText)}</span>`;
+  } else {
+    fitEl.weightSummary.textContent = '';
+  }
+  fitEl.weightEmpty.hidden = entries.length > 0;
+  renderLineChart(
+    fitEl.weightChart,
+    entries.map((item) => ({ label: item.dateKey.slice(5), value: item.value })),
+    'kg'
+  );
+  fitEl.weightList.innerHTML = entries
+    .slice()
+    .reverse()
+    .map(
+      (item) =>
+        `<li class="weight-item"><span>${escapeHtml(dateSubLabel(item.dateKey))}</span><strong>${escapeHtml(
+          formatNumber(item.value, 1)
+        )} kg</strong><button class="meal-delete" type="button" data-weight-delete="${escapeHtml(
+          item.dateKey
+        )}" aria-label="Delete weight for ${escapeHtml(item.dateKey)}">${TRASH_ICON}</button></li>`
+    )
+    .join('');
+}
+
+function saveWeightEntry() {
+  const dateKey = fitEl.weightDate.value || todayKey();
+  if (!isValidDateKey(dateKey)) {
+    toast('Pick a valid date first.');
+    return;
+  }
+  const value = sanitizeWeightValue(fitEl.weightInput.value);
+  if (value === null) {
+    toast('Enter a weight between 20 and 500 kg.');
+    return;
+  }
+  weights[dateKey] = value;
+  saveWeights();
+  fitEl.weightInput.value = '';
+  renderAll();
+  toast('Weight saved');
+}
+
+function deleteWeightEntry(dateKey) {
+  if (!(dateKey in weights)) return;
+  delete weights[dateKey];
+  saveWeights();
+  renderAll();
+  toast('Weight entry deleted');
+}
+
+/* ---------- progress photos (IndexedDB) ---------- */
+
+function openPhotoDb() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('no indexedDB'));
+      return;
+    }
+    const request = indexedDB.open(PHOTO_DB, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(PHOTO_STORE)) {
+        request.result.createObjectStore(PHOTO_STORE, { keyPath: 'id' });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('photo db open failed'));
+  });
+}
+
+function photoDbAll() {
+  return openPhotoDb().then(
+    (db) =>
+      new Promise((resolve, reject) => {
+        const tx = db.transaction(PHOTO_STORE, 'readonly');
+        const request = tx.objectStore(PHOTO_STORE).getAll();
+        request.onsuccess = () => {
+          const result = Array.isArray(request.result) ? request.result : [];
+          tx.oncomplete = () => {
+            db.close();
+            resolve(result);
+          };
+        };
+        request.onerror = () => {
+          db.close();
+          reject(request.error || new Error('photo list failed'));
+        };
+      })
+  );
+}
+
+function photoDbPut(record) {
+  return openPhotoDb().then(
+    (db) =>
+      new Promise((resolve, reject) => {
+        const tx = db.transaction(PHOTO_STORE, 'readwrite');
+        tx.objectStore(PHOTO_STORE).put(record);
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => {
+          db.close();
+          reject(tx.error || new Error('photo save failed'));
+        };
+      })
+  );
+}
+
+function photoDbDelete(id) {
+  return openPhotoDb().then(
+    (db) =>
+      new Promise((resolve, reject) => {
+        const tx = db.transaction(PHOTO_STORE, 'readwrite');
+        tx.objectStore(PHOTO_STORE).delete(id);
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => {
+          db.close();
+          reject(tx.error || new Error('photo delete failed'));
+        };
+      })
+  );
+}
+
+async function ensurePhotosLoaded() {
+  if (photosLoaded) return progressPhotos;
+  try {
+    const list = await photoDbAll();
+    progressPhotos = list
+      .filter((item) => item && item.id && typeof item.dataUrl === 'string')
+      .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+  } catch {
+    progressPhotos = [];
+  }
+  photosLoaded = true;
+  return progressPhotos;
+}
+
+function renderPhotoAnalysis() {
+  if (!fitEl.photoAnalysis) return;
+  const analyzed = progressPhotos
+    .slice()
+    .reverse()
+    .find((photo) => photo.analysis && typeof photo.analysis === 'object');
+  if (!analyzed) {
+    fitEl.photoAnalysis.hidden = true;
+    fitEl.photoAnalysis.innerHTML = '';
+    return;
+  }
+  const analysis = analyzed.analysis;
+  const partRows = BODY_PARTS.filter((part) => analysis.parts && analysis.parts[part])
+    .map(
+      (part) =>
+        `<div class="progress-part"><span class="progress-part-name">${escapeHtml(
+          BODY_PART_LABELS[part]
+        )}</span><span>${escapeHtml(analysis.parts[part])}</span></div>`
+    )
+    .join('');
+  fitEl.photoAnalysis.hidden = false;
+  fitEl.photoAnalysis.innerHTML =
+    `<div class="photo-analysis-head"><span class="section-title">Progress check</span><span class="hint">${escapeHtml(
+      dateSubLabel(analyzed.date || todayKey())
+    )}</span></div>` +
+    (analysis.summary ? `<p class="photo-summary">${escapeHtml(analysis.summary)}</p>` : '') +
+    (partRows ? `<div class="progress-parts">${partRows}</div>` : '') +
+    (analysis.suggestions && analysis.suggestions.length
+      ? `<ul class="progress-suggestions">${analysis.suggestions
+          .map((item) => `<li>${escapeHtml(item)}</li>`)
+          .join('')}</ul>`
+      : '');
+}
+
+function renderPhotosPanel() {
+  if (!fitEl.photoList) return;
+  const sorted = progressPhotos
+    .slice()
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  fitEl.photoEmpty.hidden = sorted.length > 0;
+  fitEl.analyzePhotosBtn.disabled = sorted.length === 0 || photoAnalysisBusy;
+  fitEl.analyzePhotosBtn.textContent = photoAnalysisBusy ? 'Analyzing…' : 'Analyze progress';
+  fitEl.photoList.innerHTML = '';
+  sorted.forEach((photo) => {
+    const card = document.createElement('div');
+    card.className = 'photo-card';
+    const when = photo.createdAt ? new Date(photo.createdAt) : parseKey(photo.date || todayKey());
+    const whenText = Number.isNaN(when.getTime())
+      ? photo.date || ''
+      : when.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    card.innerHTML =
+      `<img class="photo-thumb" src="${escapeHtml(photo.dataUrl)}" alt="Progress photo ${escapeHtml(whenText)}">` +
+      `<div class="photo-card-main"><div class="photo-date">${escapeHtml(whenText)}</div>` +
+      (photo.analysis && photo.analysis.summary
+        ? `<div class="photo-mini">${escapeHtml(photo.analysis.summary)}</div>`
+        : '<div class="photo-mini">No analysis yet</div>') +
+      `</div>` +
+      `<button class="meal-delete" type="button" data-photo-delete="${escapeHtml(photo.id)}" aria-label="Delete progress photo">${TRASH_ICON}</button>`;
+    fitEl.photoList.appendChild(card);
+  });
+  renderPhotoAnalysis();
+}
+
+async function addProgressPhoto(file) {
+  try {
+    const dataUrl = await compressImage(file);
+    const record = {
+      id: workoutId(),
+      date: todayKey(),
+      createdAt: new Date().toISOString(),
+      dataUrl,
+      note: '',
+      analysis: null,
+    };
+    await photoDbPut(record);
+    progressPhotos.push(record);
+    progressPhotos.sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+    renderPhotosPanel();
+    toast('Progress photo saved');
+  } catch (err) {
+    toast((err && err.message) || 'Could not save that photo.');
+  }
+}
+
+async function deleteProgressPhoto(id) {
+  try {
+    await photoDbDelete(id);
+    progressPhotos = progressPhotos.filter((photo) => photo.id !== id);
+    renderPhotosPanel();
+    toast('Progress photo deleted');
+  } catch {
+    toast('Could not delete that photo.');
+  }
+}
+
+async function analyzeProgressPhoto() {
+  if (photoAnalysisBusy) return;
+  if (!progressPhotos.length) {
+    toast('Add a progress photo first.');
+    return;
+  }
+  const sorted = progressPhotos
+    .slice()
+    .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+  const latest = sorted[sorted.length - 1];
+  const previous = sorted[sorted.length - 2] || null;
+  photoAnalysisBusy = true;
+  renderPhotosPanel();
+  try {
+    const analysis = await analyzeProgressPhotos({
+      currentDataUrl: latest.dataUrl,
+      previousDataUrl: previous ? previous.dataUrl : null,
+    });
+    latest.analysis = analysis;
+    await photoDbPut(latest);
+    photoAnalysisBusy = false;
+    renderPhotosPanel();
+    toast('Progress analyzed');
+  } catch (err) {
+    photoAnalysisBusy = false;
+    renderPhotosPanel();
+    toast((err && err.message) || 'Progress analysis failed.');
+  }
+}
+
+/* ---------- exercise picker + editor ---------- */
+
+function setPickerPart(part) {
+  pickerPart = BODY_PARTS.includes(part) ? part : 'arms';
+  document.querySelectorAll('input[name="exercisePart"]').forEach((radio) => {
+    radio.checked = radio.value === pickerPart;
+  });
+}
+
+function renderExerciseGrid() {
+  pickerExercises = EXERCISE_CATALOG.filter((exercise) => exercise.bodyPart === pickerPart);
+  fitEl.exerciseGrid.innerHTML = pickerExercises
+    .map((exercise, index) => {
+      const history = exerciseHistory(exercise.name);
+      const last = history ? `Last: ${formatSets(history.exercise.sets)}` : '';
+      return (
+        `<button type="button" class="exercise-card" data-pick-index="${index}">` +
+        `${exerciseArt(exercise.bodyPart, settings.profileSex)}` +
+        `<span class="exercise-card-name">${escapeHtml(exercise.name)}</span>` +
+        (last ? `<span class="exercise-card-last">${escapeHtml(last)}</span>` : '') +
+        `</button>`
+      );
+    })
+    .join('');
+}
+
+function openExercisePicker() {
+  setPickerPart(pickerPart);
+  renderExerciseGrid();
+  if (!fitEl.exercisePickerDialog.open) fitEl.exercisePickerDialog.showModal();
+}
+
+function setExerciseEditorPart(part) {
+  const chosen = BODY_PARTS.includes(part) ? part : 'arms';
+  document.querySelectorAll('input[name="editExercisePart"]').forEach((radio) => {
+    radio.checked = radio.value === chosen;
+  });
+}
+
+function getExerciseEditorPart() {
+  const checked = document.querySelector('input[name="editExercisePart"]:checked');
+  return checked && BODY_PARTS.includes(checked.value) ? checked.value : 'arms';
+}
+
+function setRowHtml(set, index) {
+  const reps = Math.round(clampWorkoutNumber(set && set.reps, 0, 500));
+  const weight = clampWorkoutNumber(set && set.weight, 0, 500);
+  return (
+    `<div class="set-row" data-set-row>` +
+    `<span class="set-index">${index + 1}</span>` +
+    `<label class="set-field"><span>Reps</span><input type="number" inputmode="numeric" min="0" max="500" step="1" data-set-reps value="${reps}"></label>` +
+    `<label class="set-field"><span>kg</span><input type="number" inputmode="decimal" min="0" max="500" step="0.5" data-set-weight value="${weight}"></label>` +
+    `<button class="meal-delete set-remove" type="button" data-remove-set aria-label="Remove set">${TRASH_ICON}</button>` +
+    `</div>`
+  );
+}
+
+function renumberSetRows() {
+  fitEl.setList.querySelectorAll('[data-set-row]').forEach((row, index) => {
+    const label = row.querySelector('.set-index');
+    if (label) label.textContent = String(index + 1);
+  });
+}
+
+function renderSetRows(sets) {
+  const list = Array.isArray(sets) && sets.length ? sets : [{ reps: 10, weight: 0 }];
+  fitEl.setList.innerHTML = list.map((set, index) => setRowHtml(set, index)).join('');
+  renumberSetRows();
+}
+
+function readSetRows() {
+  return [...fitEl.setList.querySelectorAll('[data-set-row]')].map((row) => ({
+    reps: Math.round(clampWorkoutNumber(row.querySelector('[data-set-reps]').value, 0, 500)),
+    weight: clampWorkoutNumber(row.querySelector('[data-set-weight]').value, 0, 500),
+  }));
+}
+
+function openExerciseEditor({ dateKey = workoutDate, index = null, name = '', bodyPart = 'arms' }) {
+  const existing = index != null ? workoutsFor(dateKey)[index] : null;
+  exerciseEditor = {
+    dateKey,
+    index,
+    existingId: existing ? existing.id : null,
+  };
+  const history = !existing && name ? exerciseHistory(name) : null;
+  const sets =
+    existing && Array.isArray(existing.sets) && existing.sets.length
+      ? existing.sets
+      : history && Array.isArray(history.exercise.sets) && history.exercise.sets.length
+        ? history.exercise.sets
+        : [
+            { reps: 10, weight: 0 },
+            { reps: 10, weight: 0 },
+            { reps: 10, weight: 0 },
+          ];
+  fitEl.exerciseTitle.textContent = existing ? 'Edit exercise' : 'Add exercise';
+  fitEl.exerciseName.value = existing ? existing.name : name;
+  fitEl.exerciseSave.textContent = existing ? 'Save changes' : 'Add to workout';
+  setExerciseEditorPart(existing ? existing.bodyPart : bodyPart);
+  renderSetRows(sets);
+  if (history) {
+    fitEl.exerciseLastHint.hidden = false;
+    fitEl.exerciseLastHint.textContent = `Last time (${dateLabel(history.dateKey)}): ${formatSets(history.exercise.sets)}. Try to beat it!`;
+  } else {
+    fitEl.exerciseLastHint.hidden = true;
+    fitEl.exerciseLastHint.textContent = '';
+  }
+  if (!fitEl.exerciseDialog.open) fitEl.exerciseDialog.showModal();
+}
+
+function saveExerciseEditor() {
+  if (!exerciseEditor) return;
+  const name = fitEl.exerciseName.value.trim().slice(0, 80) || 'Exercise';
+  const bodyPart = getExerciseEditorPart();
+  const sets = readSetRows();
+  const exercise = normalizeExercise({
+    id: exerciseEditor.existingId || workoutId(),
+    name,
+    bodyPart,
+    sets: sets.length ? sets : [{ reps: 10, weight: 0 }],
+    createdAt: new Date().toISOString(),
+  });
+  if (!Array.isArray(workouts[exerciseEditor.dateKey])) workouts[exerciseEditor.dateKey] = [];
+  const list = workouts[exerciseEditor.dateKey];
+  if (exerciseEditor.index != null && list[exerciseEditor.index]) {
+    list[exerciseEditor.index] = { ...list[exerciseEditor.index], ...exercise };
+  } else {
+    list.push(exercise);
+  }
+  saveWorkouts();
+  const updated = exerciseEditor.index != null;
+  exerciseEditor = null;
+  fitEl.exerciseDialog.close();
+  renderAll();
+  toast(updated ? 'Exercise updated' : 'Exercise added');
+}
+
+function deleteWorkoutExercise(dateKey, index) {
+  const list = workoutsFor(dateKey);
+  const removed = list[index];
+  if (!removed) return;
+  const next = list.slice();
+  next.splice(index, 1);
+  if (next.length) workouts[dateKey] = next;
+  else delete workouts[dateKey];
+  saveWorkouts();
+  renderAll();
+  toast('Exercise removed', {
+    actionLabel: 'Undo',
+    duration: 6000,
+    onAction: () => {
+      const current = workoutsFor(dateKey).slice();
+      current.splice(Math.min(index, current.length), 0, removed);
+      workouts[dateKey] = current;
+      saveWorkouts();
+      renderAll();
+      toast('Exercise restored');
+    },
+  });
+}
+
+/* ---------- AI workout analyze/upload ---------- */
+
+function resetWorkoutAiDialog() {
+  pendingWorkoutFile = null;
+  fitEl.workoutAiInput.value = '';
+  fitEl.workoutAiFile.value = '';
+  fitEl.workoutAiError.hidden = true;
+  fitEl.workoutAiErrorText.textContent = '';
+  fitEl.workoutAiSubmit.disabled = false;
+  fitEl.workoutAiSubmit.textContent = 'Analyze workout';
+  fitEl.workoutAiFileHint.textContent =
+    'Paste text or upload any workout file or photo (CSV, JSON, notes, screenshot). The AI organizes it into exercises with sets.';
+}
+
+function openWorkoutAiDialog() {
+  resetWorkoutAiDialog();
+  if (!fitEl.workoutAiDialog.open) fitEl.workoutAiDialog.showModal();
+}
+
+async function handleWorkoutFile(file) {
+  if (!file) return;
+  try {
+    if ((file.type || '').startsWith('image/')) {
+      const dataUrl = await compressImage(file);
+      pendingWorkoutFile = { name: file.name, dataUrl };
+      fitEl.workoutAiFileHint.textContent = `Photo attached: ${file.name}`;
+    } else {
+      const text = await file.text();
+      pendingWorkoutFile = { name: file.name, text: text.slice(0, LIMITS.workoutFile) };
+      fitEl.workoutAiFileHint.textContent = `File loaded: ${file.name}`;
+    }
+  } catch (err) {
+    pendingWorkoutFile = null;
+    fitEl.workoutAiFileHint.textContent = (err && err.message) || 'Could not read that file.';
+  }
+}
+
+async function submitWorkoutAi() {
+  const description = fitEl.workoutAiInput.value.trim().slice(0, LIMITS.workoutText);
+  if (!description && !pendingWorkoutFile) {
+    fitEl.workoutAiErrorText.textContent = 'Describe or upload a workout first.';
+    fitEl.workoutAiError.hidden = false;
+    return;
+  }
+  fitEl.workoutAiError.hidden = true;
+  fitEl.workoutAiSubmit.disabled = true;
+  fitEl.workoutAiSubmit.textContent = 'Analyzing…';
+  try {
+    const exercises = await analyzeWorkout({
+      description,
+      fileText: pendingWorkoutFile && pendingWorkoutFile.text,
+      dataUrl: pendingWorkoutFile && pendingWorkoutFile.dataUrl,
+    });
+    const added = exercises.map((exercise) => ({
+      ...exercise,
+      id: workoutId(),
+      createdAt: new Date().toISOString(),
+    }));
+    if (!Array.isArray(workouts[workoutDate])) workouts[workoutDate] = [];
+    workouts[workoutDate].push(...added);
+    saveWorkouts();
+    const dateKey = workoutDate;
+    const ids = new Set(added.map((exercise) => exercise.id));
+    fitEl.workoutAiDialog.close();
+    renderAll();
+    const label = added.length === 1 ? 'Added 1 exercise' : `Added ${added.length} exercises`;
+    toast(label, {
+      actionLabel: 'Undo',
+      duration: 6000,
+      onAction: () => {
+        const next = workoutsFor(dateKey).filter((exercise) => !ids.has(exercise.id));
+        if (next.length) workouts[dateKey] = next;
+        else delete workouts[dateKey];
+        saveWorkouts();
+        renderAll();
+        toast('Workout removed');
+      },
+    });
+  } catch (err) {
+    fitEl.workoutAiSubmit.disabled = false;
+    fitEl.workoutAiSubmit.textContent = 'Analyze workout';
+    fitEl.workoutAiErrorText.textContent = (err && err.message) || 'Workout analysis failed.';
+    fitEl.workoutAiError.hidden = false;
+  }
+}
+
+/* ---------- view wiring ---------- */
+
+function setFitnessTab(tab) {
+  fitnessTab = ['workouts', 'progress', 'weight', 'photos'].includes(tab) ? tab : 'workouts';
+  document.querySelectorAll('input[name="fitnessTab"]').forEach((radio) => {
+    radio.checked = radio.value === fitnessTab;
+  });
+  Object.keys(fitEl.panels).forEach((key) => {
+    if (fitEl.panels[key]) fitEl.panels[key].hidden = key !== fitnessTab;
+  });
+}
+
+function renderFitness() {
+  if (!fitEl.view) return;
+  setFitnessTab(fitnessTab);
+  if (fitnessTab === 'workouts') renderWorkoutPanel();
+  else if (fitnessTab === 'progress') renderProgressPanel();
+  else if (fitnessTab === 'weight') renderWeightPanel();
+  else if (fitnessTab === 'photos') {
+    renderPhotosPanel();
+    if (!photosLoaded) {
+      ensurePhotosLoaded().then(() => {
+        if (fitnessTab === 'photos') renderPhotosPanel();
+      });
+    }
+  }
+  updateWorkoutBonusHint();
+}
+
+function setupFitness() {
+  if (!fitEl.view) return;
+  fitEl.weightDate.value = todayKey();
+  fitEl.weightDate.max = todayKey();
+
+  el.fitnessBtn.addEventListener('click', () => setView(view === 'fitness' ? 'day' : 'fitness'));
+  fitEl.prevDay.addEventListener('click', () => {
+    if (workoutDate <= MIN_DATE_KEY) return;
+    workoutDate = shiftKey(workoutDate, -1);
+    renderWorkoutPanel();
+  });
+  fitEl.nextDay.addEventListener('click', () => {
+    if (workoutDate >= todayKey()) return;
+    workoutDate = shiftKey(workoutDate, 1);
+    renderWorkoutPanel();
+  });
+  document.querySelectorAll('input[name="fitnessTab"]').forEach((radio) => {
+    radio.addEventListener('change', () => {
+      if (radio.checked) {
+        setFitnessTab(radio.value);
+        renderFitness();
+      }
+    });
+  });
+
+  fitEl.addExerciseBtn.addEventListener('click', openExercisePicker);
+  fitEl.aiWorkoutBtn.addEventListener('click', openWorkoutAiDialog);
+
+  fitEl.workoutList.addEventListener('click', (event) => {
+    const editButton = event.target.closest('[data-workout-edit]');
+    if (editButton) {
+      const index = Number(editButton.getAttribute('data-workout-edit'));
+      const existing = workoutsFor(workoutDate)[index];
+      if (existing) openExerciseEditor({ dateKey: workoutDate, index });
+      return;
+    }
+    const deleteButton = event.target.closest('[data-workout-delete]');
+    if (deleteButton) deleteWorkoutExercise(workoutDate, Number(deleteButton.getAttribute('data-workout-delete')));
+  });
+
+  fitEl.progressExercise.addEventListener('change', () => {
+    progressExerciseSelection = fitEl.progressExercise.value;
+    renderProgressPanel();
+  });
+
+  fitEl.saveWeightBtn.addEventListener('click', saveWeightEntry);
+  fitEl.weightInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      saveWeightEntry();
+    }
+  });
+  fitEl.weightList.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-weight-delete]');
+    if (button) deleteWeightEntry(button.getAttribute('data-weight-delete'));
+  });
+
+  fitEl.progressPhotoInput.addEventListener('change', () => {
+    const file = fitEl.progressPhotoInput.files && fitEl.progressPhotoInput.files[0];
+    fitEl.progressPhotoInput.value = '';
+    if (file) addProgressPhoto(file);
+  });
+  fitEl.analyzePhotosBtn.addEventListener('click', analyzeProgressPhoto);
+  fitEl.photoList.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-photo-delete]');
+    if (button) deleteProgressPhoto(button.getAttribute('data-photo-delete'));
+  });
+
+  fitEl.exercisePickerClose.addEventListener('click', () => fitEl.exercisePickerDialog.close());
+  document.querySelectorAll('input[name="exercisePart"]').forEach((radio) => {
+    radio.addEventListener('change', () => {
+      if (radio.checked) {
+        setPickerPart(radio.value);
+        renderExerciseGrid();
+      }
+    });
+  });
+  fitEl.exerciseGrid.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-pick-index]');
+    if (!button) return;
+    const picked = pickerExercises[Number(button.getAttribute('data-pick-index'))];
+    if (!picked) return;
+    fitEl.exercisePickerDialog.close();
+    openExerciseEditor({ dateKey: workoutDate, name: picked.name, bodyPart: picked.bodyPart });
+  });
+  fitEl.customExerciseBtn.addEventListener('click', () => {
+    fitEl.exercisePickerDialog.close();
+    openExerciseEditor({ dateKey: workoutDate, name: '', bodyPart: pickerPart });
+  });
+
+  fitEl.exerciseClose.addEventListener('click', () => fitEl.exerciseDialog.close());
+  fitEl.exerciseCancel.addEventListener('click', () => fitEl.exerciseDialog.close());
+  fitEl.exerciseDialog.addEventListener('close', () => {
+    exerciseEditor = null;
+  });
+  fitEl.addSetBtn.addEventListener('click', () => {
+    const rows = fitEl.setList.querySelectorAll('[data-set-row]');
+    const lastRow = rows[rows.length - 1];
+    const lastReps = lastRow ? lastRow.querySelector('[data-set-reps]').value : 10;
+    const lastWeight = lastRow ? lastRow.querySelector('[data-set-weight]').value : 0;
+    fitEl.setList.insertAdjacentHTML(
+      'beforeend',
+      setRowHtml({ reps: lastReps || 10, weight: lastWeight || 0 }, rows.length)
+    );
+    renumberSetRows();
+  });
+  fitEl.setList.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-remove-set]');
+    if (!button) return;
+    const rows = fitEl.setList.querySelectorAll('[data-set-row]');
+    if (rows.length <= 1) return;
+    button.closest('[data-set-row]').remove();
+    renumberSetRows();
+  });
+  fitEl.exerciseForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    saveExerciseEditor();
+  });
+
+  fitEl.workoutAiClose.addEventListener('click', () => fitEl.workoutAiDialog.close());
+  fitEl.workoutAiCancel.addEventListener('click', () => fitEl.workoutAiDialog.close());
+  fitEl.workoutAiDialog.addEventListener('close', () => {
+    pendingWorkoutFile = null;
+  });
+  fitEl.workoutAiFile.addEventListener('change', () => {
+    const file = fitEl.workoutAiFile.files && fitEl.workoutAiFile.files[0];
+    if (file) handleWorkoutFile(file);
+  });
+  fitEl.workoutAiForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submitWorkoutAi();
+  });
+}

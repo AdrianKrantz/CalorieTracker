@@ -37,7 +37,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=45">
+  <link rel="stylesheet" href="styles.css?v=46">
 </head>
 <body>
   <div id="seasonBackdrop" class="season-backdrop" hidden aria-hidden="true"></div>
@@ -49,6 +49,9 @@
       </div>
       <div class="topbar-actions">
         <button id="installBtn" class="chip-btn" type="button" hidden>Install app</button>
+        <button id="fitnessBtn" class="icon-btn" type="button" aria-label="Fitness and workouts">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h2V7h3v10H6v-2H4v2H2v-6h2V9zm16 0h-2V7h-3v10h3v-2h2v2h2v-6h-2V9zM9 11h6v2H9v-2z"/></svg>
+        </button>
         <button id="monthBtn" class="icon-btn" type="button" aria-label="Month overview">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3V2zM4 9v11h16V9H4zm3 2h3v3H7v-3zm4 0h3v3h-3v-3zm4 0h2v3h-2v-3zM7 16h3v2H7v-2zm4 0h3v2h-3v-2z"/></svg>
         </button>
@@ -91,6 +94,7 @@
           <div class="bar"><div class="bar-fill cal" id="calBar"></div></div>
           <div class="meter-sub" id="calSub"></div>
         </div>
+        <div id="workoutBonusHint" class="meter-sub workout-bonus" hidden></div>
         <div class="meter" id="meterPro">
           <div class="meter-head">
             <span class="meter-name">Protein</span>
@@ -190,6 +194,95 @@
           <div class="month-grid" id="monthGrid"></div>
         </section>
         <p class="hint month-hint">Tap a day to open it. Each day shows its calories and how it compares to your daily goal.</p>
+      </section>
+
+      <section id="fitnessView" class="fitness-view" hidden aria-label="Fitness">
+        <div class="datebar">
+          <button id="fitPrevDay" class="icon-btn" type="button" aria-label="Previous day">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
+          </button>
+          <div class="date-label-wrap">
+            <div id="fitDateLabel" class="date-label">Today</div>
+            <div id="fitDateSub" class="date-sub"></div>
+          </div>
+          <button id="fitNextDay" class="icon-btn" type="button" aria-label="Next day">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4L13.2 12z"/></svg>
+          </button>
+        </div>
+
+        <div class="segment fitness-tabs" role="tablist" aria-label="Fitness sections">
+          <label><input class="sr-only" type="radio" name="fitnessTab" value="workouts" checked><span>Workout</span></label>
+          <label><input class="sr-only" type="radio" name="fitnessTab" value="progress"><span>Progress</span></label>
+          <label><input class="sr-only" type="radio" name="fitnessTab" value="weight"><span>Weight</span></label>
+          <label><input class="sr-only" type="radio" name="fitnessTab" value="photos"><span>Photos</span></label>
+        </div>
+
+        <div id="fitnessWorkouts" class="fitness-panel">
+          <section class="card burn-card" aria-label="Workout calorie budget">
+            <div class="meter-head">
+              <span class="meter-name">Workout burn</span>
+              <span class="meter-value" id="burnKcal">0 kcal</span>
+            </div>
+            <div class="meter-sub" id="burnHint">Log a workout to see your suggested calorie budget and deficit.</div>
+          </section>
+          <div class="fitness-actions">
+            <button id="addExerciseBtn" class="btn primary" type="button">Add exercise</button>
+            <button id="aiWorkoutBtn" class="btn secondary" type="button">AI / upload</button>
+          </div>
+          <section class="workout-section" aria-label="Logged exercises">
+            <h2 class="section-title">Workout</h2>
+            <ul id="workoutList" class="workout-list"></ul>
+            <p id="workoutEmpty" class="empty-state" hidden>No exercises yet. Add one or describe your workout.</p>
+          </section>
+        </div>
+
+        <div id="fitnessProgress" class="fitness-panel" hidden>
+          <section class="card progress-panel" aria-label="Workout progress">
+            <label class="field"><span>Exercise</span>
+              <select id="progressExercise"></select>
+            </label>
+            <div id="progressSummary" class="progress-summary"></div>
+            <div id="progressCharts" class="progress-charts">
+              <div class="chart-card">
+                <h3 class="chart-title">Max weight (kg)</h3>
+                <div id="progressWeightChart" class="chart-box"></div>
+              </div>
+              <div class="chart-card">
+                <h3 class="chart-title">Total reps</h3>
+                <div id="progressRepsChart" class="chart-box"></div>
+              </div>
+            </div>
+            <p id="progressEmpty" class="empty-state" hidden>Log a workout to see progress graphs.</p>
+          </section>
+        </div>
+
+        <div id="fitnessWeight" class="fitness-panel" hidden>
+          <section class="card weight-panel" aria-label="Weight tracker">
+            <div class="field-grid">
+              <label class="field"><span>Date</span><input id="weightDate" type="date"></label>
+              <label class="field"><span>Weight (kg)</span><input id="weightInput" type="number" inputmode="decimal" min="20" max="500" step="0.1" placeholder="0"></label>
+            </div>
+            <button id="saveWeightBtn" class="btn primary" type="button">Save weight</button>
+            <div id="weightSummary" class="weight-summary"></div>
+            <div id="weightChart" class="chart-box"></div>
+            <ul id="weightList" class="weight-list"></ul>
+            <p id="weightEmpty" class="empty-state" hidden>No weight entries yet.</p>
+          </section>
+        </div>
+
+        <div id="fitnessPhotos" class="fitness-panel" hidden>
+          <section class="card photo-panel" aria-label="Progress photos">
+            <input id="progressPhotoInput" class="sr-only" type="file" accept="image/*">
+            <div class="fitness-actions">
+              <label class="btn primary" for="progressPhotoInput">Add progress photo</label>
+              <button id="analyzePhotosBtn" class="btn secondary" type="button">Analyze progress</button>
+            </div>
+            <p class="hint">Take or upload a photo. The AI compares it with your previous photo and points out which areas are changing.</p>
+            <div id="photoAnalysis" class="photo-analysis" hidden></div>
+            <div id="photoList" class="photo-list"></div>
+            <p id="photoEmpty" class="empty-state" hidden>No progress photos yet.</p>
+          </section>
+        </div>
       </section>
     </main>
   </div>
@@ -325,6 +418,15 @@
       </div>
       <p id="themeLockHint" class="hint" hidden>🧡 King's Day: everything is orange today — your theme comes back afterwards.</p>
 
+      <h3 class="group-title">Profile</h3>
+      <div class="field">
+        <span>Exercise illustrations</span>
+        <div class="segment segment-2" role="radiogroup" aria-label="Exercise illustrations">
+          <label><input class="sr-only" type="radio" name="profileSex" value="woman" checked><span>Woman</span></label>
+          <label><input class="sr-only" type="radio" name="profileSex" value="man"><span>Man</span></label>
+        </div>
+      </div>
+
       <h3 class="group-title">Display</h3>
       <div class="toggle-group">
         <label class="toggle-row" for="sSeasonalThemes">
@@ -348,6 +450,9 @@
           </span>
         </label>
       </div>
+
+      <h3 class="group-title">AI memory</h3>
+      <p id="habitSummary" class="hint"></p>
 
       <h3 class="group-title">AI provider</h3>
       <label class="field"><span>API key</span>
@@ -395,40 +500,115 @@
     </form>
   </dialog>
 
+  <dialog id="exercisePickerDialog" class="sheet" aria-labelledby="exercisePickerTitle">
+    <div class="sheet-body">
+      <header class="sheet-head">
+        <h2 id="exercisePickerTitle">Add exercise</h2>
+        <button id="exercisePickerClose" class="icon-btn small" type="button" aria-label="Close">&times;</button>
+      </header>
+      <div class="segment segment-5" role="radiogroup" aria-label="Body part">
+        <label><input class="sr-only" type="radio" name="exercisePart" value="arms" checked><span>Arms</span></label>
+        <label><input class="sr-only" type="radio" name="exercisePart" value="legs"><span>Legs</span></label>
+        <label><input class="sr-only" type="radio" name="exercisePart" value="back"><span>Back</span></label>
+        <label><input class="sr-only" type="radio" name="exercisePart" value="shoulders"><span>Shoulders</span></label>
+        <label><input class="sr-only" type="radio" name="exercisePart" value="chest"><span>Chest</span></label>
+      </div>
+      <div id="exerciseGrid" class="exercise-grid"></div>
+      <button id="customExerciseBtn" class="btn secondary" type="button">Custom exercise</button>
+    </div>
+  </dialog>
+
+  <dialog id="exerciseDialog" class="sheet" aria-labelledby="exerciseTitle">
+    <form id="exerciseForm" class="sheet-body" novalidate>
+      <header class="sheet-head">
+        <h2 id="exerciseTitle">Add exercise</h2>
+        <button id="exerciseClose" class="icon-btn small" type="button" aria-label="Close">&times;</button>
+      </header>
+      <label class="field"><span>Exercise name</span>
+        <input id="exerciseName" type="text" autocomplete="off" maxlength="80" placeholder="e.g. Bench Press">
+      </label>
+      <div class="field">
+        <span>Body part</span>
+        <div class="segment segment-5" role="radiogroup" aria-label="Body part">
+          <label><input class="sr-only" type="radio" name="editExercisePart" value="arms" checked><span>Arms</span></label>
+          <label><input class="sr-only" type="radio" name="editExercisePart" value="legs"><span>Legs</span></label>
+          <label><input class="sr-only" type="radio" name="editExercisePart" value="back"><span>Back</span></label>
+          <label><input class="sr-only" type="radio" name="editExercisePart" value="shoulders"><span>Shoulders</span></label>
+          <label><input class="sr-only" type="radio" name="editExercisePart" value="chest"><span>Chest</span></label>
+        </div>
+      </div>
+      <p id="exerciseLastHint" class="hint" hidden></p>
+      <div class="field">
+        <div class="field-head">
+          <span>Sets (reps × kg)</span>
+          <button id="addSetBtn" class="btn small secondary" type="button">+ Add set</button>
+        </div>
+        <div id="setList" class="set-list"></div>
+      </div>
+      <div class="sheet-actions">
+        <button id="exerciseCancel" class="btn secondary" type="button">Cancel</button>
+        <button id="exerciseSave" class="btn primary" type="submit">Add to workout</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="workoutAiDialog" class="sheet" aria-labelledby="workoutAiTitle">
+    <form id="workoutAiForm" class="sheet-body" novalidate>
+      <header class="sheet-head">
+        <h2 id="workoutAiTitle">AI workout</h2>
+        <button id="workoutAiClose" class="icon-btn small" type="button" aria-label="Close">&times;</button>
+      </header>
+      <label class="field"><span>Describe your workout</span>
+        <textarea id="workoutAiInput" rows="4" maxlength="2000" placeholder="Bench press 3x10 at 40kg, squats 4x8 at 60kg, bicep curls 3x12 at 10kg"></textarea>
+      </label>
+      <label class="btn small secondary" for="workoutAiFile">Upload workout file or photo</label>
+      <input id="workoutAiFile" class="sr-only" type="file" accept="*/*">
+      <p id="workoutAiFileHint" class="hint">Paste text or upload any workout file or photo (CSV, JSON, notes, screenshot). The AI organizes it into exercises with sets.</p>
+      <div id="workoutAiError" class="inline-error" hidden><p id="workoutAiErrorText"></p></div>
+      <div class="sheet-actions">
+        <button id="workoutAiCancel" class="btn secondary" type="button">Cancel</button>
+        <button id="workoutAiSubmit" class="btn primary" type="submit">Analyze workout</button>
+      </div>
+    </form>
+  </dialog>
+
   <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden>
     <span id="toastText"></span>
     <button id="toastAction" class="toast-action" type="button" hidden></button>
   </div>
 
-  <script src="js/utils.js?v=45" defer></script>
-  <script src="js/calendar.js?v=45" defer></script>
-  <script src="js/content.js?v=45" defer></script>
-  <script src="js/seasons/registry.js?v=45" defer></script>
-  <script src="js/seasons/christmas.js?v=45" defer></script>
-  <script src="js/seasons/new-year.js?v=45" defer></script>
-  <script src="js/seasons/kings-day.js?v=45" defer></script>
-  <script src="js/seasons/easter.js?v=45" defer></script>
-  <script src="js/seasons/lente.js?v=45" defer></script>
-  <script src="js/seasons/zomer.js?v=45" defer></script>
-  <script src="js/seasons/chaharshanbe-suri.js?v=45" defer></script>
-  <script src="js/seasons/nowruz.js?v=45" defer></script>
-  <script src="js/seasons/sizdah-bedar.js?v=45" defer></script>
-  <script src="js/seasons/yalda.js?v=45" defer></script>
-  <script src="js/seasons/sadeh.js?v=45" defer></script>
-  <script src="js/seasons/sepandarmazgan.js?v=45" defer></script>
-  <script src="js/seasons/mehregan.js?v=45" defer></script>
-  <script src="js/seasons/index.js?v=45" defer></script>
-  <script src="js/backup.js?v=45" defer></script>
-  <script src="js/theme.js?v=45" defer></script>
-  <script src="js/state.js?v=45" defer></script>
-  <script src="js/decor.js?v=45" defer></script>
-  <script src="js/ui.js?v=45" defer></script>
-  <script src="js/voice.js?v=45" defer></script>
-  <script src="js/celebrate.js?v=45" defer></script>
-  <script src="js/ai.js?v=45" defer></script>
-  <script src="js/editor.js?v=45" defer></script>
-  <script src="js/settings.js?v=45" defer></script>
-  <script src="js/app.js?v=45" defer></script>
+  <script src="js/utils.js?v=46" defer></script>
+  <script src="js/calendar.js?v=46" defer></script>
+  <script src="js/content.js?v=46" defer></script>
+  <script src="js/seasons/registry.js?v=46" defer></script>
+  <script src="js/seasons/christmas.js?v=46" defer></script>
+  <script src="js/seasons/new-year.js?v=46" defer></script>
+  <script src="js/seasons/kings-day.js?v=46" defer></script>
+  <script src="js/seasons/easter.js?v=46" defer></script>
+  <script src="js/seasons/lente.js?v=46" defer></script>
+  <script src="js/seasons/zomer.js?v=46" defer></script>
+  <script src="js/seasons/chaharshanbe-suri.js?v=46" defer></script>
+  <script src="js/seasons/nowruz.js?v=46" defer></script>
+  <script src="js/seasons/sizdah-bedar.js?v=46" defer></script>
+  <script src="js/seasons/yalda.js?v=46" defer></script>
+  <script src="js/seasons/sadeh.js?v=46" defer></script>
+  <script src="js/seasons/sepandarmazgan.js?v=46" defer></script>
+  <script src="js/seasons/mehregan.js?v=46" defer></script>
+  <script src="js/seasons/index.js?v=46" defer></script>
+  <script src="js/workout-catalog.js?v=46" defer></script>
+  <script src="js/backup.js?v=46" defer></script>
+  <script src="js/theme.js?v=46" defer></script>
+  <script src="js/state.js?v=46" defer></script>
+  <script src="js/habits.js?v=46" defer></script>
+  <script src="js/decor.js?v=46" defer></script>
+  <script src="js/ui.js?v=46" defer></script>
+  <script src="js/voice.js?v=46" defer></script>
+  <script src="js/celebrate.js?v=46" defer></script>
+  <script src="js/ai.js?v=46" defer></script>
+  <script src="js/editor.js?v=46" defer></script>
+  <script src="js/settings.js?v=46" defer></script>
+  <script src="js/fitness.js?v=46" defer></script>
+  <script src="js/app.js?v=46" defer></script>
 </body>
 </html>

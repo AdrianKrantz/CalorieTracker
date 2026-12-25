@@ -17,6 +17,29 @@ const DAY_PROMPT = [
   'estimated_calories is the total kcal for that meal and the macro values are total grams. Return every distinct meal or snack mentioned, in order.',
 ].join('\n');
 
+const WORKOUT_PROMPT = [
+  'You are a strength-training assistant.',
+  'Parse the workout description or uploaded workout file into separate exercises grouped by body part.',
+  'Body parts are exactly: arms, legs, back, shoulders, chest.',
+  'For each exercise list its sets with reps and weight in kilograms (use 0 for bodyweight or unknown weight).',
+  'Respond with ONLY a valid JSON object, no markdown, no commentary, using exactly this shape:',
+  '{"exercises":[{"name": string, "body_part": "arms"|"legs"|"back"|"shoulders"|"chest", "sets":[{"reps": number, "weight_kg": number}]}]}',
+  'If the user gives reps without separate sets, return one set. Do not invent exercises that were not mentioned. Keep exercise names short (for example "Bench Press", "Squat", "Bicep Curl").',
+].join('\n');
+
+const PROGRESS_PHOTO_PROMPT = [
+  'You are a supportive fitness progress assistant.',
+  'Compare the current body progress photo with the previous progress photo (if one is provided).',
+  'Describe visible changes fairly and non-medically. Never diagnose, shame, or comment sexually; focus on posture, muscle areas and general progress.',
+  'Respond with ONLY a valid JSON object, no markdown, no commentary:',
+  '{"summary": string, "parts": {"arms": string, "legs": string, "back": string, "shoulders": string, "chest": string}, "suggestions": string[]}',
+  'If there is only one photo, describe it as a baseline and do not claim growth. Keep each field to one short sentence.',
+].join('\n');
+
+function habitPromptSuffix() {
+  return typeof habitMemoryPrompt === 'function' ? habitMemoryPrompt() : '';
+}
+
 /* ---------- image compression ---------- */
 
 function compressImage(file) {
@@ -230,24 +253,96 @@ async function requestAi(content) {
 
 async function analyzeMeal({ dataUrl, description }) {
   const descriptionText = description ? String(description).trim().slice(0, LIMITS.description) : '';
+  const habit = habitPromptSuffix();
+  const suffix = habit ? `\n\n${habit}` : '';
   let content;
   if (dataUrl) {
-    const promptText = descriptionText ? `${PROMPT}\n\nExtra details from the user: ${descriptionText}` : PROMPT;
+    const promptText = quantityPrompt(PROMPT, descriptionText, suffix);
     content = [
       { type: 'text', text: promptText },
       { type: 'image_url', image_url: { url: dataUrl } },
     ];
   } else {
-    content = descriptionText ? `${PROMPT}\n\nMeal description: ${descriptionText}` : PROMPT;
+    content = quantityPrompt(PROMPT, descriptionText, suffix);
   }
   return normalizeMeal(await requestAi(content));
+}
+
+function quantityPrompt(base, descriptionText, suffix) {
+  const withDetails = descriptionText ? `${base}\n\nExtra details from the user: ${descriptionText}` : base;
+  return `${withDetails}${suffix}`;
 }
 
 async function analyzeDay(description) {
   const descriptionText = description ? String(description).trim().slice(0, LIMITS.dayDescription) : '';
   if (!descriptionText) throw new Error('Describe your day first.');
-  const raw = await requestAi(`${DAY_PROMPT}\n\nDay description: ${descriptionText}`);
+  const habit = habitPromptSuffix();
+  const raw = await requestAi(`${DAY_PROMPT}${habit ? `\n\n${habit}` : ''}\n\nDay description: ${descriptionText}`);
   const meals = normalizeDayMeals(raw);
   if (!meals.length) throw new Error('The AI did not find any meals. Try adding meal names.');
   return meals;
+}
+
+async function analyzeWorkout({ description, fileText, dataUrl }) {
+  const parts = [];
+  const descriptionText = description ? String(description).trim().slice(0, LIMITS.workoutText) : '';
+  const fileContent = fileText ? String(fileText).trim().slice(0, LIMITS.workoutFile) : '';
+  if (descriptionText) parts.push(descriptionText);
+  if (fileContent) parts.push(`Uploaded workout data:\n${fileContent}`);
+  if (!parts.length && !dataUrl) throw new Error('Describe or upload a workout first.');
+  const habit = habitPromptSuffix();
+  const prompt = `${WORKOUT_PROMPT}${habit ? `\n\n${habit}` : ''}${
+    parts.length ? `\n\nWorkout data:\n${parts.join('\n\n')}` : ''
+  }`;
+  let content;
+  if (dataUrl) {
+    content = [
+      { type: 'text', text: prompt },
+      { type: 'image_url', image_url: { url: dataUrl } },
+    ];
+  } else {
+    content = prompt;
+  }
+  const raw = await requestAi(content);
+  const exercises = normalizeWorkoutPayload(raw);
+  if (!exercises.length) throw new Error('No exercises found — try adding exercise names.');
+  return exercises;
+}
+
+function normalizeProgressAnalysis(raw) {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  const parts = data.parts && typeof data.parts === 'object' ? data.parts : {};
+  const outParts = {};
+  BODY_PARTS.forEach((part) => {
+    outParts[part] = String(parts[part] || '')
+      .trim()
+      .slice(0, 240);
+  });
+  return {
+    summary: String(data.summary || '')
+      .trim()
+      .slice(0, 400),
+    parts: outParts,
+    suggestions: Array.isArray(data.suggestions)
+      ? data.suggestions
+          .map((item) => String(item).trim().slice(0, 180))
+          .filter(Boolean)
+          .slice(0, 6)
+      : [],
+    createdAt: new Date().toISOString(),
+  };
+}
+
+async function analyzeProgressPhotos({ currentDataUrl, previousDataUrl }) {
+  if (!currentDataUrl) throw new Error('Add a progress photo first.');
+  const content = [{ type: 'text', text: PROGRESS_PHOTO_PROMPT }];
+  if (previousDataUrl) {
+    content.push({ type: 'text', text: 'Previous progress photo:' });
+    content.push({ type: 'image_url', image_url: { url: previousDataUrl } });
+    content.push({ type: 'text', text: 'Current progress photo:' });
+  } else {
+    content.push({ type: 'text', text: 'Current progress photo (no previous photo yet):' });
+  }
+  content.push({ type: 'image_url', image_url: { url: currentDataUrl } });
+  return normalizeProgressAnalysis(await requestAi(content));
 }
