@@ -28,12 +28,25 @@ const WORKOUT_PROMPT = [
   'If the user gives reps without separate sets, return one set. Do not invent exercises that were not mentioned. Keep exercise names short (for example "Bench Press", "Squat", "Bicep Curl").',
 ].join('\n');
 
+const BURN_PROMPT = [
+  'You are an exercise physiologist estimating realistic calories burned for one workout day.',
+  'Use established exercise science: resistance training averages about 3.5-6.0 METs including rest periods; 1 MET is roughly 1 kcal per kg body weight per hour; lifting work adds about 0.005-0.01 kcal per kg-rep; two-arm dumbbell exercises use both dumbbells even when weight is stored per arm.',
+  'Calibrate realistically: 100 kg bench press for 10 reps is about 10-15 kcal; a typical 5-exercise, 3-set strength workout for a 65-80 kg adult is usually about 120-250 kcal, NOT 500-600 kcal.',
+  'Cardio uses duration, pace/speed/intensity and body weight with standard MET tables (for example running 30 min at 5:30 /km at 65 kg is about 350-400 kcal).',
+  'Use the provided body weight; if missing use 70 kg. Keep estimates conservative and realistic; do not inflate.',
+  'Return ONLY valid JSON with this exact shape: {"items":[{"id": string, "kcal": number}], "total": number}',
+  'Every input item id must appear exactly once. Use integer kcal values and do not invent items.',
+].join('\n');
+
+const PROGRESS_PHOTO_PARTS = ['arms', 'legs', 'back', 'shoulders', 'chest', 'glutes', 'stomach'];
+
 const PROGRESS_PHOTO_PROMPT = [
   'You are a supportive fitness progress assistant.',
   'Compare the current body progress photo with the previous progress photo (if one is provided).',
   'Describe visible changes fairly and non-medically. Never diagnose, shame, or comment sexually; focus on posture, muscle areas and general progress.',
+  'Include glutes (butt size/shape) and stomach (waist/abdomen slimming or definition) along with arms, legs, back, shoulders and chest. Keep comments neutral, supportive and goal-aware; if the user is trying to slim their stomach, note visible waist changes without pressure or shame.',
   'Respond with ONLY a valid JSON object, no markdown, no commentary:',
-  '{"summary": string, "parts": {"arms": string, "legs": string, "back": string, "shoulders": string, "chest": string}, "suggestions": string[]}',
+  '{"summary": string, "parts": {"arms": string, "legs": string, "back": string, "shoulders": string, "chest": string, "glutes": string, "stomach": string}, "suggestions": string[]}',
   'If there is only one photo, describe it as a baseline and do not claim growth. Keep each field to one short sentence.',
 ].join('\n');
 
@@ -340,11 +353,54 @@ async function analyzeWorkout({ description, fileText, dataUrl }) {
   return exercises;
 }
 
+async function analyzeWorkoutBurn(entries, bodyWeightKg) {
+  const list = Array.isArray(entries) ? entries.slice(0, 30) : [];
+  if (!list.length) return {};
+  const weight = Number(bodyWeightKg);
+  const payload = {
+    bodyWeightKg: Number.isFinite(weight) && weight >= 20 && weight <= 500 ? Math.round(weight * 10) / 10 : 70,
+    items: list.map((entry) => {
+      if (isCardioEntry(entry)) {
+        return {
+          id: String(entry.id || ''),
+          kind: 'cardio',
+          name: entry.name,
+          minutes: entry.minutes,
+          pace: entry.pace || '',
+          localMet: entry.met || null,
+          localKcal: entry.kcal || 0,
+        };
+      }
+      return {
+        id: String(entry.id || ''),
+        kind: 'exercise',
+        name: entry.name || 'Exercise',
+        bodyPart: entry.bodyPart || 'chest',
+        perArm: exerciseUsesPerArmWeight(entry.name),
+        sets: (Array.isArray(entry.sets) ? entry.sets : []).map((set) => ({
+          reps: Math.round(safeNumber(set && set.reps, 500)),
+          weightKg: safeNumber(set && set.weight, 500),
+        })),
+      };
+    }),
+  };
+  const raw = await requestAi(`${BURN_PROMPT}\n\nWorkout data:\n${JSON.stringify(payload)}`);
+  const data = raw && typeof raw === 'object' ? raw : {};
+  const items = Array.isArray(data.items) ? data.items : [];
+  const out = {};
+  items.forEach((item) => {
+    const id = String((item && item.id) || '').slice(0, 100);
+    const kcal = Number(item && item.kcal);
+    if (id && Number.isFinite(kcal) && kcal >= 0) out[id] = Math.round(Math.min(5000, kcal));
+  });
+  return out;
+}
+
 function normalizeProgressAnalysis(raw) {
   const data = raw && typeof raw === 'object' ? raw : {};
   const parts = data.parts && typeof data.parts === 'object' ? data.parts : {};
   const outParts = {};
-  BODY_PARTS.forEach((part) => {
+  PROGRESS_PHOTO_PARTS.forEach((part) => {
     outParts[part] = String(parts[part] || '')
       .trim()
       .slice(0, 240);

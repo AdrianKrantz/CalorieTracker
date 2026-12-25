@@ -19,6 +19,7 @@ const fitEl = {
   },
   burnKcal: document.getElementById('burnKcal'),
   burnHint: document.getElementById('burnHint'),
+  burnSource: document.getElementById('burnSource'),
   addExerciseBtn: document.getElementById('addExerciseBtn'),
   addCardioBtn: document.getElementById('addCardioBtn'),
   cardioList: document.getElementById('cardioList'),
@@ -146,18 +147,11 @@ function allWorkoutEntries() {
 }
 
 function exerciseHistory(name) {
-  const target = String(name || '')
-    .trim()
-    .toLowerCase();
+  const target = canonicalExerciseKey(name);
   if (!target) return null;
   let found = null;
   allWorkoutEntries().forEach((entry) => {
-    if (
-      String(entry.exercise.name || '')
-        .trim()
-        .toLowerCase() === target
-    )
-      found = entry;
+    if (canonicalExerciseKey(entry.exercise.name) === target) found = entry;
   });
   return found;
 }
@@ -167,7 +161,12 @@ function maxForExercise(name) {
     .trim()
     .toLowerCase();
   if (!key) return null;
-  return maxes[key] || null;
+  if (maxes[key]) return maxes[key];
+  const target = canonicalExerciseKey(name);
+  if (!target) return null;
+  return (
+    Object.values(maxes).find((entry) => entry && entry.name && canonicalExerciseKey(entry.name) === target) || null
+  );
 }
 
 function weightUnit(name, separator = '/') {
@@ -243,8 +242,10 @@ function sanitizeWeightValue(value) {
   return Math.round(num * 10) / 10;
 }
 
-const STRENGTH_KCAL_PER_KG_REP = 0.01;
-const BODYWEIGHT_KCAL_PER_REP = 0.4;
+const AI_BURN_KEY = 'calorietracker.aiburn.v1';
+const BURN_BASE_KCAL_PER_SET = 5;
+const BURN_WORK_KCAL_PER_KG_REP = 0.005;
+const BODYWEIGHT_KCAL_PER_REP = 0.35;
 
 function isBodyweightExercise(name) {
   return /bodyweight|push.?up|pull.?up|chin.?up|tricep dip|back extension|plank|crunch|sit.?up|burpee|mountain climber|leg raise/.test(
@@ -262,24 +263,143 @@ function estimateExerciseBurn(exercise) {
     }))
     .filter((set) => set.reps > 0 || set.weight > 0);
   if (!sets.length) return 0;
+  const base = BURN_BASE_KCAL_PER_SET * ((latestWeightKg() || 65) / 65);
   const weighted = sets.filter((set) => set.weight > 0);
   if (weighted.length && !isBodyweightExercise(exercise.name)) {
-    const kcal = weighted.reduce((sum, set) => sum + set.weight * set.reps * STRENGTH_KCAL_PER_KG_REP, 0);
-    return Math.round(kcal);
+    const perArm = exerciseUsesPerArmWeight(exercise.name) ? 2 : 1;
+    return Math.round(
+      weighted.reduce((sum, set) => sum + base + set.weight * perArm * set.reps * BURN_WORK_KCAL_PER_KG_REP, 0)
+    );
   }
-  const reps = sets.reduce((sum, set) => sum + set.reps, 0);
-  return Math.round(reps * BODYWEIGHT_KCAL_PER_REP);
+  return Math.round(sets.reduce((sum, set) => sum + base + set.reps * BODYWEIGHT_KCAL_PER_REP, 0));
 }
 
-function estimateWorkoutBurn(exercises) {
-  const list = Array.isArray(exercises) ? exercises : [];
-  return list.reduce((sum, exercise) => sum + estimateExerciseBurn(exercise), 0);
+function estimateWorkoutBurn(entries) {
+  const list = Array.isArray(entries) ? entries : [];
+  return list.reduce((sum, entry) => sum + estimateExerciseBurn(entry), 0);
+}
+
+function loadAiBurnCache() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(AI_BURN_KEY) || '{}');
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+let aiBurnCache = loadAiBurnCache();
+const aiBurnPending = {};
+const aiBurnFailed = {};
+
+function saveAiBurnCache() {
+  try {
+    localStorage.setItem(AI_BURN_KEY, JSON.stringify(aiBurnCache));
+  } catch {
+    /* best effort */
+  }
+}
+
+function burnSignature(list) {
+  const entries = Array.isArray(list) ? list : [];
+  return JSON.stringify({
+    weight: latestWeightKg() || 0,
+    items: entries.map((entry) => {
+      if (isCardioEntry(entry)) {
+        return [
+          'c',
+          String(entry.id || ''),
+          entry.name,
+          entry.minutes,
+          entry.pace || '',
+          entry.met || 0,
+          entry.kcal || 0,
+        ];
+      }
+      return [
+        'e',
+        String(entry.id || ''),
+        entry.name,
+        entry.bodyPart,
+        exerciseUsesPerArmWeight(entry.name) ? 1 : 0,
+        (Array.isArray(entry.sets) ? entry.sets : []).map((set) => [
+          Math.round(safeNumber(set && set.reps, 500)),
+          safeNumber(set && set.weight, 500),
+        ]),
+      ];
+    }),
+  });
+}
+
+function cachedAiBurn(dateKey, list) {
+  const cached = aiBurnCache[dateKey];
+  if (!cached || cached.signature !== burnSignature(list) || !cached.items || typeof cached.items !== 'object')
+    return null;
+  return cached;
+}
+
+function entryBurnWithCache(entry, cache) {
+  if (cache && entry && Object.prototype.hasOwnProperty.call(cache.items, entry.id)) {
+    const value = Number(cache.items[entry.id]);
+    if (Number.isFinite(value)) return Math.max(0, Math.round(value));
+  }
+  return estimateExerciseBurn(entry);
+}
+
+function workoutBurnForDate(dateKey, list = workoutsFor(dateKey)) {
+  const cache = cachedAiBurn(dateKey, list);
+  return list.reduce((sum, entry) => sum + entryBurnWithCache(entry, cache), 0);
+}
+
+function burnSourceStatus(dateKey, list) {
+  if (cachedAiBurn(dateKey, list)) return 'ai';
+  const signature = burnSignature(list);
+  if (aiBurnPending[dateKey] === signature) return 'pending';
+  return 'fallback';
+}
+
+function maybeRequestAiBurn(dateKey) {
+  if (typeof analyzeWorkoutBurn !== 'function') return;
+  const list = workoutsFor(dateKey);
+  if (!list.length) return;
+  if (!String(settings.apiKey || '').trim()) return;
+  const signature = burnSignature(list);
+  if (cachedAiBurn(dateKey, list)) return;
+  if (aiBurnPending[dateKey] === signature || aiBurnFailed[dateKey] === signature) return;
+  aiBurnPending[dateKey] = signature;
+  const snapshot = JSON.parse(JSON.stringify(list));
+  analyzeWorkoutBurn(snapshot, latestWeightKg())
+    .then((items) => {
+      if (aiBurnPending[dateKey] === signature) delete aiBurnPending[dateKey];
+      if (!items || !Object.keys(items).length) {
+        aiBurnFailed[dateKey] = signature;
+      } else {
+        aiBurnCache[dateKey] = { signature, items, updatedAt: Date.now() };
+        saveAiBurnCache();
+      }
+      refreshBurnDisplay(dateKey);
+    })
+    .catch(() => {
+      if (aiBurnPending[dateKey] === signature) delete aiBurnPending[dateKey];
+      aiBurnFailed[dateKey] = signature;
+      refreshBurnDisplay(dateKey);
+    });
+}
+
+function refreshBurnDisplay(dateKey) {
+  if (view === 'fitness') {
+    if (fitnessTab === 'workouts' && workoutDate === dateKey) renderWorkoutPanel();
+    else updateWorkoutBonusHint();
+  } else if (dateKey === currentDate) {
+    updateWorkoutBonusHint();
+  }
 }
 
 function updateWorkoutBonusHint() {
   if (!el.workoutBonusHint) return;
   const list = workoutsFor(currentDate);
-  const burn = estimateWorkoutBurn(list);
+  maybeRequestAiBurn(currentDate);
+  const burn = workoutBurnForDate(currentDate, list);
   if (!list.length || burn <= 0) {
     el.workoutBonusHint.hidden = true;
     el.workoutBonusHint.textContent = '';
@@ -292,7 +412,7 @@ function updateWorkoutBonusHint() {
 
 /* ---------- rendering: workouts ---------- */
 
-function renderCardioList(list) {
+function renderCardioList(list, burnCache) {
   if (!fitEl.cardioList) return;
   const items = [];
   list.forEach((entry, index) => {
@@ -304,12 +424,13 @@ function renderCardioList(list) {
     const li = document.createElement('li');
     li.className = 'cardio-item';
     const meta = [`${formatNumber(entry.minutes, 0)} min`, entry.pace || ''].filter(Boolean).join(' · ');
+    const burn = entryBurnWithCache(entry, burnCache);
     li.innerHTML =
       `<div class="workout-art">${cardioArt(entry.name)}</div>` +
       `<div class="workout-main">` +
       `<div class="workout-name">${escapeHtml(entry.name)}</div>` +
       `<div class="workout-meta">${escapeHtml(meta)}</div>` +
-      `<div class="workout-burn">≈ ${formatNumber(entry.kcal, 0)} kcal burned</div>` +
+      `<div class="workout-burn">≈ ${formatNumber(burn, 0)} kcal burned</div>` +
       `</div>` +
       `<div class="meal-tools">` +
       `<button class="meal-edit" type="button" data-cardio-edit="${index}" aria-label="Edit ${escapeHtml(entry.name)}">${PENCIL_ICON}</button>` +
@@ -325,8 +446,10 @@ function renderWorkoutPanel() {
   fitEl.dateSub.textContent = dateSubLabel(workoutDate);
   fitEl.nextDay.disabled = workoutDate >= todayKey();
   const list = workoutsFor(workoutDate);
+  maybeRequestAiBurn(workoutDate);
+  const burnCache = cachedAiBurn(workoutDate, list);
   const exerciseCount = list.filter((entry) => !isCardioEntry(entry)).length;
-  const burn = estimateWorkoutBurn(list);
+  const burn = list.reduce((sum, entry) => sum + entryBurnWithCache(entry, burnCache), 0);
   const target = Number(settings.targets.calories) || 0;
   fitEl.burnKcal.textContent = `${formatNumber(burn, 0)} kcal`;
   fitEl.burnHint.textContent = list.length
@@ -335,6 +458,19 @@ function renderWorkoutPanel() {
         0
       )} kcal (keeps your deficit after this workout).`
     : 'Log a workout to see your suggested calorie budget and deficit.';
+  if (fitEl.burnSource) {
+    const status = burnSourceStatus(workoutDate, list);
+    const hasKey = Boolean(String(settings.apiKey || '').trim());
+    fitEl.burnSource.textContent = !list.length
+      ? ''
+      : status === 'ai'
+        ? 'AI estimate based on your body weight, sets, reps, weights and cardio.'
+        : status === 'pending'
+          ? 'AI is estimating your burn…'
+          : hasKey
+            ? 'Research-based estimate (AI unavailable right now).'
+            : 'Research-based estimate (add an API key in Settings for AI estimates).';
+  }
 
   renderMaxList();
   fitEl.workoutList.innerHTML = '';
@@ -344,7 +480,7 @@ function renderWorkoutPanel() {
     const li = document.createElement('li');
     li.className = 'workout-item';
     const meta = `${BODY_PART_LABELS[exercise.bodyPart] || 'Exercise'} · ${formatSets(exercise.sets, exercise.name)}`;
-    const burn = estimateExerciseBurn(exercise);
+    const burn = entryBurnWithCache(exercise, burnCache);
     const burnHtml = burn > 0 ? `<div class="workout-burn">≈ ${formatNumber(burn, 0)} kcal burned</div>` : '';
     li.innerHTML =
       `<div class="workout-art">${exerciseArt(exercise.bodyPart, exercise.name)}</div>` +
@@ -359,7 +495,7 @@ function renderWorkoutPanel() {
       `</div>`;
     fitEl.workoutList.appendChild(li);
   });
-  renderCardioList(list);
+  renderCardioList(list, burnCache);
   updateWorkoutBonusHint();
 }
 
@@ -814,6 +950,16 @@ function formatPhotoDate(photo) {
   });
 }
 
+const PHOTO_PART_LABELS = {
+  arms: 'Arms',
+  legs: 'Legs',
+  back: 'Back',
+  shoulders: 'Shoulders',
+  chest: 'Chest',
+  glutes: 'Butt / Glutes',
+  stomach: 'Stomach',
+};
+
 function renderPhotoAnalysis() {
   if (!fitEl.photoAnalysis) return;
   const analyzed = sortPhotosChronological(progressPhotos)
@@ -826,11 +972,11 @@ function renderPhotoAnalysis() {
     return;
   }
   const analysis = analyzed.analysis;
-  const partRows = BODY_PARTS.filter((part) => analysis.parts && analysis.parts[part])
+  const partRows = PROGRESS_PHOTO_PARTS.filter((part) => analysis.parts && analysis.parts[part])
     .map(
       (part) =>
         `<div class="progress-part"><span class="progress-part-name">${escapeHtml(
-          BODY_PART_LABELS[part]
+          PHOTO_PART_LABELS[part] || BODY_PART_LABELS[part] || part
         )}</span><span>${escapeHtml(analysis.parts[part])}</span></div>`
     )
     .join('');
@@ -983,11 +1129,7 @@ function renderExerciseGrid() {
   const query = pickerQuery.trim().toLowerCase();
   const searching = Boolean(query);
   pickerExercises = searching
-    ? EXERCISE_CATALOG.filter(
-        (exercise) =>
-          exercise.name.toLowerCase().includes(query) ||
-          (BODY_PART_LABELS[exercise.bodyPart] || '').toLowerCase().includes(query)
-      )
+    ? EXERCISE_CATALOG.filter((exercise) => exerciseMatchesSearch(exercise, query))
     : EXERCISE_CATALOG.filter((exercise) => exercise.bodyPart === pickerPart);
   if (!pickerExercises.length) {
     fitEl.exerciseGrid.innerHTML = `<p class="empty-state">No exercises match “${escapeHtml(

@@ -27,36 +27,49 @@ test('fitness: add exercises with sets, remembers last weights, clarifies weight
 
     await page.click('#addExerciseBtn');
     await page.waitForSelector('#exercisePickerDialog[open]');
-    assert.ok((await page.locator('.exercise-card').count()) >= 5, 'lots of exercise options');
-    const readCardIcons = () =>
-      page.locator('.exercise-card .ex-art').evaluateAll((nodes) => nodes.map((node) => node.dataset.icon));
-    const iconsByPart = { arms: await readCardIcons() };
-    assert.deepStrictEqual(iconsByPart.arms, [
-      'arm-flex',
-      'arm-flex-outline',
-      'human-handsdown',
-      'dumbbell',
-      'hand-back-right',
-    ]);
-    for (const part of ['legs', 'back', 'shoulders', 'chest']) {
+    const catalogCounts = {
+      chest: 29,
+      shoulders: 44,
+      back: 46,
+      arms: 49,
+      abs: 55,
+      glutes: 38,
+      legs: 67,
+      calves: 14,
+      endurance: 25,
+    };
+    let totalExercises = 0;
+    for (const [part, count] of Object.entries(catalogCounts)) {
       await page.click(`label:has(input[name="exercisePart"][value="${part}"])`);
-      iconsByPart[part] = await readCardIcons();
-      assert.strictEqual(new Set(iconsByPart[part]).size, iconsByPart[part].length, `${part} icons are distinct`);
+      await page.waitForFunction((expected) => document.querySelectorAll('.exercise-card').length === expected, count);
+      const media = await page
+        .locator('.exercise-card .ex-art')
+        .evaluateAll((nodes) => nodes.map((node) => ({ tag: node.tagName, src: node.getAttribute('src') || '' })));
+      assert.ok(
+        media.every((item) => item.tag === 'IMG' && /^images\/exercises\/.+\.webp$/.test(item.src)),
+        `${part} cards use local Tamadu drawings`
+      );
+      totalExercises += media.length;
     }
-    assert.strictEqual(Object.values(iconsByPart).flat().length, 33);
+    assert.strictEqual(totalExercises, 367);
+
     await page.click('label:has(input[name="exercisePart"][value="arms"])');
     await page.fill('#exerciseSearch', 'lateral');
+    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length > 0);
+    const lateralResults = await page.locator('.exercise-card').allInnerTexts();
+    assert.ok(lateralResults.some((text) => text.includes('Lateral raise (Dumbbell)')));
+    assert.ok(lateralResults.some((text) => text.includes('Shoulders')));
+    await page.fill('#exerciseSearch', 'bicep curl');
     await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 1);
-    assert.match(await page.locator('.exercise-card').innerText(), /Lateral Raise/);
-    assert.match(await page.locator('.exercise-card').innerText(), /Shoulders/);
+    assert.match(await page.locator('.exercise-card').innerText(), /Biceps curl \(Dumbbell\)/);
     await page.fill('#exerciseSearch', 'zzzz');
     await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 0);
     assert.match(await page.textContent('#exerciseGrid'), /No exercises match/);
-    await page.fill('#exerciseSearch', '');
-    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 5);
+    await page.fill('#exerciseSearch', 'Biceps curl (Dumbbell)');
+    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 1);
     await page.click('.exercise-card >> nth=0');
     await page.waitForSelector('#exerciseDialog[open]');
-    assert.strictEqual(await page.inputValue('#exerciseName'), 'Bicep Curl');
+    assert.strictEqual(await page.inputValue('#exerciseName'), 'Biceps curl (Dumbbell)');
     assert.strictEqual((await page.textContent('.set-weight-label')).trim(), 'kg / arm');
     assert.match(await page.textContent('#exerciseWeightHint'), /weight of ONE dumbbell per arm/);
     await page.fill('[data-set-reps] >> nth=0', '12');
@@ -66,18 +79,24 @@ test('fitness: add exercises with sets, remembers last weights, clarifies weight
     await page.waitForSelector('.workout-item');
 
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.workouts.v1')));
-    assert.strictEqual(stored[TODAY][0].name, 'Bicep Curl');
+    assert.strictEqual(stored[TODAY][0].name, 'Biceps curl (Dumbbell)');
     assert.strictEqual(stored[TODAY][0].bodyPart, 'arms');
     assert.strictEqual(stored[TODAY][0].sets.length, 3);
     assert.deepStrictEqual(stored[TODAY][0].sets[0], { reps: 12, weight: 12 });
     assert.match(await page.locator('.workout-meta').innerText(), /12×12 kg\/arm/);
-    assert.strictEqual((await page.locator('.workout-burn').innerText()).trim(), '≈ 1 kcal burned');
-    assert.match(await page.textContent('#burnKcal'), /^1 kcal$/);
-    assert.match(await page.textContent('#burnHint'), /Suggested intake today: 2000 \+ 1 = 2001 kcal/);
+    assert.strictEqual(
+      await page.locator('.workout-art .ex-art').getAttribute('src'),
+      'images/exercises/biceps-curl-dumbbell-start.webp'
+    );
+    assert.strictEqual((await page.locator('.workout-burn').innerText()).trim(), '≈ 6 kcal burned');
+    assert.match(await page.textContent('#burnKcal'), /^6 kcal$/);
+    assert.match(await page.textContent('#burnHint'), /Suggested intake today: 2000 \+ 6 = 2006 kcal/);
 
     // Re-adding the same exercise prefills last session's reps and weight.
     await page.click('#addExerciseBtn');
     await page.waitForSelector('#exercisePickerDialog[open]');
+    await page.fill('#exerciseSearch', 'Biceps curl (Dumbbell)');
+    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 1);
     assert.match(await page.locator('.exercise-card').first().innerText(), /Last: 12×12 kg\/arm/);
     await page.click('.exercise-card >> nth=0');
     await page.waitForSelector('#exerciseDialog[open]');
@@ -91,18 +110,18 @@ test('fitness: add exercises with sets, remembers last weights, clarifies weight
     await page.click('#fitnessBtn');
     await page.waitForSelector('#dayView:not([hidden])');
     assert.strictEqual(await page.isVisible('#workoutBonusHint'), true);
-    assert.match(await page.textContent('#workoutBonusHint'), /1 kcal workout today · suggested budget 2001 kcal/);
+    assert.match(await page.textContent('#workoutBonusHint'), /6 kcal workout today · suggested budget 2006 kcal/);
 
     // Single-weight exercises clearly say the weight is the total for the set.
     await page.click('#fitnessBtn');
     await page.waitForSelector('#fitnessView:not([hidden])');
     await page.click('#addExerciseBtn');
     await page.waitForSelector('#exercisePickerDialog[open]');
-    await page.click('label:has(input[name="exercisePart"][value="chest"])');
-    await page.waitForSelector('.exercise-card');
+    await page.fill('#exerciseSearch', 'Bench press (Barbell)');
+    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length > 0);
     await page.click('.exercise-card >> nth=0');
     await page.waitForSelector('#exerciseDialog[open]');
-    assert.strictEqual(await page.inputValue('#exerciseName'), 'Bench Press');
+    assert.strictEqual(await page.inputValue('#exerciseName'), 'Bench press (Barbell)');
     assert.strictEqual((await page.textContent('.set-weight-label')).trim(), 'kg total');
     assert.match(await page.textContent('#exerciseWeightHint'), /Enter the total weight for the set/);
     await page.click('#exerciseCancel');
@@ -155,10 +174,10 @@ test('fitness: each workout shows its own burn and deleting clears the progress 
     const itemBurns = await page.locator('.workout-burn').allInnerTexts();
     assert.deepStrictEqual(
       itemBurns.map((text) => text.trim()),
-      ['≈ 4 kcal burned', '≈ 14 kcal burned']
+      ['≈ 19 kcal burned', '≈ 22 kcal burned']
     );
-    assert.match(await page.textContent('#burnKcal'), /^18 kcal$/);
-    assert.match(await page.textContent('#burnHint'), /2000 \+ 18 = 2018 kcal/);
+    assert.match(await page.textContent('#burnKcal'), /^41 kcal$/);
+    assert.match(await page.textContent('#burnHint'), /2000 \+ 41 = 2041 kcal/);
 
     await page.click('label:has(input[name="fitnessTab"][value="progress"])');
     await page.waitForSelector('#fitnessProgress:not([hidden])');
@@ -277,6 +296,96 @@ test('fitness: strength burn uses work done and cardio log estimates realistical
   }
 });
 
+test('fitness: AI estimates workout burn and caches per-day results', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const prompts = [];
+    const seeded = {
+      [TODAY]: [
+        {
+          id: 'ai-ex-1',
+          name: 'Bench Press',
+          bodyPart: 'chest',
+          sets: [
+            { reps: 10, weight: 100 },
+            { reps: 8, weight: 100 },
+            { reps: 10, weight: 90 },
+          ],
+          createdAt: '2026-09-15T10:00:00.000Z',
+        },
+        {
+          id: 'ai-ex-2',
+          name: 'Squat',
+          bodyPart: 'legs',
+          sets: [
+            { reps: 10, weight: 80 },
+            { reps: 10, weight: 80 },
+            { reps: 10, weight: 80 },
+          ],
+          createdAt: '2026-09-15T10:05:00.000Z',
+        },
+      ],
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: {
+        'calorietracker.settings.v1': MOCK_SETTINGS(server.url),
+        'calorietracker.workouts.v1': seeded,
+      },
+      setupPage: async (page) => {
+        await page.route('**/mock/chat/completions', async (route) => {
+          const body = route.request().postDataJSON();
+          const prompt = String(body.messages[0].content);
+          prompts.push(prompt);
+          const payload = JSON.parse(prompt.slice(prompt.indexOf('Workout data:\n') + 'Workout data:\n'.length));
+          const items = payload.items.map((item) => ({
+            id: item.id,
+            kcal: item.id === 'ai-ex-1' ? 140 : 90,
+          }));
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    content: JSON.stringify({ items, total: items.reduce((sum, item) => sum + item.kcal, 0) }),
+                  },
+                },
+              ],
+            }),
+          });
+        });
+      },
+    });
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    await page.waitForFunction(() => document.getElementById('burnKcal').textContent === '230 kcal');
+    const burns = await page.locator('.workout-burn').allInnerTexts();
+    assert.deepStrictEqual(
+      burns.map((text) => text.trim()),
+      ['≈ 140 kcal burned', '≈ 90 kcal burned']
+    );
+    assert.match(await page.textContent('#burnSource'), /AI estimate/);
+    assert.ok(prompts.length >= 1);
+    assert.ok(prompts[0].includes('exercise physiologist'));
+    assert.ok(prompts[0].includes('100 kg bench press for 10 reps is about 10-15 kcal'));
+    assert.ok(prompts[0].includes('"bodyWeightKg":70'));
+    assert.ok(prompts[0].includes('"id":"ai-ex-1"'));
+    assert.ok(prompts[0].includes('"id":"ai-ex-2"'));
+    const cached = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.aiburn.v1') || '{}'));
+    assert.strictEqual(cached[TODAY].items['ai-ex-1'], 140);
+    assert.strictEqual(cached[TODAY].items['ai-ex-2'], 90);
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
 test('fitness: progress shows combined max set PR and all-time max weight', async () => {
   const server = await startServer();
   const browser = await launchBrowser();
@@ -329,9 +438,11 @@ test('fitness: personal maxes can be saved, prefilled into exercises and remembe
     await page.click('#myMaxesBtn');
     await page.waitForSelector('#exercisePickerDialog[open]');
     assert.strictEqual((await page.textContent('#exercisePickerTitle')).trim(), 'Choose exercise for your max');
+    await page.fill('#exerciseSearch', 'Biceps curl (Dumbbell)');
+    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 1);
     await page.click('.exercise-card >> nth=0');
     await page.waitForSelector('#maxDialog[open]');
-    assert.strictEqual(await page.inputValue('#maxName'), 'Bicep Curl');
+    assert.strictEqual(await page.inputValue('#maxName'), 'Biceps curl (Dumbbell)');
     assert.strictEqual((await page.textContent('#maxWeightLabel')).trim(), 'Max weight per arm (kg)');
     await page.fill('#maxWeight', '22.5');
     await page.fill('#maxReps', '12');
@@ -340,15 +451,19 @@ test('fitness: personal maxes can be saved, prefilled into exercises and remembe
     await page.waitForSelector('.max-item');
     assert.match(await page.textContent('.max-meta'), /Max 22\.5 kg\/arm × 12 reps/);
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.maxes.v1')));
-    assert.deepStrictEqual(stored['bicep curl'].weight, 22.5);
-    assert.deepStrictEqual(stored['bicep curl'].reps, 12);
-    assert.strictEqual(stored['bicep curl'].bodyPart, 'arms');
+    assert.deepStrictEqual(stored['biceps curl (dumbbell)'].weight, 22.5);
+    assert.deepStrictEqual(stored['biceps curl (dumbbell)'].reps, 12);
+    assert.strictEqual(stored['biceps curl (dumbbell)'].bodyPart, 'arms');
     const habits = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.habits.v1')));
-    assert.ok(habits.maxes.some((item) => item.name === 'Bicep Curl' && item.weight === 22.5 && item.reps === 12));
+    assert.ok(
+      habits.maxes.some((item) => item.name === 'Biceps curl (Dumbbell)' && item.weight === 22.5 && item.reps === 12)
+    );
 
     // Adding the exercise prefills the saved max and shows the max in the picker.
     await page.click('#addExerciseBtn');
     await page.waitForSelector('#exercisePickerDialog[open]');
+    await page.fill('#exerciseSearch', 'Biceps curl (Dumbbell)');
+    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 1);
     assert.match(await page.locator('.exercise-card').first().innerText(), /Max: 22\.5 kg\/arm × 12 reps/);
     await page.click('.exercise-card >> nth=0');
     await page.waitForSelector('#exerciseDialog[open]');
@@ -503,7 +618,34 @@ test('fitness: AI workout parsing, file upload, progress charts and habit memory
       setupPage: async (page) => {
         await page.route('**/mock/chat/completions', async (route) => {
           const body = route.request().postDataJSON();
-          prompts.push(String(body.messages[0].content));
+          const prompt = String(body.messages[0].content);
+          if (prompt.includes('exercise physiologist')) {
+            let items = [];
+            try {
+              const payload = JSON.parse(prompt.slice(prompt.indexOf('Workout data:\n') + 'Workout data:\n'.length));
+              items = (payload.items || []).map((item, index) => ({ id: item.id, kcal: 80 + index }));
+            } catch {
+              /* keep empty */
+            }
+            await route.fulfill({
+              status: 200,
+              contentType: 'application/json',
+              body: JSON.stringify({
+                choices: [
+                  {
+                    message: {
+                      content: JSON.stringify({
+                        items,
+                        total: items.reduce((sum, item) => sum + item.kcal, 0),
+                      }),
+                    },
+                  },
+                ],
+              }),
+            });
+            return;
+          }
+          prompts.push(prompt);
           const data =
             prompts.length === 1
               ? {
@@ -663,6 +805,8 @@ test('fitness: progress photos are saved locally, analyzed by AI and survive rel
                         back: 'Back posture looks stronger.',
                         shoulders: 'Shoulders show more definition.',
                         chest: 'Chest looks unchanged.',
+                        glutes: 'Glutes look slightly firmer.',
+                        stomach: 'Waist looks a little slimmer.',
                       },
                       suggestions: ['Keep logging workouts consistently.'],
                     }),
@@ -713,9 +857,15 @@ test('fitness: progress photos are saved locally, analyzed by AI and survive rel
     await page.waitForSelector('#photoAnalysis:not([hidden])');
     assert.match(await page.textContent('#photoAnalysis'), /Shoulders look a little fuller/);
     assert.match(await page.textContent('#photoAnalysis'), /Shoulders show more definition/);
+    assert.match(await page.textContent('#photoAnalysis'), /Butt \/ Glutes/);
+    assert.match(await page.textContent('#photoAnalysis'), /Glutes look slightly firmer/);
+    assert.match(await page.textContent('#photoAnalysis'), /Stomach/);
+    assert.match(await page.textContent('#photoAnalysis'), /Waist looks a little slimmer/);
     assert.match(await page.textContent('#photoAnalysis'), /Keep logging workouts consistently/);
     assert.ok(prompts[0].includes('Previous progress photo'), 'compares with the previous photo');
     assert.ok(prompts[0].includes('Current progress photo'));
+    assert.ok(prompts[0].includes('glutes'), 'glutes analysed');
+    assert.ok(prompts[0].includes('stomach'), 'stomach analysed');
     assert.strictEqual((prompts[0].match(/"type":"image_url"/g) || []).length, 2, 'two photos sent to the AI');
 
     const saved = await page.evaluate(

@@ -1915,13 +1915,13 @@ dialog.sheet::backdrop {
   -webkit-box-orient: vertical;
 }
 
-.segment.segment-5 {
-  grid-template-columns: repeat(5, 1fr);
+.segment.segment-parts {
+  grid-template-columns: repeat(3, 1fr);
 }
 
-.segment-5 span {
+.segment-parts span {
   font-size: 11.5px;
-  min-height: 38px;
+  min-height: 34px;
   padding: 4px 1px;
 }
 

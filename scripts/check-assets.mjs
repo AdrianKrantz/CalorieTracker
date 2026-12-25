@@ -67,10 +67,18 @@ for (const script of indexScripts) {
   if (rel.startsWith('js/') && !jsFiles.includes(rel)) problems.push(`index.html loads missing script: ${script}`);
 }
 
+// 5. Every exercise-library image must exist locally.
+const library = read('js/exercise-library.js');
+const exerciseImages = [...library.matchAll(/image:\s*'([^']+)'/g)].map((m) => m[1]);
+if (!exerciseImages.length) problems.push('exercise-library.js: no local exercise images found');
+for (const image of exerciseImages) {
+  if (!fs.existsSync(path.join(ROOT, image))) problems.push(`exercise image does not exist: ${image}`);
+}
+
 if (problems.length) {
   console.error('Asset check failed:\n' + problems.map((p) => ' - ' + p).join('\n'));
   process.exit(1);
 }
 console.log(
-  `Asset check passed (${indexScripts.length} scripts, ${assets.length} cached assets, cache v${cacheVersion}).`
+  `Asset check passed (${indexScripts.length} scripts, ${assets.length} cached assets, ${exerciseImages.length} exercise images, cache v${cacheVersion}).`
 );

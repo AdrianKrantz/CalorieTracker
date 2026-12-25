@@ -112,6 +112,10 @@ const BODY_PART_ICON_NAMES = {
   back: 'mdiRowing',
   shoulders: 'mdiHumanHandsup',
   chest: 'mdiBench',
+  abs: 'mdiGymnastics',
+  glutes: 'mdiWeightLifter',
+  calves: 'mdiHumanMaleHeightVariant',
+  endurance: 'mdiRun',
 };
 
 function exerciseIconName(name, part) {

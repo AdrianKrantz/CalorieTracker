@@ -1,5 +1,17 @@
 # Third-party notices
 
+## Tamadu exercise data and drawings
+
+Exercise names, body areas, equipment/type metadata and exercise drawings are derived from the
+Tama exercise database by [Tamadu](https://tamadu.app/en/exercises/), licensed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), based on
+[wger.de](https://wger.de) (CC BY-SA 4.0).
+
+Attribution: **Exercise data: Tamadu, CC BY-SA 4.0, based on wger.de (CC BY-SA 4.0).**
+Changes: the English exercise list was transformed into `js/exercise-library.js`, and the
+small Tamadu WebP drawings were copied locally into `images/exercises/` for offline use.
+The exercise data and drawings remain available under CC BY-SA 4.0.
+
 ## Material Design Icons
 
 The calorie, weight and exercise icons use path data from Material Design Icons by

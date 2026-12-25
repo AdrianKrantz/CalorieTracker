@@ -37,7 +37,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=55">
+  <link rel="stylesheet" href="styles.css?v=56">
 </head>
 <body>
   <div id="seasonBackdrop" class="season-backdrop" hidden aria-hidden="true"></div>
@@ -251,6 +251,7 @@
               <span class="meter-value" id="burnKcal">0 kcal</span>
             </div>
             <div class="meter-sub" id="burnHint">Log a workout to see your suggested calorie budget and deficit.</div>
+            <div class="meter-sub" id="burnSource"></div>
           </section>
           <div class="fitness-actions">
             <button id="addExerciseBtn" class="btn primary" type="button">Add exercise</button>
@@ -532,6 +533,8 @@
       <h3 class="group-title">Install on your phone</h3>
       <p id="installHint" class="hint"></p>
 
+      <p class="hint">Exercise data and drawings: <a href="https://tamadu.app/en/exercises/" target="_blank" rel="noopener">Tamadu</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, based on <a href="https://wger.de" target="_blank" rel="noopener">wger.de</a> (CC BY-SA 4.0). Modified: bundled locally as small WebP images for offline use.</p>
+
       <div class="sheet-actions">
         <button id="settingsCancel" class="btn secondary" type="button">Cancel</button>
         <button class="btn primary" type="submit">Save settings</button>
@@ -549,12 +552,16 @@
         <span class="sr-only">Search exercises</span>
         <input id="exerciseSearch" type="search" autocomplete="off" maxlength="60" placeholder="Search exercises (e.g. bench, lateral raise)">
       </label>
-      <div class="segment segment-5" role="radiogroup" aria-label="Body part">
-        <label><input class="sr-only" type="radio" name="exercisePart" value="arms" checked><span>Arms</span></label>
-        <label><input class="sr-only" type="radio" name="exercisePart" value="legs"><span>Legs</span></label>
-        <label><input class="sr-only" type="radio" name="exercisePart" value="back"><span>Back</span></label>
-        <label><input class="sr-only" type="radio" name="exercisePart" value="shoulders"><span>Shoulders</span></label>
+      <div class="segment segment-parts" role="radiogroup" aria-label="Body part">
         <label><input class="sr-only" type="radio" name="exercisePart" value="chest"><span>Chest</span></label>
+        <label><input class="sr-only" type="radio" name="exercisePart" value="shoulders"><span>Shoulders</span></label>
+        <label><input class="sr-only" type="radio" name="exercisePart" value="back"><span>Back</span></label>
+        <label><input class="sr-only" type="radio" name="exercisePart" value="arms" checked><span>Arms</span></label>
+        <label><input class="sr-only" type="radio" name="exercisePart" value="abs"><span>Abs</span></label>
+        <label><input class="sr-only" type="radio" name="exercisePart" value="glutes"><span>Glutes</span></label>
+        <label><input class="sr-only" type="radio" name="exercisePart" value="legs"><span>Legs</span></label>
+        <label><input class="sr-only" type="radio" name="exercisePart" value="calves"><span>Calves</span></label>
+        <label><input class="sr-only" type="radio" name="exercisePart" value="endurance"><span>Endurance</span></label>
       </div>
       <div id="exerciseGrid" class="exercise-grid"></div>
       <button id="customExerciseBtn" class="btn secondary" type="button">Custom exercise</button>
@@ -572,12 +579,16 @@
       </label>
       <div class="field">
         <span>Body part</span>
-        <div class="segment segment-5" role="radiogroup" aria-label="Body part">
-          <label><input class="sr-only" type="radio" name="maxPart" value="arms" checked><span>Arms</span></label>
-          <label><input class="sr-only" type="radio" name="maxPart" value="legs"><span>Legs</span></label>
-          <label><input class="sr-only" type="radio" name="maxPart" value="back"><span>Back</span></label>
-          <label><input class="sr-only" type="radio" name="maxPart" value="shoulders"><span>Shoulders</span></label>
+        <div class="segment segment-parts" role="radiogroup" aria-label="Body part">
           <label><input class="sr-only" type="radio" name="maxPart" value="chest"><span>Chest</span></label>
+          <label><input class="sr-only" type="radio" name="maxPart" value="shoulders"><span>Shoulders</span></label>
+          <label><input class="sr-only" type="radio" name="maxPart" value="back"><span>Back</span></label>
+          <label><input class="sr-only" type="radio" name="maxPart" value="arms" checked><span>Arms</span></label>
+          <label><input class="sr-only" type="radio" name="maxPart" value="abs"><span>Abs</span></label>
+          <label><input class="sr-only" type="radio" name="maxPart" value="glutes"><span>Glutes</span></label>
+          <label><input class="sr-only" type="radio" name="maxPart" value="legs"><span>Legs</span></label>
+          <label><input class="sr-only" type="radio" name="maxPart" value="calves"><span>Calves</span></label>
+          <label><input class="sr-only" type="radio" name="maxPart" value="endurance"><span>Endurance</span></label>
         </div>
       </div>
       <div class="field-grid">
@@ -624,12 +635,16 @@
       </label>
       <div class="field">
         <span>Body part</span>
-        <div class="segment segment-5" role="radiogroup" aria-label="Body part">
-          <label><input class="sr-only" type="radio" name="editExercisePart" value="arms" checked><span>Arms</span></label>
-          <label><input class="sr-only" type="radio" name="editExercisePart" value="legs"><span>Legs</span></label>
-          <label><input class="sr-only" type="radio" name="editExercisePart" value="back"><span>Back</span></label>
-          <label><input class="sr-only" type="radio" name="editExercisePart" value="shoulders"><span>Shoulders</span></label>
+        <div class="segment segment-parts" role="radiogroup" aria-label="Body part">
           <label><input class="sr-only" type="radio" name="editExercisePart" value="chest"><span>Chest</span></label>
+          <label><input class="sr-only" type="radio" name="editExercisePart" value="shoulders"><span>Shoulders</span></label>
+          <label><input class="sr-only" type="radio" name="editExercisePart" value="back"><span>Back</span></label>
+          <label><input class="sr-only" type="radio" name="editExercisePart" value="arms" checked><span>Arms</span></label>
+          <label><input class="sr-only" type="radio" name="editExercisePart" value="abs"><span>Abs</span></label>
+          <label><input class="sr-only" type="radio" name="editExercisePart" value="glutes"><span>Glutes</span></label>
+          <label><input class="sr-only" type="radio" name="editExercisePart" value="legs"><span>Legs</span></label>
+          <label><input class="sr-only" type="radio" name="editExercisePart" value="calves"><span>Calves</span></label>
+          <label><input class="sr-only" type="radio" name="editExercisePart" value="endurance"><span>Endurance</span></label>
         </div>
       </div>
       <p id="exerciseLastHint" class="hint" hidden></p>
@@ -715,39 +730,40 @@
     <button id="toastAction" class="toast-action" type="button" hidden></button>
   </div>
 
-  <script src="js/utils.js?v=55" defer></script>
-  <script src="js/calendar.js?v=55" defer></script>
-  <script src="js/content.js?v=55" defer></script>
-  <script src="js/seasons/registry.js?v=55" defer></script>
-  <script src="js/seasons/christmas.js?v=55" defer></script>
-  <script src="js/seasons/new-year.js?v=55" defer></script>
-  <script src="js/seasons/kings-day.js?v=55" defer></script>
-  <script src="js/seasons/easter.js?v=55" defer></script>
-  <script src="js/seasons/lente.js?v=55" defer></script>
-  <script src="js/seasons/zomer.js?v=55" defer></script>
-  <script src="js/seasons/chaharshanbe-suri.js?v=55" defer></script>
-  <script src="js/seasons/nowruz.js?v=55" defer></script>
-  <script src="js/seasons/sizdah-bedar.js?v=55" defer></script>
-  <script src="js/seasons/yalda.js?v=55" defer></script>
-  <script src="js/seasons/sadeh.js?v=55" defer></script>
-  <script src="js/seasons/sepandarmazgan.js?v=55" defer></script>
-  <script src="js/seasons/mehregan.js?v=55" defer></script>
-  <script src="js/seasons/index.js?v=55" defer></script>
-  <script src="js/icons.js?v=55" defer></script>
-<script src="js/workout-catalog.js?v=55" defer></script>
-<script src="js/cardio.js?v=55" defer></script>
-  <script src="js/backup.js?v=55" defer></script>
-  <script src="js/theme.js?v=55" defer></script>
-  <script src="js/state.js?v=55" defer></script>
-  <script src="js/habits.js?v=55" defer></script>
-  <script src="js/decor.js?v=55" defer></script>
-  <script src="js/ui.js?v=55" defer></script>
-  <script src="js/voice.js?v=55" defer></script>
-  <script src="js/celebrate.js?v=55" defer></script>
-  <script src="js/ai.js?v=55" defer></script>
-  <script src="js/editor.js?v=55" defer></script>
-  <script src="js/settings.js?v=55" defer></script>
-  <script src="js/fitness.js?v=55" defer></script>
-  <script src="js/app.js?v=55" defer></script>
+  <script src="js/utils.js?v=56" defer></script>
+  <script src="js/calendar.js?v=56" defer></script>
+  <script src="js/content.js?v=56" defer></script>
+  <script src="js/seasons/registry.js?v=56" defer></script>
+  <script src="js/seasons/christmas.js?v=56" defer></script>
+  <script src="js/seasons/new-year.js?v=56" defer></script>
+  <script src="js/seasons/kings-day.js?v=56" defer></script>
+  <script src="js/seasons/easter.js?v=56" defer></script>
+  <script src="js/seasons/lente.js?v=56" defer></script>
+  <script src="js/seasons/zomer.js?v=56" defer></script>
+  <script src="js/seasons/chaharshanbe-suri.js?v=56" defer></script>
+  <script src="js/seasons/nowruz.js?v=56" defer></script>
+  <script src="js/seasons/sizdah-bedar.js?v=56" defer></script>
+  <script src="js/seasons/yalda.js?v=56" defer></script>
+  <script src="js/seasons/sadeh.js?v=56" defer></script>
+  <script src="js/seasons/sepandarmazgan.js?v=56" defer></script>
+  <script src="js/seasons/mehregan.js?v=56" defer></script>
+  <script src="js/seasons/index.js?v=56" defer></script>
+  <script src="js/icons.js?v=56" defer></script>
+<script src="js/exercise-library.js?v=56" defer></script>
+<script src="js/workout-catalog.js?v=56" defer></script>
+<script src="js/cardio.js?v=56" defer></script>
+  <script src="js/backup.js?v=56" defer></script>
+  <script src="js/theme.js?v=56" defer></script>
+  <script src="js/state.js?v=56" defer></script>
+  <script src="js/habits.js?v=56" defer></script>
+  <script src="js/decor.js?v=56" defer></script>
+  <script src="js/ui.js?v=56" defer></script>
+  <script src="js/voice.js?v=56" defer></script>
+  <script src="js/celebrate.js?v=56" defer></script>
+  <script src="js/ai.js?v=56" defer></script>
+  <script src="js/editor.js?v=56" defer></script>
+  <script src="js/settings.js?v=56" defer></script>
+  <script src="js/fitness.js?v=56" defer></script>
+  <script src="js/app.js?v=56" defer></script>
 </body>
 </html>
