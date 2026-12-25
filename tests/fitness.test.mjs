@@ -33,7 +33,7 @@ test('fitness: add exercises with sets, remembers last weights, clarifies weight
       back: 46,
       arms: 49,
       abs: 55,
-      glutes: 38,
+      glutes: 40,
       legs: 67,
       calves: 14,
       endurance: 25,
@@ -51,7 +51,7 @@ test('fitness: add exercises with sets, remembers last weights, clarifies weight
       );
       totalExercises += media.length;
     }
-    assert.strictEqual(totalExercises, 367);
+    assert.strictEqual(totalExercises, 369);
 
     await page.click('label:has(input[name="exercisePart"][value="arms"])');
     await page.fill('#exerciseSearch', 'lateral');
@@ -62,6 +62,21 @@ test('fitness: add exercises with sets, remembers last weights, clarifies weight
     await page.fill('#exerciseSearch', 'bicep curl');
     await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 1);
     assert.match(await page.locator('.exercise-card').innerText(), /Biceps curl \(Dumbbell\)/);
+    await page.fill('#exerciseSearch', 'hip abduction');
+    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 4);
+    const hipAbductionCard = page.locator('.exercise-card', { hasText: 'Hip abduction (Machine)' });
+    assert.match(await hipAbductionCard.innerText(), /Hip abduction \(Machine\)/);
+    assert.strictEqual(
+      await hipAbductionCard.locator('img').getAttribute('src'),
+      'images/exercises/hip-abduction-machine-start.webp'
+    );
+    await page.fill('#exerciseSearch', 'hyper extension');
+    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 1);
+    assert.match(await page.locator('.exercise-card').innerText(), /Hyperextension/);
+    assert.strictEqual(
+      await page.locator('.exercise-card img').getAttribute('src'),
+      'images/exercises/hyperextension-start.webp'
+    );
     await page.fill('#exerciseSearch', 'zzzz');
     await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 0);
     assert.match(await page.textContent('#exerciseGrid'), /No exercises match/);
@@ -189,9 +204,16 @@ test('fitness: each workout shows its own burn and deleting clears the progress 
     await page.waitForSelector('#fitnessWorkouts:not([hidden])');
     await page.click('[data-workout-delete="0"]');
     await page.waitForFunction(() => document.querySelectorAll('.workout-item').length === 1);
-    await page.waitForFunction(() => document.querySelectorAll('#progressExercise option').length === 1);
-    assert.deepStrictEqual(await page.locator('#progressExercise option').allTextContents(), ['Squat (Barbell)']);
-    assert.strictEqual(await page.inputValue('#progressExercise'), 'Squat (Barbell)');
+    await page.waitForFunction(
+      () => document.querySelectorAll('#progressExerciseList [data-progress-exercise]').length === 1
+    );
+    assert.deepStrictEqual(await page.locator('#progressExerciseList [data-progress-exercise]').allTextContents(), [
+      'Squat (Barbell)',
+    ]);
+    assert.strictEqual(
+      await page.locator('#progressExerciseList [data-progress-exercise][aria-pressed="true"]').textContent(),
+      'Squat (Barbell)'
+    );
 
     await page.click('label:has(input[name="fitnessTab"][value="progress"])');
     await page.waitForSelector('#fitnessProgress:not([hidden])');
@@ -202,10 +224,13 @@ test('fitness: each workout shows its own burn and deleting clears the progress 
     await page.waitForSelector('#fitnessWorkouts:not([hidden])');
     await page.click('[data-workout-delete="0"]');
     await page.waitForFunction(() => document.querySelectorAll('.workout-item').length === 0);
-    await page.waitForFunction(() => document.querySelectorAll('#progressExercise option').length === 0);
+    await page.waitForFunction(
+      () => document.querySelectorAll('#progressExerciseList [data-progress-exercise]').length === 0
+    );
     await page.click('label:has(input[name="fitnessTab"][value="progress"])');
     await page.waitForSelector('#fitnessProgress:not([hidden])');
     assert.strictEqual(await page.isVisible('#progressEmpty'), true);
+    assert.strictEqual(await page.isVisible('#progressSearchWrap'), false);
     assert.strictEqual(await page.isVisible('#progressCharts'), false);
     assert.strictEqual((await page.textContent('#progressSummary')).trim(), '');
 
@@ -268,7 +293,9 @@ test('fitness: strength burn uses work done and cardio log estimates realistical
 
     await page.click('label:has(input[name="fitnessTab"][value="progress"])');
     await page.waitForSelector('#fitnessProgress:not([hidden])');
-    assert.deepStrictEqual(await page.locator('#progressExercise option').allTextContents(), ['Bench press (Barbell)']);
+    assert.deepStrictEqual(await page.locator('#progressExerciseList [data-progress-exercise]').allTextContents(), [
+      'Bench press (Barbell)',
+    ]);
 
     await page.click('label:has(input[name="fitnessTab"][value="workouts"])');
     await page.waitForSelector('#fitnessWorkouts:not([hidden])');
@@ -732,7 +759,7 @@ test('fitness: AI workout parsing, file upload, progress charts and habit memory
     await page.waitForSelector('#fitnessView:not([hidden])');
     await page.click('label:has(input[name="fitnessTab"][value="progress"])');
     await page.waitForSelector('#fitnessProgress:not([hidden])');
-    assert.strictEqual(await page.locator('#progressExercise option').count(), 2);
+    assert.strictEqual(await page.locator('#progressExerciseList [data-progress-exercise]').count(), 2);
     assert.strictEqual(await page.locator('#progressPrChart svg').count(), 1);
     assert.strictEqual(await page.locator('#progressWeightChart svg').count(), 1);
     assert.match(await page.textContent('#progressSummary'), /Max weight all time 45 kg/);
@@ -1027,7 +1054,7 @@ test('fitness: personal maxes can be searched, logged into today and mapped onto
 
     await page.click('label:has(input[name="fitnessTab"][value="progress"])');
     await page.waitForSelector('#fitnessProgress:not([hidden])');
-    const options = await page.locator('#progressExercise option').allTextContents();
+    const options = await page.locator('#progressExerciseList [data-progress-exercise]').allTextContents();
     assert.deepStrictEqual(options, ['Biceps curl (Dumbbell)', 'Goblet squat (Dumbbell)']);
     assert.match(await page.textContent('#progressSummary'), /2\s*sessions/);
 
@@ -1131,6 +1158,100 @@ test('fitness: searching scrolls the search bar to the top and keeps few results
         Math.abs(input.getBoundingClientRect().top - (dialog.getBoundingClientRect().top + 8)) <= 2
       );
     });
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('fitness: progress uses a searchable exercise list instead of a dropdown', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const workout = (id, name, bodyPart, reps, weight) => ({
+      id,
+      name,
+      bodyPart,
+      sets: [{ reps, weight }],
+      createdAt: '2026-09-15T10:00:00.000Z',
+    });
+    const seeded = {
+      '2026-09-12': [workout('b1', 'Bench press (Barbell)', 'chest', 10, 40)],
+      '2026-09-13': [workout('b2', 'Bench press (Barbell)', 'chest', 8, 50)],
+      '2026-09-14': [
+        workout('b3', 'Bench press (Barbell)', 'chest', 8, 60),
+        workout('s1', 'Squat (Barbell)', 'legs', 10, 60),
+      ],
+      '2026-09-15': [
+        workout('s2', 'Squat (Barbell)', 'legs', 8, 80),
+        workout('g1', 'Goblet squat (Dumbbell)', 'legs', 10, 24),
+      ],
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: { 'calorietracker.workouts.v1': seeded },
+    });
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    await page.click('label:has(input[name="fitnessTab"][value="progress"])');
+    await page.waitForSelector('#fitnessProgress:not([hidden])');
+    const buttons = page.locator('#progressExerciseList [data-progress-exercise]');
+    await page.waitForFunction(
+      () => document.querySelectorAll('#progressExerciseList [data-progress-exercise]').length === 3
+    );
+    assert.strictEqual(await page.locator('#progressExercise').count(), 0, 'dropdown removed');
+    assert.match(await page.textContent('#progressSelected'), /Showing progress for Bench press \(Barbell\)/);
+    assert.match(await page.textContent('#progressSummary'), /3\s*sessions/);
+
+    await page.evaluate(() => document.getElementById('progressSearch').scrollIntoView({ block: 'center' }));
+    await page.fill('#progressSearch', 'squat');
+    await page.waitForFunction(() => {
+      const input = document.getElementById('progressSearch');
+      return (
+        Math.abs(
+          input.getBoundingClientRect().top - (document.querySelector('.topbar').getBoundingClientRect().height + 8)
+        ) <= 2
+      );
+    });
+    assert.deepStrictEqual(await buttons.allTextContents(), ['Squat (Barbell)', 'Goblet squat (Dumbbell)']);
+    assert.strictEqual(
+      await page.locator('#progressExerciseList [aria-pressed="true"]').textContent(),
+      'Squat (Barbell)'
+    );
+    assert.match(await page.textContent('#progressSelected'), /Showing progress for Squat \(Barbell\)/);
+    assert.match(await page.textContent('#progressSummary'), /2\s*sessions/);
+    assert.match(await page.textContent('#progressSummary'), /Max weight all time 80 kg/);
+
+    await page.fill('#progressSearch', 'zzzz');
+    await page.waitForFunction(() => document.getElementById('progressSearchEmpty').hidden === false);
+    assert.match(await page.textContent('#progressSearchEmpty'), /No exercises match/);
+    assert.strictEqual(await page.isVisible('#progressCharts'), false);
+    assert.strictEqual(await page.isVisible('#progressSelected'), false);
+    assert.ok(await page.evaluate(() => document.querySelector('.progress-panel').classList.contains('is-searching')));
+
+    await page.fill('#progressSearch', '');
+    await page.waitForFunction(
+      () => document.querySelectorAll('#progressExerciseList [data-progress-exercise]').length === 3
+    );
+    assert.strictEqual(await page.isVisible('#progressCharts'), true);
+    await page.click('#progressExerciseList [data-progress-exercise]:has-text("Goblet squat (Dumbbell)")');
+    assert.strictEqual(
+      await page.locator('#progressExerciseList [aria-pressed="true"]').textContent(),
+      'Goblet squat (Dumbbell)'
+    );
+    assert.match(await page.textContent('#progressSelected'), /Showing progress for Goblet squat \(Dumbbell\)/);
+    assert.match(await page.textContent('#progressSummary'), /Max weight all time 24 kg/);
+
+    // Leaving the tab clears any search query for next time.
+    await page.fill('#progressSearch', 'squat');
+    await page.click('label:has(input[name="fitnessTab"][value="workouts"])');
+    await page.click('label:has(input[name="fitnessTab"][value="progress"])');
+    await page.waitForSelector('#fitnessProgress:not([hidden])');
+    assert.strictEqual(await page.inputValue('#progressSearch'), '');
+    assert.strictEqual(await buttons.count(), 3);
 
     assert.deepStrictEqual(errors, []);
     await context.close();

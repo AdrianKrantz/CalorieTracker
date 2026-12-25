@@ -37,7 +37,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=58">
+  <link rel="stylesheet" href="styles.css?v=59">
 </head>
 <body>
   <div id="seasonBackdrop" class="season-backdrop" hidden aria-hidden="true"></div>
@@ -283,9 +283,13 @@
 
         <div id="fitnessProgress" class="fitness-panel" hidden>
           <section class="card progress-panel" aria-label="Workout progress">
-            <label class="field"><span>Exercise</span>
-              <select id="progressExercise"></select>
+            <label id="progressSearchWrap" class="field progress-search-field">
+              <span class="sr-only">Search exercises</span>
+              <input id="progressSearch" type="search" autocomplete="off" maxlength="60" placeholder="Search exercises to see progress">
             </label>
+            <div id="progressExerciseList" class="progress-exercise-list" role="group" aria-label="Exercises with workout history"></div>
+            <p id="progressSearchEmpty" class="empty-state" hidden>No exercises match your search.</p>
+            <p id="progressSelected" class="progress-selected" hidden></p>
             <div id="progressSummary" class="progress-summary"></div>
             <div id="progressCharts" class="progress-charts">
               <div class="chart-card">
@@ -734,40 +738,40 @@
     <button id="toastAction" class="toast-action" type="button" hidden></button>
   </div>
 
-  <script src="js/utils.js?v=58" defer></script>
-  <script src="js/calendar.js?v=58" defer></script>
-  <script src="js/content.js?v=58" defer></script>
-  <script src="js/seasons/registry.js?v=58" defer></script>
-  <script src="js/seasons/christmas.js?v=58" defer></script>
-  <script src="js/seasons/new-year.js?v=58" defer></script>
-  <script src="js/seasons/kings-day.js?v=58" defer></script>
-  <script src="js/seasons/easter.js?v=58" defer></script>
-  <script src="js/seasons/lente.js?v=58" defer></script>
-  <script src="js/seasons/zomer.js?v=58" defer></script>
-  <script src="js/seasons/chaharshanbe-suri.js?v=58" defer></script>
-  <script src="js/seasons/nowruz.js?v=58" defer></script>
-  <script src="js/seasons/sizdah-bedar.js?v=58" defer></script>
-  <script src="js/seasons/yalda.js?v=58" defer></script>
-  <script src="js/seasons/sadeh.js?v=58" defer></script>
-  <script src="js/seasons/sepandarmazgan.js?v=58" defer></script>
-  <script src="js/seasons/mehregan.js?v=58" defer></script>
-  <script src="js/seasons/index.js?v=58" defer></script>
-  <script src="js/icons.js?v=58" defer></script>
-<script src="js/exercise-library.js?v=58" defer></script>
-<script src="js/workout-catalog.js?v=58" defer></script>
-<script src="js/cardio.js?v=58" defer></script>
-  <script src="js/backup.js?v=58" defer></script>
-  <script src="js/theme.js?v=58" defer></script>
-  <script src="js/state.js?v=58" defer></script>
-  <script src="js/habits.js?v=58" defer></script>
-  <script src="js/decor.js?v=58" defer></script>
-  <script src="js/ui.js?v=58" defer></script>
-  <script src="js/voice.js?v=58" defer></script>
-  <script src="js/celebrate.js?v=58" defer></script>
-  <script src="js/ai.js?v=58" defer></script>
-  <script src="js/editor.js?v=58" defer></script>
-  <script src="js/settings.js?v=58" defer></script>
-  <script src="js/fitness.js?v=58" defer></script>
-  <script src="js/app.js?v=58" defer></script>
+  <script src="js/utils.js?v=59" defer></script>
+  <script src="js/calendar.js?v=59" defer></script>
+  <script src="js/content.js?v=59" defer></script>
+  <script src="js/seasons/registry.js?v=59" defer></script>
+  <script src="js/seasons/christmas.js?v=59" defer></script>
+  <script src="js/seasons/new-year.js?v=59" defer></script>
+  <script src="js/seasons/kings-day.js?v=59" defer></script>
+  <script src="js/seasons/easter.js?v=59" defer></script>
+  <script src="js/seasons/lente.js?v=59" defer></script>
+  <script src="js/seasons/zomer.js?v=59" defer></script>
+  <script src="js/seasons/chaharshanbe-suri.js?v=59" defer></script>
+  <script src="js/seasons/nowruz.js?v=59" defer></script>
+  <script src="js/seasons/sizdah-bedar.js?v=59" defer></script>
+  <script src="js/seasons/yalda.js?v=59" defer></script>
+  <script src="js/seasons/sadeh.js?v=59" defer></script>
+  <script src="js/seasons/sepandarmazgan.js?v=59" defer></script>
+  <script src="js/seasons/mehregan.js?v=59" defer></script>
+  <script src="js/seasons/index.js?v=59" defer></script>
+  <script src="js/icons.js?v=59" defer></script>
+<script src="js/exercise-library.js?v=59" defer></script>
+<script src="js/workout-catalog.js?v=59" defer></script>
+<script src="js/cardio.js?v=59" defer></script>
+  <script src="js/backup.js?v=59" defer></script>
+  <script src="js/theme.js?v=59" defer></script>
+  <script src="js/state.js?v=59" defer></script>
+  <script src="js/habits.js?v=59" defer></script>
+  <script src="js/decor.js?v=59" defer></script>
+  <script src="js/ui.js?v=59" defer></script>
+  <script src="js/voice.js?v=59" defer></script>
+  <script src="js/celebrate.js?v=59" defer></script>
+  <script src="js/ai.js?v=59" defer></script>
+  <script src="js/editor.js?v=59" defer></script>
+  <script src="js/settings.js?v=59" defer></script>
+  <script src="js/fitness.js?v=59" defer></script>
+  <script src="js/app.js?v=59" defer></script>
 </body>
 </html>

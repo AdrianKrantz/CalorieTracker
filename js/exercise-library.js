@@ -2,6 +2,8 @@
 
 // Exercise data and images: Tamadu (https://tamadu.app/), CC BY-SA 4.0,
 // based on wger.de (CC BY-SA 4.0). Small Tamadu drawings bundled locally.
+// Hip abduction (Machine) and Hyperextension illustrations supplied by the app owner.
+// See THIRD_PARTY_NOTICES.md for attribution and licence details.
 const TAMADU_EXERCISES = [
   {
     name: 'Bench press (Barbell)',
@@ -1656,6 +1658,13 @@ const TAMADU_EXERCISES = [
     image: 'images/exercises/hip-airplane-start.webp',
   },
   {
+    name: 'Hip abduction (Machine)',
+    bodyPart: 'glutes',
+    equipment: 'Machine ? Strength',
+    type: 'Strength',
+    image: 'images/exercises/hip-abduction-machine-start.webp',
+  },
+  {
     name: 'Hip thrust (Barbell)',
     bodyPart: 'glutes',
     equipment: 'Barbell · Strength',
@@ -1668,6 +1677,13 @@ const TAMADU_EXERCISES = [
     equipment: 'Dumbbell · Strength',
     type: 'Strength',
     image: 'images/exercises/hip-thrust-single-leg-dumbbell-start.webp',
+  },
+  {
+    name: 'Hyperextension',
+    bodyPart: 'glutes',
+    equipment: 'Machine ? Strength',
+    type: 'Strength',
+    image: 'images/exercises/hyperextension-start.webp',
   },
   {
     name: 'Hyperextension, reverse',
@@ -2602,10 +2618,15 @@ const LEGACY_EXERCISE_ALIASES = {
   'incline dumbbell press': 'Incline bench press (Dumbbell)',
   'chest fly': 'Fly (Dumbbell)',
   'cable crossover': 'Fly (Machine)',
-  'hip abduction': 'Side-lying hip abduction',
+  'hip abduction': 'Hip abduction (Machine)',
   'leg extension': 'Reverse Nordic curl',
   'leg curl': 'Leg curl, seated (Machine)',
-  'hyper extension': 'Hyperextension, reverse',
+  'hyper extension': 'Hyperextension',
   'walking lunges': 'Lunge, walking (Dumbbell)',
   'standing hip abduction machine': 'Standing abduction',
+  'hip abduction machine': 'Hip abduction (Machine)',
+  'seated hip abduction': 'Hip abduction (Machine)',
+  'hyperextension bench': 'Hyperextension',
+  'hyper extension bench': 'Hyperextension',
+  'hyperextension machine': 'Hyperextension',
 };

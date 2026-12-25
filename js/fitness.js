@@ -50,7 +50,12 @@ const fitEl = {
   maxSearch: document.getElementById('maxSearch'),
   workoutList: document.getElementById('workoutList'),
   workoutEmpty: document.getElementById('workoutEmpty'),
-  progressExercise: document.getElementById('progressExercise'),
+  progressPanel: document.querySelector('.progress-panel'),
+  progressSearchWrap: document.getElementById('progressSearchWrap'),
+  progressSearch: document.getElementById('progressSearch'),
+  progressExerciseList: document.getElementById('progressExerciseList'),
+  progressSearchEmpty: document.getElementById('progressSearchEmpty'),
+  progressSelected: document.getElementById('progressSelected'),
   progressSummary: document.getElementById('progressSummary'),
   progressCharts: document.getElementById('progressCharts'),
   progressPrTitle: document.getElementById('progressPrTitle'),
@@ -123,6 +128,7 @@ let exerciseEditor = null;
 let cardioEditor = null;
 let maxEditor = null;
 let maxQuery = '';
+let progressQuery = '';
 let pendingWorkoutFile = null;
 let progressPhotos = [];
 let photosLoaded = false;
@@ -713,12 +719,35 @@ function renderLineChart(container, points, unit) {
     `</svg>`;
 }
 
+function progressNameMatches(name, query) {
+  const text = String(query || '')
+    .trim()
+    .toLowerCase();
+  if (!text) return true;
+  return exerciseMatchesSearch({ name, bodyPart: guessBodyPart(name) }, text);
+}
+
+function resetProgressSearch() {
+  progressQuery = '';
+  if (fitEl.progressSearch) fitEl.progressSearch.value = '';
+}
+
 function renderProgressPanel() {
-  if (!fitEl.progressExercise) return;
+  if (!fitEl.progressSearch) return;
   const names = progressExerciseNames();
+  const query = progressQuery.trim();
   if (!names.length) {
     progressExerciseSelection = '';
-    fitEl.progressExercise.innerHTML = '';
+    resetProgressSearch();
+    if (fitEl.progressSearchWrap) fitEl.progressSearchWrap.hidden = true;
+    fitEl.progressExerciseList.innerHTML = '';
+    fitEl.progressExerciseList.hidden = true;
+    fitEl.progressSearchEmpty.hidden = true;
+    if (fitEl.progressSelected) {
+      fitEl.progressSelected.hidden = true;
+      fitEl.progressSelected.textContent = '';
+    }
+    if (fitEl.progressPanel) fitEl.progressPanel.classList.remove('is-searching');
     fitEl.progressSummary.textContent = '';
     if (fitEl.progressPrTitle) fitEl.progressPrTitle.textContent = 'Max set PR (reps + weight)';
     if (fitEl.progressWeightTitle) fitEl.progressWeightTitle.textContent = 'Max weight (kg)';
@@ -728,15 +757,38 @@ function renderProgressPanel() {
     fitEl.progressEmpty.hidden = false;
     return;
   }
-  if (!names.includes(progressExerciseSelection)) progressExerciseSelection = names[0];
-  fitEl.progressExercise.innerHTML = names
+  if (fitEl.progressSearch.value !== progressQuery) fitEl.progressSearch.value = progressQuery;
+  if (fitEl.progressSearchWrap) fitEl.progressSearchWrap.hidden = false;
+  if (fitEl.progressPanel) fitEl.progressPanel.classList.toggle('is-searching', Boolean(query));
+  const filtered = names.filter((name) => progressNameMatches(name, query));
+  fitEl.progressSearchEmpty.hidden = filtered.length > 0;
+  if (!filtered.length) {
+    fitEl.progressExerciseList.innerHTML = '';
+    fitEl.progressExerciseList.hidden = true;
+    fitEl.progressSearchEmpty.textContent = `No exercises match “${query}”.`;
+    if (fitEl.progressSelected) {
+      fitEl.progressSelected.hidden = true;
+      fitEl.progressSelected.textContent = '';
+    }
+    fitEl.progressSummary.textContent = '';
+    fitEl.progressCharts.hidden = true;
+    fitEl.progressEmpty.hidden = true;
+    return;
+  }
+  if (!filtered.includes(progressExerciseSelection)) progressExerciseSelection = filtered[0];
+  fitEl.progressExerciseList.hidden = false;
+  fitEl.progressExerciseList.innerHTML = filtered
     .map(
       (name) =>
-        `<option value="${escapeHtml(name)}"${name === progressExerciseSelection ? ' selected' : ''}>${escapeHtml(
-          name
-        )}</option>`
+        `<button type="button" class="progress-exercise-btn" data-progress-exercise="${escapeHtml(name)}" aria-pressed="${
+          name === progressExerciseSelection ? 'true' : 'false'
+        }">${escapeHtml(name)}</button>`
     )
     .join('');
+  if (fitEl.progressSelected) {
+    fitEl.progressSelected.hidden = false;
+    fitEl.progressSelected.innerHTML = `Showing progress for <strong>${escapeHtml(progressExerciseSelection)}</strong>`;
+  }
   const series = exerciseProgressSeries(progressExerciseSelection);
   fitEl.progressEmpty.hidden = true;
   fitEl.progressCharts.hidden = false;
@@ -1747,7 +1799,9 @@ async function submitWorkoutAi() {
 /* ---------- view wiring ---------- */
 
 function setFitnessTab(tab) {
-  fitnessTab = ['workouts', 'progress', 'weight', 'photos'].includes(tab) ? tab : 'workouts';
+  const nextTab = ['workouts', 'progress', 'weight', 'photos'].includes(tab) ? tab : 'workouts';
+  if (nextTab !== fitnessTab) resetProgressSearch();
+  fitnessTab = nextTab;
   document.querySelectorAll('input[name="fitnessTab"]').forEach((radio) => {
     radio.checked = radio.value === fitnessTab;
   });
@@ -1864,8 +1918,17 @@ function setupFitness() {
     if (deleteButton) deleteCardioEntry(workoutDate, Number(deleteButton.getAttribute('data-cardio-delete')));
   });
 
-  fitEl.progressExercise.addEventListener('change', () => {
-    progressExerciseSelection = fitEl.progressExercise.value;
+  fitEl.progressSearch.addEventListener('input', () => {
+    progressQuery = fitEl.progressSearch.value;
+    renderProgressPanel();
+    if (progressQuery.trim()) scrollSearchBarToTop(fitEl.progressSearch);
+  });
+  fitEl.progressExerciseList.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-progress-exercise]');
+    if (!button) return;
+    const name = button.getAttribute('data-progress-exercise');
+    if (!name) return;
+    progressExerciseSelection = name;
     renderProgressPanel();
   });
 

@@ -12,6 +12,12 @@ Changes: the English exercise list was transformed into `js/exercise-library.js`
 small Tamadu WebP drawings were copied locally into `images/exercises/` for offline use.
 The exercise data and drawings remain available under CC BY-SA 4.0.
 
+## Owner-supplied exercise images
+
+`images/exercises/hip-abduction-machine-start.webp` (**Hip abduction (Machine)**) and
+`images/exercises/hyperextension-start.webp` (**Hyperextension**) were supplied by the app owner and
+are not part of the Tamadu dataset; the CC BY-SA 4.0 notice above does not apply to those images.
+
 ## Material Design Icons
 
 The calorie, weight and exercise icons use path data from Material Design Icons by
