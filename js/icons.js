@@ -35,6 +35,12 @@ const MDI_PATHS = {
     'M14.12,10H19V8.2H15.38L13.38,4.87C13.08,4.37 12.54,4.03 11.92,4.03C11.74,4.03 11.58,4.06 11.42,4.11L6,5.8V11H7.8V7.33L9.91,6.67L6,22H7.8L10.67,13.89L13,17V22H14.8V15.59L12.31,11.05L13.04,8.18M14,3.8C15,3.8 15.8,3 15.8,2C15.8,1 15,0.2 14,0.2C13,0.2 12.2,1 12.2,2C12.2,3 13,3.8 14,3.8Z',
   mdiSeatLegroomExtra:
     'M4,12V3H2V12A5,5 0 0,0 7,17H13V15H7A3,3 0 0,1 4,12M22.83,17.24C22.45,16.5 21.54,16.27 20.8,16.61L19.71,17.11L16.3,10.13C15.96,9.45 15.27,9 14.5,9H11V3H5V11A3,3 0 0,0 8,14H15L18.41,21L22.13,19.3C22.9,18.94 23.23,18 22.83,17.24Z',
+  mdiSeatLegroomNormal:
+    'M5,12V3H3V12A5,5 0 0,0 8,17H14V15H8A3,3 0 0,1 5,12M20.5,18H19V11A2,2 0 0,0 17,9H12V3H6V11A3,3 0 0,0 9,14H16V21H20.5A1.5,1.5 0 0,0 22,19.5A1.5,1.5 0 0,0 20.5,18Z',
+  mdiSeatLegroomReduced:
+    'M19.97,19.2C20.15,20.16 19.42,21 18.5,21H14V18L15,14H9A3,3 0 0,1 6,11V3H12V9H17A2,2 0 0,1 19,11L17,18H18.44C19.17,18 19.83,18.5 19.97,19.2M5,12V3H3V12A5,5 0 0,0 8,17H12V15H8A3,3 0 0,1 5,12Z',
+  mdiKarate:
+    'M19.8 2L11.6 8.7L10.39 7.66L14 5.58L9.41 1L8 2.41L10.74 5.15L5 8.46L3.81 12.75L6.27 17L8 16L5.97 12.5L6.32 11.18L9.5 13L10 22H12L12.5 12L21 3.4L19.8 2M5 3C6.11 3 7 3.9 7 5S6.11 7 5 7 3 6.11 3 5 3.9 3 5 3Z',
   mdiHumanMaleHeightVariant:
     'M7,2C8.78,2 9.67,4.16 8.42,5.42C7.16,6.67 5,5.78 5,4A2,2 0 0,1 7,2M5.5,7H8.5A2,2 0 0,1 10.5,9V14.5H9V22H5V14.5H3.5V9A2,2 0 0,1 5.5,7M19,8H21L18,4L15,8H17V16H15L18,20L21,16H19M22,2H14V4H22M22,20H14V22H22',
   mdiBenchBack:
@@ -76,12 +82,19 @@ const EXERCISE_ICON_NAMES = {
   'leg press': 'mdiSeatLegroomExtra',
   'calf raise': 'mdiHumanMaleHeightVariant',
   'hip thrust': 'mdiBenchBack',
+  'hip abduction': 'mdiGymnastics',
+  'leg extension': 'mdiSeatLegroomNormal',
+  'leg curl': 'mdiSeatLegroomReduced',
+  'hyper extension': 'mdiYoga',
+  'walking lunges': 'mdiRun',
+  'standing hip abduction machine': 'mdiKarate',
   'lat pulldown': 'mdiHandBackLeft',
   'seated row': 'mdiRowing',
   'pull-up': 'mdiHumanHandsup',
   'back extension': 'mdiYoga',
   'face pull': 'mdiHandFrontRight',
   'overhead press': 'mdiWeightLifter',
+  'machine shoulder press': 'mdiKettlebell',
   'lateral raise': 'mdiGymnastics',
   'front raise': 'mdiHumanHandsup',
   'rear delt fly': 'mdiArmFlexOutline',

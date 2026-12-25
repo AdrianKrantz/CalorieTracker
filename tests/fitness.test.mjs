@@ -43,7 +43,7 @@ test('fitness: add exercises with sets, remembers last weights, clarifies weight
       iconsByPart[part] = await readCardIcons();
       assert.strictEqual(new Set(iconsByPart[part]).size, iconsByPart[part].length, `${part} icons are distinct`);
     }
-    assert.strictEqual(Object.values(iconsByPart).flat().length, 26);
+    assert.strictEqual(Object.values(iconsByPart).flat().length, 33);
     await page.click('label:has(input[name="exercisePart"][value="arms"])');
     await page.fill('#exerciseSearch', 'lateral');
     await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 1);
