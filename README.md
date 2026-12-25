@@ -10,7 +10,8 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
 - **Text logging** – describe one meal (or switch to **Whole day** in the same dialog to describe everything you ate). Whole-day mode asks the AI to split your description into meals with meal types, shows a review list where each meal can be edited or removed, then saves them together with a batch Undo. For a single meal, what you type (e.g. `1 egg, 40 grams hummus, 50 grams bread`) stays as the meal title instead of being replaced by a generic AI name, and the full text is stored with the meal as its description.
 - **Editable results** – every AI estimate can be adjusted before it is saved.
 - **Manual meals** – save a meal by hand (no AI key needed), and edit any saved meal later with the pencil button.
-- **AI re-estimate while editing** – when editing a saved meal, add or change the name/ingredients and tap **Re-estimate with AI** to refresh only the calories and macros from the new description; what you typed stays intact. If you have not changed the fields, the original typed description (including exact quantities) is sent to the AI so the estimate stays consistent.
+- **AI re-analyze** – in the review dialog (for new meals from photo or text) and when editing an existing meal, add or change the name/ingredients and tap **Re-analyze with AI** to refresh only the calories and macros from the new details. What you typed stays intact. If you have not changed the fields, the original typed description (including exact quantities) or photo is sent to the AI so the analysis stays consistent; for photos with edited details both the photo and the new details are sent. Voice dictation is available for the meal description fields (text dialog, meal name and ingredients) where the browser supports the Web Speech API; macro inputs are never voice-controlled. Meal descriptions can be up to 2000 characters (4000 for whole-day descriptions).
+- **Voice input** – small microphone buttons appear next to the meal description fields (text logging dialog, meal name and ingredients in the review/editor) to dictate instead of typing. Buttons are hidden when the browser has no speech recognition; errors and microphone permission issues show a short toast.
 - **Favourites / log again** – a compact horizontal strip of your five most-logged meals (frequency, then recency) sits above the log; one tap logs that meal again on the selected day, with an Undo action. Hidden until there is meal history, and can be switched off any time in Settings → Display.
 - **Meal groups** – every meal is Breakfast, Lunch, Dinner or Snack (picked automatically from the time, adjustable in the editor); the day view groups meals under small headings with a per-group kcal subtotal.
 - **Undo delete** – deleting a meal shows an Undo action in the toast and restores it to its original day and position.
@@ -68,7 +69,7 @@ Settings default to DeepSeek: base URL `https://api.deepseek.com/v1`, model `dee
 Everything lives in `localStorage` on the device:
 
 - `calorietracker.settings.v1` – `{ apiKey, baseUrl, model, theme, showFavourites, showSeasonalThemes, targets: { calories, protein, carbs, fat } }`. `theme` is `princess` (default), `princess-dark` or `black-red`; legacy value `midnight` resolves to `black-red`. `showFavourites` defaults to `true` and hides the “log again” strip when `false`; `showSeasonalThemes` defaults to `true` and turns off all date-based themes (decor, seasonal greetings/praise and King's Day forcing) when `false`.
-- `calorietracker.log.v1` – `{ "YYYY-MM-DD": [meal, …] }` keyed by local date. A meal is `{ id, name, calories, protein, carbs, fat, ingredients[], group: "breakfast" | "lunch" | "dinner" | "snack", description, source: "photo" | "text", createdAt }`. `description` keeps the typed details (or the composed name + ingredients for photo/manual meals) for AI re-estimates. Meals saved before groups existed (or imported without one) get their group inferred from `createdAt`'s local hour: 05–10 breakfast, 11–15 lunch, 16–21 dinner, otherwise snack.
+- `calorietracker.log.v1` – `{ "YYYY-MM-DD": [meal, …] }` keyed by local date. A meal is `{ id, name, calories, protein, carbs, fat, ingredients[], group: "breakfast" | "lunch" | "dinner" | "snack", description, source: "photo" | "text", createdAt }`. `description` keeps the typed details (or the composed name + ingredients for photo/manual meals) for AI re-analysis. Meals saved before groups existed (or imported without one) get their group inferred from `createdAt`'s local hour: 05–10 breakfast, 11–15 lunch, 16–21 dinner, otherwise snack.
 - `calorietracker.installHintDismissed` – remembers that the iOS install banner was dismissed.
 - `calorietracker.savedAt.v1` – timestamp of the latest local save, used to decide whether a mirror is newer than local data.
 
@@ -87,7 +88,7 @@ Backup files contain `{ app: "CalorieTracker", version: 1, exportedAt, targets, 
 
 ### Limits (everything is bounded)
 
-- Meal name ≤ 80 chars, ≤ 20 ingredients of ≤ 80 chars each, description ≤ 600 chars (whole-day description ≤ 1200 chars, max 8 meals per batch).
+- Meal name ≤ 80 chars, ≤ 20 ingredients of ≤ 80 chars each, description ≤ 2000 chars (whole-day description ≤ 4000 chars, max 8 meals per batch).
 - Calories per meal ≤ 20,000 kcal, each macro ≤ 2,000 g; daily targets ≤ 20,000 kcal / 2,000 g per macro.
 - API key ≤ 500 chars, base URL ≤ 300, model ≤ 120.
 - Month navigation stops at January 1970; day navigation stops at 1970-01-01; future days are unreachable.
@@ -110,7 +111,8 @@ The app is vanilla HTML/CSS/JS with **no build step**. Scripts are plain `<scrip
 - `js/ui.js` – greeting/praise rendering, day (grouped meals, favourites strip) and month views, toast with optional Undo action.
 - `js/celebrate.js` – protein-target detection and the canvas confetti burst.
 - `js/ai.js` – prompt, image compression (800 px JPEG 0.8), OpenAI-compatible request and response parsing.
-- `js/editor.js` – review/edit dialog for new and existing meals, meal-group picker, AI re-estimate, quick “log again”.
+- `js/voice.js` – Web Speech API dictation for meal description fields (hidden when unsupported).
+- `js/editor.js` – review/edit dialog for new and existing meals, meal-group picker, AI re-analyze, quick “log again”.
 - `js/settings.js` – settings form and install hints.
 - `js/app.js` – event wiring, service-worker registration, `init()`.
 - `sw.js` – network-first service worker with offline cache (`ASSETS` lists every script, style and icon).
@@ -139,7 +141,7 @@ npm run bump         # bump ?v=N + CACHE version everywhere
 npm run preview:themes # screenshots every season into previews/
 ```
 
-The suite verifies the logging flow, favourites/log-again + undo, meal groups, protein confetti, AI re-estimate, settings + dark safe-area colours, month view, every seasonal theme (dates, greetings, praise, palettes, non-overlapping decor, no Dutch outside King's Day, forced orange on King's Day), Easter/Jalali calendars across 2025–2200, backup/restore and content invariants. A ready GitHub Actions workflow lives in `scripts/ci-workflow.yml`: copy it to `.github/workflows/ci.yml` (push with a workflow-scoped token) to run `check:assets`, `lint` and `test` on pushes and PRs.
+The suite verifies the logging flow, favourites/log-again + undo, meal groups, protein confetti, AI re-analyze (review, edit and voice input), settings + dark safe-area colours, month view, every seasonal theme (dates, greetings, praise, palettes, non-overlapping decor, no Dutch outside King's Day, forced orange on King's Day), Easter/Jalali calendars across 2025–2200, backup/restore and content invariants. A ready GitHub Actions workflow lives in `scripts/ci-workflow.yml`: copy it to `.github/workflows/ci.yml` (push with a workflow-scoped token) to run `check:assets`, `lint` and `test` on pushes and PRs.
 
 ## Deploy to GitHub Pages
 

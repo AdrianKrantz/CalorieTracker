@@ -207,7 +207,7 @@ test('hitting the protein target launches confetti once', async () => {
   }
 });
 
-test('editing a meal can ask AI to re-estimate from new details', async () => {
+test('editing a meal can ask AI to re-analyze from new details', async () => {
   const server = await startServer();
   const browser = await launchBrowser();
   try {
@@ -269,10 +269,10 @@ test('editing a meal can ask AI to re-estimate from new details', async () => {
     assert.strictEqual((await page.textContent('.meal-group-head h3')).trim(), 'Lunch');
     await page.click('.meal-edit');
     await page.waitForSelector('#editorDialog[open]');
-    assert.strictEqual(await page.isVisible('#reestimateBtn'), true);
+    assert.strictEqual(await page.isVisible('#reanalyzeBtn'), true);
     await page.fill('#fName', 'Chicken salad with feta');
     await page.fill('#fIng', 'chicken\nlettuce\nextra feta');
-    await page.click('#reestimateBtn');
+    await page.click('#reanalyzeBtn');
     await page.waitForFunction(() => document.getElementById('fCal').value === '520');
 
     assert.strictEqual(await page.inputValue('#fPro'), '42');
@@ -298,7 +298,7 @@ test('editing a meal can ask AI to re-estimate from new details', async () => {
   }
 });
 
-test('typed meal specifics stay in the title and are sent when re-estimating', async () => {
+test('typed meal specifics stay in the title and are sent when re-analyzing', async () => {
   const server = await startServer();
   const browser = await launchBrowser();
   try {
@@ -371,16 +371,16 @@ test('typed meal specifics stay in the title and are sent when re-estimating', a
 
     await page.click('.meal-edit');
     await page.waitForSelector('#editorDialog[open]');
-    await page.click('#reestimateBtn');
+    await page.click('#reanalyzeBtn');
     await page.waitForFunction(() => document.getElementById('fCal').value === '330');
     assert.strictEqual(await page.inputValue('#fName'), typed);
-    assert.ok(prompts[1].includes(typed), 'unchanged re-estimate sends the original typed description');
+    assert.ok(prompts[1].includes(typed), 'unchanged re-analyze sends the original typed description');
 
     await page.fill('#fIng', 'hummus\nbread\negg\n10 grams olive oil');
-    await page.click('#reestimateBtn');
+    await page.click('#reanalyzeBtn');
     await page.waitForFunction(() => document.getElementById('fCal').value === '420');
     assert.ok(prompts[2].includes('10 grams olive oil'), 'edited details are sent to the AI');
-    assert.ok(prompts[2].includes(typed), 'title specifics remain in the re-estimate prompt');
+    assert.ok(prompts[2].includes(typed), 'title specifics remain in the re-analyze prompt');
     assert.strictEqual(await page.inputValue('#fPro'), '14');
     assert.strictEqual(await page.inputValue('#fFat'), '23');
 
@@ -392,6 +392,185 @@ test('typed meal specifics stay in the title and are sent when re-estimating', a
     assert.strictEqual(updated.name, typed);
     assert.match(updated.description, /10 grams olive oil/);
 
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('new meal review can be re-analyzed before saving', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const prompts = [];
+    const settings = {
+      apiKey: 'sk-test',
+      baseUrl: `${server.url}mock`,
+      model: 'deepseek-chat',
+      theme: 'princess',
+      targets: { calories: 2000, protein: 120, carbs: 250, fat: 70 },
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: { 'calorietracker.settings.v1': settings },
+      setupPage: async (page) => {
+        await page.route('**/mock/chat/completions', async (route) => {
+          const body = route.request().postDataJSON();
+          prompts.push(String(body.messages[0].content));
+          const estimate =
+            prompts.length === 1
+              ? {
+                  meal_name: 'Eggs on toast',
+                  estimated_calories: 300,
+                  protein_g: 16,
+                  carbs_g: 30,
+                  fat_g: 12,
+                  ingredients: ['2 eggs', 'toast'],
+                }
+              : {
+                  meal_name: 'Eggs on toast with avocado',
+                  estimated_calories: 430,
+                  protein_g: 19,
+                  carbs_g: 38,
+                  fat_g: 22,
+                  ingredients: ['2 eggs', 'toast', 'avocado'],
+                };
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ choices: [{ message: { content: JSON.stringify(estimate) } }] }),
+          });
+        });
+      },
+    });
+
+    const typed = '2 eggs on toast';
+    await page.click('#textLogBtn');
+    await page.waitForSelector('#textDialog[open]');
+    await page.fill('#textInput', typed);
+    await page.click('#textAnalyze');
+    await page.waitForSelector('#editorDialog[open]');
+    await page.waitForFunction(() => document.getElementById('fCal').value === '300');
+    assert.strictEqual(await page.isVisible('#reanalyzeBtn'), true, 're-analyze is available before saving');
+    assert.strictEqual(await page.inputValue('#fName'), typed);
+    assert.match(prompts[0], /2 eggs on toast/);
+
+    await page.fill('#fIng', '2 eggs\ntoast\nhalf an avocado');
+    await page.click('#reanalyzeBtn');
+    await page.waitForFunction(() => document.getElementById('fCal').value === '430');
+    assert.ok(prompts[1].includes('half an avocado'), 'edited review details are sent to the AI');
+    assert.ok(prompts[1].includes(typed), 'typed title stays in the re-analyze prompt');
+    assert.strictEqual(await page.inputValue('#fName'), typed, 'typed meal name preserved');
+    assert.strictEqual(await page.inputValue('#fIng'), '2 eggs\ntoast\nhalf an avocado', 'typed ingredients preserved');
+    assert.strictEqual(await page.inputValue('#fPro'), '19');
+    assert.strictEqual(await page.inputValue('#fFat'), '22');
+
+    await page.click('#editorSave');
+    await page.waitForFunction(() => !document.getElementById('editorDialog').open);
+    assert.strictEqual((await page.textContent('#calValue')).trim(), '430 / 2000 kcal');
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.log.v1'))['2026-09-15'][0]);
+    assert.strictEqual(saved.name, typed);
+    assert.match(saved.description, /half an avocado/);
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('voice input dictates meal descriptions in the text dialog and editor', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const seededLog = {
+      '2026-09-15': [
+        {
+          id: 'meal-voice',
+          name: 'Test meal',
+          calories: 200,
+          protein: 10,
+          carbs: 20,
+          fat: 5,
+          ingredients: ['egg'],
+          group: 'breakfast',
+          source: 'text',
+          createdAt: '2026-09-15T08:00:00.000Z',
+        },
+      ],
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: { 'calorietracker.log.v1': seededLog },
+      addInitScript: () => {
+        let index = 0;
+        const spoken = ['1 egg and hummus', 'Greek yogurt', 'strawberries and honey'];
+        class FakeRecognition {
+          start() {
+            const transcript = spoken[index % spoken.length];
+            index += 1;
+            setTimeout(() => {
+              if (this.onresult) this.onresult({ results: [[{ transcript, confidence: 0.9 }]] });
+              if (this.onend) this.onend();
+            }, 5);
+          }
+          stop() {
+            if (this.onend) this.onend();
+          }
+          abort() {}
+        }
+        window.SpeechRecognition = FakeRecognition;
+        window.webkitSpeechRecognition = FakeRecognition;
+      },
+    });
+
+    await page.click('#textLogBtn');
+    await page.waitForSelector('#textDialog[open]');
+    assert.strictEqual(await page.isVisible('#textDialog .mic-btn'), true);
+    await page.click('#textDialog .mic-btn');
+    await page.waitForFunction(() => document.getElementById('textInput').value === '1 egg and hummus');
+    assert.strictEqual(await page.getAttribute('#textDialog .mic-btn', 'aria-pressed'), 'false');
+    await page.click('#textCancel');
+    await page.waitForFunction(() => !document.getElementById('textDialog').open);
+
+    await page.waitForSelector('.meal');
+    await page.click('.meal-edit');
+    await page.waitForSelector('#editorDialog[open]');
+    assert.strictEqual(await page.isVisible('[data-voice-target="fName"]'), true);
+    assert.strictEqual(await page.isVisible('[data-voice-target="fIng"]'), true);
+    await page.click('[data-voice-target="fName"]');
+    await page.waitForFunction(() => document.getElementById('fName').value === 'Test meal Greek yogurt');
+    await page.click('[data-voice-target="fIng"]');
+    await page.waitForFunction(() => document.getElementById('fIng').value === 'egg\nstrawberries and honey');
+
+    const untouchedCalories = await page.inputValue('#fCal');
+    assert.strictEqual(untouchedCalories, '200', 'voice does not touch macro inputs');
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('voice buttons are hidden when the browser has no speech recognition', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      addInitScript: () => {
+        window.SpeechRecognition = undefined;
+        window.webkitSpeechRecognition = undefined;
+      },
+    });
+    await page.click('#textLogBtn');
+    await page.waitForSelector('#textDialog[open]');
+    assert.strictEqual(await page.isVisible('#textDialog .mic-btn'), false);
     assert.deepStrictEqual(errors, []);
     await context.close();
   } finally {

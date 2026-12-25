@@ -10,14 +10,20 @@ function setEditorBusy(busy, label) {
   if (label) el.editorBusyText.textContent = label;
   el.editorSave.disabled = busy;
   el.retryBtn.disabled = busy;
-  el.reestimateBtn.disabled = busy;
-  if (busy) el.editorTitle.textContent = editor.batchAnalysis ? 'Analyzing your day…' : 'Analyzing meal…';
-  else
+  el.reanalyzeBtn.disabled = busy;
+  if (busy) {
+    el.editorTitle.textContent = editor.batchAnalysis
+      ? 'Analyzing your day…'
+      : editor.reanalyzing
+        ? 'Re-analyzing meal…'
+        : 'Analyzing meal…';
+  } else {
     el.editorTitle.textContent = editor.batchReview
       ? 'Review your day'
       : editor.editingId
         ? 'Edit meal'
         : 'Review meal';
+  }
 }
 
 function clearBatchDraft() {
@@ -26,6 +32,7 @@ function clearBatchDraft() {
     editor.batchIndex = null;
     editor.batchReview = false;
     editor.batchAnalysis = false;
+    editor.reanalyzing = false;
   }
 }
 
@@ -96,16 +103,20 @@ function showEditor({ source, dataUrl, description, prefill }) {
     batchIndex: null,
     batchReview: false,
     batchAnalysis: false,
+    reanalyzing: false,
     retry: () => runEditorAnalysis(),
   };
   batchDraft = null;
   resetEditorFields();
   el.editorFields.hidden = false;
   el.batchReview.hidden = true;
-  el.reestimateBtn.hidden = true;
-  el.reestimateBtn.disabled = false;
+  el.reanalyzeBtn.hidden = false;
+  el.reanalyzeBtn.disabled = false;
   el.editorCancel.textContent = 'Cancel';
-  if (prefill) fillEditor(prefill);
+  if (prefill) {
+    fillEditor(prefill);
+    rememberEditorOriginals();
+  }
 
   if (dataUrl) {
     el.editorPreview.src = dataUrl;
@@ -139,6 +150,7 @@ function showBatchEditor({ description }) {
     batchIndex: null,
     batchReview: false,
     batchAnalysis: false,
+    reanalyzing: false,
     retry: () => runBatchAnalysis(description || ''),
   };
   batchDraft = [];
@@ -149,8 +161,8 @@ function showBatchEditor({ description }) {
   el.editorErrorText.textContent = '';
   el.editorFields.hidden = true;
   el.batchReview.hidden = true;
-  el.reestimateBtn.hidden = true;
-  el.reestimateBtn.disabled = false;
+  el.reanalyzeBtn.hidden = true;
+  el.reanalyzeBtn.disabled = false;
   el.editorSave.textContent = 'Save all to log';
   el.editorSave.disabled = true;
   el.editorCancel.textContent = 'Cancel';
@@ -167,7 +179,7 @@ async function runBatchAnalysis(description) {
   el.editorError.hidden = true;
   el.editorFields.hidden = true;
   el.batchReview.hidden = true;
-  el.reestimateBtn.hidden = true;
+  el.reanalyzeBtn.hidden = true;
   try {
     const meals = await analyzeDay(description);
     if (editor !== session) return;
@@ -232,6 +244,7 @@ function showBatchReview() {
   editor.batchReview = true;
   editor.batchIndex = null;
   editor.batchAnalysis = false;
+  editor.reanalyzing = false;
   editor.busy = false;
   editor.editingId = null;
   editor.description = null;
@@ -244,8 +257,8 @@ function showBatchReview() {
   el.editorPreview.hidden = true;
   el.editorFields.hidden = true;
   el.batchReview.hidden = false;
-  el.reestimateBtn.hidden = true;
-  el.reestimateBtn.disabled = false;
+  el.reanalyzeBtn.hidden = true;
+  el.reanalyzeBtn.disabled = false;
   el.editorSave.disabled = !batchDraft || !batchDraft.length;
   el.editorSave.textContent = 'Save all to log';
   el.editorCancel.textContent = 'Cancel';
@@ -272,7 +285,8 @@ function openBatchItemEditor(index) {
     batchIndex: index,
     batchReview: false,
     batchAnalysis: false,
-    retry: () => runEditorReestimate(),
+    reanalyzing: false,
+    retry: () => runEditorReanalyze(),
   };
   resetEditorFields();
   fillEditor(meal);
@@ -287,8 +301,8 @@ function openBatchItemEditor(index) {
   el.editorSave.textContent = 'Done';
   el.editorCancel.textContent = 'Back';
   el.editorTitle.textContent = 'Edit meal';
-  el.reestimateBtn.hidden = false;
-  el.reestimateBtn.disabled = false;
+  el.reanalyzeBtn.hidden = false;
+  el.reanalyzeBtn.disabled = false;
 }
 
 async function runEditorAnalysis() {
@@ -307,6 +321,7 @@ async function runEditorAnalysis() {
       if (typed) meal.name = typed;
     }
     fillEditor(meal);
+    rememberEditorOriginals();
     setEditorBusy(false);
   } catch (err) {
     if (editor !== session) return;
@@ -351,16 +366,15 @@ function editorDescriptionFromFields() {
     .slice(0, LIMITS.description);
 }
 
-function typedTitle() {
-  return editor.description ? editor.description.trim().replace(/\s+/g, ' ').slice(0, LIMITS.mealName) : '';
+function rememberEditorOriginals() {
+  editor.originalName = el.fName.value.trim();
+  editor.originalIngredients = editorIngredients().join('\n');
 }
 
 function editorFieldsChanged() {
-  if (!editor.editingId) {
-    return !editor.description || el.fName.value.trim() !== typedTitle();
-  }
+  const name = el.fName.value.trim();
   const ingredients = editorIngredients().join('\n');
-  return el.fName.value.trim() !== (editor.originalName || '') || ingredients !== (editor.originalIngredients || '');
+  return name !== (editor.originalName || '') || ingredients !== (editor.originalIngredients || '');
 }
 
 function mealDescriptionForSave() {
@@ -368,22 +382,34 @@ function mealDescriptionForSave() {
   return editorDescriptionFromFields();
 }
 
-async function runEditorReestimate() {
-  if (editor.busy || !editor.editingId) return;
-  const description =
-    editor.description && !editorFieldsChanged()
-      ? editor.description.trim().slice(0, LIMITS.description)
-      : editorDescriptionFromFields();
-  if (!description) {
-    el.editorErrorText.textContent = 'Add a meal name or ingredients first.';
-    el.editorError.hidden = false;
-    return;
-  }
+async function runEditorReanalyze() {
+  if (editor.busy || editor.batchReview) return;
   const session = editor;
-  setEditorBusy(true, 'Re-estimating…');
+  const changed = editorFieldsChanged();
+  const usePhoto = session.source === 'photo' && Boolean(session.dataUrl);
+  let description;
+  if (usePhoto) {
+    description = changed ? editorDescriptionFromFields() : null;
+  } else {
+    description =
+      session.description && !changed
+        ? session.description.trim().slice(0, LIMITS.description)
+        : editorDescriptionFromFields();
+    if (!description) {
+      el.editorErrorText.textContent = 'Add a meal name or ingredients first.';
+      el.editorError.hidden = false;
+      return;
+    }
+  }
+  editor.retry = () => runEditorReanalyze();
+  editor.reanalyzing = true;
+  setEditorBusy(true, 'Re-analyzing…');
   el.editorError.hidden = true;
   try {
-    const meal = await analyzeMeal({ dataUrl: null, description });
+    const meal = await analyzeMeal({
+      dataUrl: usePhoto ? session.dataUrl : null,
+      description,
+    });
     if (editor !== session) return;
     el.fCal.value = meal.calories ? String(meal.calories) : '';
     el.fPro.value = meal.protein ? String(meal.protein) : '';
@@ -391,11 +417,13 @@ async function runEditorReestimate() {
     el.fFat.value = meal.fat ? String(meal.fat) : '';
     if (!el.fName.value.trim() && meal.name) el.fName.value = meal.name;
     if (!el.fIng.value.trim() && meal.ingredients.length) el.fIng.value = meal.ingredients.join('\n');
+    editor.reanalyzing = false;
     setEditorBusy(false);
   } catch (err) {
     if (editor !== session) return;
+    editor.reanalyzing = false;
     setEditorBusy(false);
-    el.editorErrorText.textContent = (err && err.message) || 'Re-estimation failed.';
+    el.editorErrorText.textContent = (err && err.message) || 'Analysis failed.';
     el.editorError.hidden = false;
   }
 }
@@ -422,7 +450,8 @@ function openEditMeal(meal) {
     batchIndex: null,
     batchReview: false,
     batchAnalysis: false,
-    retry: () => runEditorReestimate(),
+    reanalyzing: false,
+    retry: () => runEditorReanalyze(),
   };
   batchDraft = null;
   resetEditorFields();
@@ -438,8 +467,8 @@ function openEditMeal(meal) {
   el.editorSave.textContent = 'Save changes';
   el.editorCancel.textContent = 'Cancel';
   el.editorTitle.textContent = 'Edit meal';
-  el.reestimateBtn.hidden = false;
-  el.reestimateBtn.disabled = false;
+  el.reanalyzeBtn.hidden = false;
+  el.reanalyzeBtn.disabled = false;
   if (!el.editorDialog.open) el.editorDialog.showModal();
 }
 

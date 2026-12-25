@@ -116,7 +116,7 @@ function bindEvents() {
     if (editor.retry) editor.retry();
     else runEditorAnalysis();
   });
-  el.reestimateBtn.addEventListener('click', () => runEditorReestimate());
+  el.reanalyzeBtn.addEventListener('click', () => runEditorReanalyze());
 
   el.batchList.addEventListener('click', (event) => {
     const editButton = event.target.closest('[data-batch-edit]');
@@ -294,6 +294,7 @@ async function init() {
   applyTheme(settings.theme);
   renderWeekdayRow();
   bindEvents();
+  setupVoiceInputs();
   setupInstallUI();
   renderAll();
   registerServiceWorker();

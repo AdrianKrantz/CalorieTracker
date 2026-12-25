@@ -1090,8 +1090,61 @@ dialog.sheet::backdrop {
   outline-offset: 2px;
 }
 
-#reestimateBtn {
+#reanalyzeBtn {
   width: 100%;
+}
+
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.field-head label {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.mic-btn {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.mic-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.mic-btn.listening {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  animation: mic-pulse 1.1s ease-in-out infinite;
+}
+
+.mic-btn:active {
+  transform: translateY(1px);
+}
+
+@keyframes mic-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--focus-ring);
+  }
+  50% {
+    box-shadow: 0 0 0 6px var(--focus-ring);
+  }
 }
 
 .toggle-group {

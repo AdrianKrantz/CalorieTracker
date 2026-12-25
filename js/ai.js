@@ -230,13 +230,16 @@ async function requestAi(content) {
 
 async function analyzeMeal({ dataUrl, description }) {
   const descriptionText = description ? String(description).trim().slice(0, LIMITS.description) : '';
-  const promptText = descriptionText ? `${PROMPT}\n\nMeal description: ${descriptionText}` : PROMPT;
-  const content = descriptionText
-    ? promptText
-    : [
-        { type: 'text', text: promptText },
-        { type: 'image_url', image_url: { url: dataUrl } },
-      ];
+  let content;
+  if (dataUrl) {
+    const promptText = descriptionText ? `${PROMPT}\n\nExtra details from the user: ${descriptionText}` : PROMPT;
+    content = [
+      { type: 'text', text: promptText },
+      { type: 'image_url', image_url: { url: dataUrl } },
+    ];
+  } else {
+    content = descriptionText ? `${PROMPT}\n\nMeal description: ${descriptionText}` : PROMPT;
+  }
   return normalizeMeal(await requestAi(content));
 }
 
