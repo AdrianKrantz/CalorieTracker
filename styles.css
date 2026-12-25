@@ -2160,9 +2160,16 @@ dialog.sheet::backdrop {
   -webkit-box-orient: vertical;
 }
 
-.photo-card .meal-delete {
+.photo-card .meal-delete,
+.photo-card .meal-edit {
   width: 36px;
   height: 36px;
+}
+
+.photo-tools {
+  display: flex;
+  gap: 6px;
+  flex: none;
 }
 
 .field-head > span {

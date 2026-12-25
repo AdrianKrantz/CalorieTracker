@@ -383,6 +383,30 @@ test('fitness: progress photos are saved locally, analyzed by AI and survive rel
     await page.waitForFunction(() => document.querySelectorAll('.photo-card').length === 1);
     await page.setInputFiles('#progressPhotoInput', { name: 'after.png', mimeType: 'image/png', buffer: PHOTO_PNG });
     await page.waitForFunction(() => document.querySelectorAll('.photo-card').length === 2);
+
+    // Photos can be backdated so earlier progress photos sort and compare correctly.
+    await page.click('.photo-card [data-photo-date] >> nth=0');
+    await page.waitForSelector('#photoDateDialog[open]');
+    assert.strictEqual(await page.inputValue('#photoDateInput'), '2026-09-15');
+    await page.fill('#photoDateInput', '2026-09-01');
+    await page.click('#photoDateForm button[type="submit"]');
+    await page.waitForFunction(() => !document.getElementById('photoDateDialog').open);
+    const photoDates = await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const req = indexedDB.open('calorietracker-photos', 1);
+          req.onsuccess = () => {
+            const db = req.result;
+            const tx = db.transaction('photos', 'readonly');
+            const get = tx.objectStore('photos').getAll();
+            get.onsuccess = () => {
+              db.close();
+              resolve(get.result.map((item) => item.date).sort());
+            };
+          };
+        })
+    );
+    assert.deepStrictEqual(photoDates, ['2026-09-01', '2026-09-15']);
     assert.strictEqual(await page.isEnabled('#analyzePhotosBtn'), true);
 
     await page.click('#analyzePhotosBtn');

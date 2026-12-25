@@ -44,6 +44,11 @@ const fitEl = {
   photoAnalysis: document.getElementById('photoAnalysis'),
   photoList: document.getElementById('photoList'),
   photoEmpty: document.getElementById('photoEmpty'),
+  photoDateDialog: document.getElementById('photoDateDialog'),
+  photoDateForm: document.getElementById('photoDateForm'),
+  photoDateClose: document.getElementById('photoDateClose'),
+  photoDateCancel: document.getElementById('photoDateCancel'),
+  photoDateInput: document.getElementById('photoDateInput'),
   exercisePickerDialog: document.getElementById('exercisePickerDialog'),
   exercisePickerTitle: document.getElementById('exercisePickerTitle'),
   exercisePickerClose: document.getElementById('exercisePickerClose'),
@@ -90,6 +95,7 @@ let pendingWorkoutFile = null;
 let progressPhotos = [];
 let photosLoaded = false;
 let photoAnalysisBusy = false;
+let photoDateEditorId = null;
 let progressExerciseSelection = '';
 
 /* ---------- data helpers ---------- */
@@ -565,9 +571,9 @@ async function ensurePhotosLoaded() {
   if (photosLoaded) return progressPhotos;
   try {
     const list = await photoDbAll();
-    progressPhotos = list
-      .filter((item) => item && item.id && typeof item.dataUrl === 'string')
-      .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+    progressPhotos = sortPhotosChronological(
+      list.filter((item) => item && item.id && typeof item.dataUrl === 'string')
+    );
   } catch {
     progressPhotos = [];
   }
@@ -575,9 +581,32 @@ async function ensurePhotosLoaded() {
   return progressPhotos;
 }
 
+function photoDateKey(photo) {
+  if (photo && isValidDateKey(photo.date)) return photo.date;
+  const created = photo && photo.createdAt ? new Date(photo.createdAt) : null;
+  if (created && !Number.isNaN(created.getTime())) return keyOf(created);
+  return todayKey();
+}
+
+function sortPhotosChronological(list) {
+  return list.slice().sort((a, b) => {
+    const dateCompare = photoDateKey(a).localeCompare(photoDateKey(b));
+    if (dateCompare) return dateCompare;
+    return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+  });
+}
+
+function formatPhotoDate(photo) {
+  return parseKey(photoDateKey(photo)).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 function renderPhotoAnalysis() {
   if (!fitEl.photoAnalysis) return;
-  const analyzed = progressPhotos
+  const analyzed = sortPhotosChronological(progressPhotos)
     .slice()
     .reverse()
     .find((photo) => photo.analysis && typeof photo.analysis === 'object');
@@ -598,7 +627,7 @@ function renderPhotoAnalysis() {
   fitEl.photoAnalysis.hidden = false;
   fitEl.photoAnalysis.innerHTML =
     `<div class="photo-analysis-head"><span class="section-title">Progress check</span><span class="hint">${escapeHtml(
-      dateSubLabel(analyzed.date || todayKey())
+      dateSubLabel(photoDateKey(analyzed))
     )}</span></div>` +
     (analysis.summary ? `<p class="photo-summary">${escapeHtml(analysis.summary)}</p>` : '') +
     (partRows ? `<div class="progress-parts">${partRows}</div>` : '') +
@@ -611,9 +640,7 @@ function renderPhotoAnalysis() {
 
 function renderPhotosPanel() {
   if (!fitEl.photoList) return;
-  const sorted = progressPhotos
-    .slice()
-    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  const sorted = sortPhotosChronological(progressPhotos).reverse();
   fitEl.photoEmpty.hidden = sorted.length > 0;
   fitEl.analyzePhotosBtn.disabled = sorted.length === 0 || photoAnalysisBusy;
   fitEl.analyzePhotosBtn.textContent = photoAnalysisBusy ? 'Analyzing…' : 'Analyze progress';
@@ -621,10 +648,7 @@ function renderPhotosPanel() {
   sorted.forEach((photo) => {
     const card = document.createElement('div');
     card.className = 'photo-card';
-    const when = photo.createdAt ? new Date(photo.createdAt) : parseKey(photo.date || todayKey());
-    const whenText = Number.isNaN(when.getTime())
-      ? photo.date || ''
-      : when.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    const whenText = formatPhotoDate(photo);
     card.innerHTML =
       `<img class="photo-thumb" src="${escapeHtml(photo.dataUrl)}" alt="Progress photo ${escapeHtml(whenText)}">` +
       `<div class="photo-card-main"><div class="photo-date">${escapeHtml(whenText)}</div>` +
@@ -632,7 +656,10 @@ function renderPhotosPanel() {
         ? `<div class="photo-mini">${escapeHtml(photo.analysis.summary)}</div>`
         : '<div class="photo-mini">No analysis yet</div>') +
       `</div>` +
-      `<button class="meal-delete" type="button" data-photo-delete="${escapeHtml(photo.id)}" aria-label="Delete progress photo">${TRASH_ICON}</button>`;
+      `<div class="photo-tools">` +
+      `<button class="meal-edit" type="button" data-photo-date="${escapeHtml(photo.id)}" aria-label="Edit date for progress photo">${PENCIL_ICON}</button>` +
+      `<button class="meal-delete" type="button" data-photo-delete="${escapeHtml(photo.id)}" aria-label="Delete progress photo">${TRASH_ICON}</button>` +
+      `</div>`;
     fitEl.photoList.appendChild(card);
   });
   renderPhotoAnalysis();
@@ -651,11 +678,46 @@ async function addProgressPhoto(file) {
     };
     await photoDbPut(record);
     progressPhotos.push(record);
-    progressPhotos.sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+    progressPhotos = sortPhotosChronological(progressPhotos);
     renderPhotosPanel();
     toast('Progress photo saved');
   } catch (err) {
     toast((err && err.message) || 'Could not save that photo.');
+  }
+}
+
+function openPhotoDateEditor(id) {
+  const photo = progressPhotos.find((item) => item.id === id);
+  if (!photo) return;
+  photoDateEditorId = id;
+  fitEl.photoDateInput.value = photoDateKey(photo);
+  fitEl.photoDateInput.max = todayKey();
+  if (!fitEl.photoDateDialog.open) fitEl.photoDateDialog.showModal();
+}
+
+async function savePhotoDateEditor() {
+  if (!photoDateEditorId) return;
+  const dateKey = fitEl.photoDateInput.value;
+  if (!isValidDateKey(dateKey)) {
+    toast('Pick a valid date first.');
+    return;
+  }
+  if (dateKey > todayKey()) {
+    toast('Pick a date today or earlier.');
+    return;
+  }
+  const photo = progressPhotos.find((item) => item.id === photoDateEditorId);
+  if (!photo) return;
+  photo.date = dateKey;
+  try {
+    await photoDbPut(photo);
+    progressPhotos = sortPhotosChronological(progressPhotos);
+    photoDateEditorId = null;
+    fitEl.photoDateDialog.close();
+    renderPhotosPanel();
+    toast('Photo date updated');
+  } catch {
+    toast('Could not update that photo date.');
   }
 }
 
@@ -676,9 +738,7 @@ async function analyzeProgressPhoto() {
     toast('Add a progress photo first.');
     return;
   }
-  const sorted = progressPhotos
-    .slice()
-    .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+  const sorted = sortPhotosChronological(progressPhotos);
   const latest = sorted[sorted.length - 1];
   const previous = sorted[sorted.length - 2] || null;
   photoAnalysisBusy = true;
@@ -1133,8 +1193,22 @@ function setupFitness() {
   });
   fitEl.analyzePhotosBtn.addEventListener('click', analyzeProgressPhoto);
   fitEl.photoList.addEventListener('click', (event) => {
+    const dateButton = event.target.closest('[data-photo-date]');
+    if (dateButton) {
+      openPhotoDateEditor(dateButton.getAttribute('data-photo-date'));
+      return;
+    }
     const button = event.target.closest('[data-photo-delete]');
     if (button) deleteProgressPhoto(button.getAttribute('data-photo-delete'));
+  });
+  fitEl.photoDateClose.addEventListener('click', () => fitEl.photoDateDialog.close());
+  fitEl.photoDateCancel.addEventListener('click', () => fitEl.photoDateDialog.close());
+  fitEl.photoDateDialog.addEventListener('close', () => {
+    photoDateEditorId = null;
+  });
+  fitEl.photoDateForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    savePhotoDateEditor();
   });
 
   fitEl.exercisePickerClose.addEventListener('click', () => fitEl.exercisePickerDialog.close());
