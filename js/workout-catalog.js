@@ -47,7 +47,7 @@ const BODY_PART_KEYWORDS = {
 };
 
 function emptyHabitMemory() {
-  return { meals: [], ingredients: [], exercises: [], groups: {}, weightKg: null, updatedAt: 0 };
+  return { meals: [], ingredients: [], exercises: [], maxes: [], groups: {}, weightKg: null, updatedAt: 0 };
 }
 
 function workoutId() {
@@ -158,6 +158,36 @@ function normalizeWeightStore(raw) {
     if (!isValidDateKey(dateKey)) return;
     const value = clampWorkoutNumber(raw[dateKey], 0, 500);
     if (value > 0) out[dateKey] = Math.round(value * 10) / 10;
+  });
+  return out;
+}
+
+function normalizeMaxEntry(raw) {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  const name =
+    String(data.name || data.exercise || 'Exercise')
+      .trim()
+      .slice(0, 80) || 'Exercise';
+  const bodyPart = guessBodyPart(name, data.body_part || data.bodyPart || data.part);
+  const weight = clampWorkoutNumber(data.weight !== undefined ? data.weight : data.weight_kg, 0, 500);
+  const reps = Math.round(clampWorkoutNumber(data.reps !== undefined ? data.reps : data.repetitions, 0, 500));
+  return {
+    name,
+    bodyPart,
+    weight,
+    reps,
+    updatedAt:
+      typeof data.updatedAt === 'string' && data.updatedAt ? data.updatedAt.slice(0, 40) : new Date().toISOString(),
+  };
+}
+
+function normalizeMaxesStore(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out = {};
+  Object.keys(raw).forEach((key) => {
+    const entry = normalizeMaxEntry(raw[key]);
+    if (!entry.weight && !entry.reps) return;
+    out[String(entry.name).toLowerCase()] = entry;
   });
   return out;
 }

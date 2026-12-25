@@ -3,6 +3,10 @@
 /* ---------- events ---------- */
 
 function bindEvents() {
+  el.homeBtn.addEventListener('click', () => setView('home'));
+  el.homeCalorieBtn.addEventListener('click', () => setView('day'));
+  el.homeFitnessBtn.addEventListener('click', () => setView('fitness'));
+
   el.prevDay.addEventListener('click', () => {
     if (currentDate <= MIN_DATE_KEY) return;
     currentDate = shiftKey(currentDate, -1);
@@ -299,6 +303,7 @@ async function init() {
   if (typeof refreshHabitMemory === 'function') refreshHabitMemory();
   setupInstallUI();
   renderAll();
+  setView('home');
   registerServiceWorker();
   requestPersistentStorage();
   writeMirror();

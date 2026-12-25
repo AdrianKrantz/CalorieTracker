@@ -11,6 +11,7 @@ import {
   dutchHits,
   checkMotifGeometry,
   waitToastHidden,
+  enterDayView,
 } from './helpers.mjs';
 
 const EXPECTED_KEYS = [
@@ -302,6 +303,7 @@ test("seasonal themes can be turned off, including forced King's Day orange", as
     assert.strictEqual(unlocked.hintHidden, true, "King's Day lock hint hidden");
 
     await page.reload({ waitUntil: 'networkidle' });
+    await enterDayView(page);
     await page.waitForTimeout(250);
     assert.strictEqual(await page.evaluate(() => seasonInfo(new Date())), null);
     assert.strictEqual(await page.isVisible('#seasonGarland'), false);

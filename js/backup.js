@@ -51,6 +51,7 @@ function snapshotEntryCount(snapshot) {
     count += Object.values(snapshot.workouts).reduce((sum, list) => sum + (Array.isArray(list) ? list.length : 0), 0);
   }
   if (snapshot.weights && typeof snapshot.weights === 'object') count += Object.keys(snapshot.weights).length;
+  if (snapshot.maxes && typeof snapshot.maxes === 'object') count += Object.keys(snapshot.maxes).length;
   return count;
 }
 
@@ -165,7 +166,7 @@ function buildSnapshot() {
   let savedAt = Number(storageGet(SAVED_AT_KEY) || 0);
   if (!Number.isFinite(savedAt) || savedAt <= 0) savedAt = Date.now();
   storageSet(SAVED_AT_KEY, String(savedAt));
-  return { savedAt, log, settings, workouts, weights, habits };
+  return { savedAt, log, settings, workouts, weights, maxes, habits };
 }
 
 async function writeMirror() {
@@ -220,10 +221,12 @@ async function restoreFromMirror() {
   const localLog = loadLog();
   const localWorkouts = loadWorkouts();
   const localWeights = loadWeights();
+  const localMaxes = loadMaxes();
   const localHasData =
     Object.values(localLog).some((meals) => Array.isArray(meals) && meals.length > 0) ||
     Object.values(localWorkouts).some((list) => Array.isArray(list) && list.length > 0) ||
-    Object.keys(localWeights).length > 0;
+    Object.keys(localWeights).length > 0 ||
+    Object.keys(localMaxes).length > 0;
   const shouldRestore = newest.savedAt > localSavedAt || (!localHasData && snapshotEntryCount(newest) > 0);
   if (!shouldRestore) return;
 
@@ -231,12 +234,14 @@ async function restoreFromMirror() {
   if (newest.settings && typeof newest.settings === 'object') storageSet(SETTINGS_KEY, JSON.stringify(newest.settings));
   if (newest.workouts && typeof newest.workouts === 'object') storageSet(WORKOUTS_KEY, JSON.stringify(newest.workouts));
   if (newest.weights && typeof newest.weights === 'object') storageSet(WEIGHTS_KEY, JSON.stringify(newest.weights));
+  if (newest.maxes && typeof newest.maxes === 'object') storageSet(MAXES_KEY, JSON.stringify(newest.maxes));
   if (newest.habits && typeof newest.habits === 'object') storageSet(HABITS_KEY, JSON.stringify(newest.habits));
   storageSet(SAVED_AT_KEY, String(newest.savedAt));
   settings = loadSettings();
   log = loadLog();
   workouts = loadWorkouts();
   weights = loadWeights();
+  maxes = loadMaxes();
   habits = loadHabits();
   if (typeof refreshHabitMemory === 'function') refreshHabitMemory();
   restoredFromMirror = true;
@@ -256,20 +261,21 @@ function requestPersistentStorage() {
 
 function exportBackup() {
   const payload = {
-    app: 'CalorieTracker',
+    app: 'FitnessTracker',
     version: 1,
     exportedAt: new Date().toISOString(),
     targets: settings.targets,
     log,
     workouts,
     weights,
+    maxes,
     habits,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `calorietracker-backup-${todayKey()}.json`;
+  link.download = `fitnesstracker-backup-${todayKey()}.json`;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -288,7 +294,7 @@ function importBackup(file) {
         throw new Error('That file is not valid JSON.');
       }
       if (!data || typeof data !== 'object' || (!data.log && !data.targets)) {
-        throw new Error('That does not look like a CalorieTracker backup.');
+        throw new Error('That does not look like a FitnessTracker backup.');
       }
       if (data.workouts && typeof data.workouts === 'object') {
         const incoming = normalizeWorkoutsStore(data.workouts);
@@ -306,6 +312,16 @@ function importBackup(file) {
           if (!(date in weights)) weights[date] = incoming[date];
         });
         saveWeights();
+      }
+      if (data.maxes && typeof data.maxes === 'object') {
+        const incoming = normalizeMaxesStore(data.maxes);
+        Object.keys(incoming).forEach((key) => {
+          const existing = maxes[key];
+          if (!existing || String(incoming[key].updatedAt) > String(existing.updatedAt || '')) {
+            maxes[key] = incoming[key];
+          }
+        });
+        saveMaxes();
       }
       if (data.log && typeof data.log === 'object') {
         Object.keys(data.log).forEach((date) => {

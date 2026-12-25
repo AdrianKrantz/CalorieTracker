@@ -98,6 +98,7 @@ function showEditor({ source, dataUrl, description, prefill }) {
     description: description || null,
     originalName: null,
     originalIngredients: null,
+    previousAnalysis: null,
     busy: false,
     editingId: null,
     batchIndex: null,
@@ -116,6 +117,7 @@ function showEditor({ source, dataUrl, description, prefill }) {
   if (prefill) {
     fillEditor(prefill);
     rememberEditorOriginals();
+    editor.previousAnalysis = editorMealSnapshot();
   }
 
   if (dataUrl) {
@@ -145,6 +147,7 @@ function showBatchEditor({ description }) {
     description: description || null,
     originalName: null,
     originalIngredients: null,
+    previousAnalysis: null,
     busy: false,
     editingId: null,
     batchIndex: null,
@@ -280,6 +283,7 @@ function openBatchItemEditor(index) {
       .filter(Boolean)
       .slice(0, LIMITS.ingredients)
       .join('\n'),
+    previousAnalysis: null,
     busy: false,
     editingId: meal.id || `batch-${index}`,
     batchIndex: index,
@@ -290,6 +294,7 @@ function openBatchItemEditor(index) {
   };
   resetEditorFields();
   fillEditor(meal);
+  editor.previousAnalysis = editorMealSnapshot();
   el.editorPreview.removeAttribute('src');
   el.editorPreview.hidden = true;
   el.editorError.hidden = true;
@@ -322,6 +327,7 @@ async function runEditorAnalysis() {
     }
     fillEditor(meal);
     rememberEditorOriginals();
+    editor.previousAnalysis = editorMealSnapshot();
     setEditorBusy(false);
   } catch (err) {
     if (editor !== session) return;
@@ -345,6 +351,18 @@ function readEditorMeal() {
     fat: safeNumber(el.fFat.value),
     ingredients,
     group: getEditorGroup(),
+  };
+}
+
+function editorMealSnapshot() {
+  const meal = readEditorMeal();
+  return {
+    name: meal.name,
+    calories: meal.calories,
+    protein: meal.protein,
+    carbs: meal.carbs,
+    fat: meal.fat,
+    ingredients: meal.ingredients,
   };
 }
 
@@ -409,6 +427,7 @@ async function runEditorReanalyze() {
     const meal = await analyzeMeal({
       dataUrl: usePhoto ? session.dataUrl : null,
       description,
+      previous: session.previousAnalysis,
     });
     if (editor !== session) return;
     el.fCal.value = meal.calories ? String(meal.calories) : '';
@@ -417,6 +436,7 @@ async function runEditorReanalyze() {
     el.fFat.value = meal.fat ? String(meal.fat) : '';
     if (!el.fName.value.trim() && meal.name) el.fName.value = meal.name;
     if (!el.fIng.value.trim() && meal.ingredients.length) el.fIng.value = meal.ingredients.join('\n');
+    editor.previousAnalysis = editorMealSnapshot();
     editor.reanalyzing = false;
     setEditorBusy(false);
   } catch (err) {
@@ -445,6 +465,7 @@ function openEditMeal(meal) {
       .filter(Boolean)
       .slice(0, LIMITS.ingredients)
       .join('\n'),
+    previousAnalysis: null,
     busy: false,
     editingId: meal.id,
     batchIndex: null,
@@ -456,6 +477,7 @@ function openEditMeal(meal) {
   batchDraft = null;
   resetEditorFields();
   fillEditor(meal);
+  editor.previousAnalysis = editorMealSnapshot();
   el.editorPreview.removeAttribute('src');
   el.editorPreview.hidden = true;
   el.editorError.hidden = true;

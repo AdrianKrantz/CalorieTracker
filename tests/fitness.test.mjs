@@ -86,6 +86,68 @@ test('fitness: add exercises with sets, remembers last weights, switches art and
   }
 });
 
+test('fitness: personal maxes can be saved, prefilled into exercises and remembered', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const { context, page, errors } = await openApp(browser, server.url, { date: [2026, 8, 15, 10, 30] });
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    assert.strictEqual(await page.isVisible('#maxEmpty'), true);
+    await page.click('#myMaxesBtn');
+    await page.waitForSelector('#exercisePickerDialog[open]');
+    assert.strictEqual((await page.textContent('#exercisePickerTitle')).trim(), 'Choose exercise for your max');
+    await page.click('.exercise-card >> nth=0');
+    await page.waitForSelector('#maxDialog[open]');
+    assert.strictEqual(await page.inputValue('#maxName'), 'Bicep Curl');
+    await page.fill('#maxWeight', '22.5');
+    await page.fill('#maxReps', '12');
+    await page.click('#maxSave');
+    await page.waitForFunction(() => !document.getElementById('maxDialog').open);
+    await page.waitForSelector('.max-item');
+    assert.match(await page.textContent('.max-meta'), /Max 22\.5 kg × 12 reps/);
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.maxes.v1')));
+    assert.deepStrictEqual(stored['bicep curl'].weight, 22.5);
+    assert.deepStrictEqual(stored['bicep curl'].reps, 12);
+    assert.strictEqual(stored['bicep curl'].bodyPart, 'arms');
+    const habits = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.habits.v1')));
+    assert.ok(habits.maxes.some((item) => item.name === 'Bicep Curl' && item.weight === 22.5 && item.reps === 12));
+
+    // Adding the exercise prefills the saved max and shows the max in the picker.
+    await page.click('#addExerciseBtn');
+    await page.waitForSelector('#exercisePickerDialog[open]');
+    assert.match(await page.locator('.exercise-card').first().innerText(), /Max: 22\.5 kg × 12 reps/);
+    await page.click('.exercise-card >> nth=0');
+    await page.waitForSelector('#exerciseDialog[open]');
+    assert.strictEqual(await page.inputValue('[data-set-reps] >> nth=0'), '12');
+    assert.strictEqual(await page.inputValue('[data-set-weight] >> nth=0'), '22.5');
+    assert.match(await page.textContent('#exerciseLastHint'), /Your max: 22\.5 kg × 12 reps/);
+    await page.click('#exerciseCancel');
+    await page.waitForFunction(() => !document.getElementById('exerciseDialog').open);
+
+    // Editing and deleting a max works.
+    await page.click('.max-item .meal-edit');
+    await page.waitForSelector('#maxDialog[open]');
+    assert.strictEqual(await page.inputValue('#maxWeight'), '22.5');
+    await page.fill('#maxWeight', '25');
+    await page.click('#maxSave');
+    await page.waitForFunction(() => !document.getElementById('maxDialog').open);
+    assert.match(await page.textContent('.max-meta'), /Max 25 kg × 12 reps/);
+    await page.click('.max-item .meal-delete');
+    await page.waitForFunction(() => document.querySelectorAll('.max-item').length === 0);
+    assert.strictEqual(await page.isVisible('#maxEmpty'), true);
+    await page.click('#toastAction');
+    await page.waitForFunction(() => document.querySelectorAll('.max-item').length === 1);
+    assert.match(await page.textContent('.max-meta'), /Max 25 kg × 12 reps/);
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
 test('fitness: AI workout parsing, file upload, progress charts and habit memory', async () => {
   const server = await startServer();
   const browser = await launchBrowser();
@@ -351,7 +413,7 @@ test('fitness: progress photos are saved locally, analyzed by AI and survive rel
 
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForTimeout(250);
-    await page.click('#fitnessBtn');
+    await page.click('#homeFitnessBtn');
     await page.waitForSelector('#fitnessView:not([hidden])');
     await page.click('label:has(input[name="fitnessTab"][value="photos"])');
     await page.waitForFunction(() => document.querySelectorAll('.photo-card').length === 2);

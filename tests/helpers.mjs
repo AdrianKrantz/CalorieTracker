@@ -144,8 +144,27 @@ export async function openApp(browser, baseUrl, opts = {}) {
     if (m.type() === 'error') errors.push('console: ' + m.text());
   });
   await page.goto(baseUrl, { waitUntil: 'networkidle' });
+  if (opts.startView !== 'home') {
+    await page.waitForSelector('#homeCalorieBtn');
+    await page.click('#homeCalorieBtn');
+    await page.waitForSelector('#dayView:not([hidden])');
+  }
   await page.waitForTimeout(opts.settle ?? 250);
   return { context, page, errors };
+}
+
+export async function enterDayView(page) {
+  if (await page.isVisible('#homeView')) {
+    await page.click('#homeCalorieBtn');
+    await page.waitForSelector('#dayView:not([hidden])');
+  }
+}
+
+export async function enterHomeView(page) {
+  if (!(await page.isVisible('#homeView'))) {
+    await page.click('#homeBtn');
+    await page.waitForSelector('#homeView:not([hidden])');
+  }
 }
 
 export async function waitToastHidden(page) {

@@ -88,12 +88,24 @@ function buildHabitMemory() {
       if (value > 0) weightKg = value;
     });
 
+  const maxEntries = Object.values(maxes || {})
+    .map((entry) => ({
+      name: String(entry.name || 'Exercise').trim(),
+      bodyPart: entry.bodyPart || 'chest',
+      weight: safeNumber(entry.weight, 500),
+      reps: Math.round(safeNumber(entry.reps, 500)),
+      updatedAt: String(entry.updatedAt || ''),
+    }))
+    .filter((entry) => entry.name)
+    .sort((a, b) => a.name.localeCompare(b.name));
+
   return {
     meals: topEntries(mealMap, 8),
     ingredients: topEntries(ingredientMap, 12),
     exercises: [...exerciseMap.values()]
       .sort((a, b) => b.count - a.count || b.lastDate.localeCompare(a.lastDate))
       .slice(0, 12),
+    maxes: maxEntries.slice(0, 20),
     groups,
     weightKg,
     updatedAt: Date.now(),
@@ -116,6 +128,7 @@ function normalizedHabitMemory() {
     meals: Array.isArray(raw.meals) ? raw.meals : [],
     ingredients: Array.isArray(raw.ingredients) ? raw.ingredients : [],
     exercises: Array.isArray(raw.exercises) ? raw.exercises : [],
+    maxes: Array.isArray(raw.maxes) ? raw.maxes : [],
     groups: raw.groups && typeof raw.groups === 'object' ? raw.groups : {},
     weightKg: typeof raw.weightKg === 'number' ? raw.weightKg : null,
     updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0,
@@ -137,9 +150,11 @@ function habitMemoryPrompt() {
     const weight = item.lastWeight ? `, last ${item.lastWeight} kg` : '';
     return `${item.name}${weight}`;
   });
+  const maxesList = memory.maxes.slice(0, 10).map((item) => `${item.name} ${item.weight} kg × ${item.reps} reps`);
   if (meals.length) parts.push(`Frequent meals: ${meals.join(', ')}.`);
   if (ingredients.length) parts.push(`Common ingredients: ${ingredients.join(', ')}.`);
   if (exercises.length) parts.push(`Usual exercises: ${exercises.join('; ')}.`);
+  if (maxesList.length) parts.push(`Personal maxes: ${maxesList.join('; ')}.`);
   if (memory.weightKg) parts.push(`Latest body weight: ${memory.weightKg} kg.`);
   if (!parts.length) return '';
   return `User habits and memory (personalise estimates, keep familiar ingredients and exercises in mind, never invent details): ${parts.join(' ')}`;
@@ -151,9 +166,11 @@ function habitSummaryText() {
   const meals = memory.meals.slice(0, 4).map((item) => item.name);
   const ingredients = memory.ingredients.slice(0, 6).map((item) => item.name);
   const exercises = memory.exercises.slice(0, 4).map((item) => item.name);
+  const maxesList = memory.maxes.slice(0, 4).map((item) => `${item.name} ${item.weight} kg × ${item.reps}`);
   if (meals.length) bits.push(`Frequent meals: ${meals.join(', ')}`);
   if (ingredients.length) bits.push(`Common ingredients: ${ingredients.join(', ')}`);
   if (exercises.length) bits.push(`Usual exercises: ${exercises.join(', ')}`);
+  if (maxesList.length) bits.push(`Personal maxes: ${maxesList.join(', ')}`);
   if (memory.weightKg) bits.push(`Latest weight: ${memory.weightKg} kg`);
   return bits.length
     ? bits.join(' · ')

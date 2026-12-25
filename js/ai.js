@@ -251,26 +251,56 @@ async function requestAi(content) {
   }
 }
 
-async function analyzeMeal({ dataUrl, description }) {
+function previousMealContext(previous) {
+  if (!previous || typeof previous !== 'object') return '';
+  const bits = [];
+  const name = String(previous.name || '')
+    .trim()
+    .slice(0, LIMITS.mealName);
+  if (name) bits.push(`name "${name}"`);
+  if (previous.calories !== undefined)
+    bits.push(`${formatNumber(safeNumber(previous.calories, LIMITS.calories), 0)} kcal`);
+  if (previous.protein !== undefined)
+    bits.push(`${formatNumber(safeNumber(previous.protein, LIMITS.macro), 1)} g protein`);
+  if (previous.carbs !== undefined) bits.push(`${formatNumber(safeNumber(previous.carbs, LIMITS.macro), 1)} g carbs`);
+  if (previous.fat !== undefined) bits.push(`${formatNumber(safeNumber(previous.fat, LIMITS.macro), 1)} g fat`);
+  const ingredients = Array.isArray(previous.ingredients)
+    ? previous.ingredients
+        .map((item) => String(item).trim())
+        .filter(Boolean)
+        .join(', ')
+    : '';
+  if (ingredients) bits.push(`ingredients: ${ingredients}`);
+  if (!bits.length) return '';
+  return (
+    `Previous analysis context — ${bits.join('; ')}. ` +
+    'The user may have added or removed details in the current description; work out what changed and update the calories and macros accordingly.'
+  );
+}
+
+function mealPromptText(base, descriptionText, previous, habit) {
+  const parts = [base];
+  if (descriptionText) parts.push(`Current meal details from the user: ${descriptionText}`);
+  const previousText = previousMealContext(previous);
+  if (previousText) parts.push(previousText);
+  if (habit) parts.push(habit);
+  return parts.join('\n\n');
+}
+
+async function analyzeMeal({ dataUrl, description, previous }) {
   const descriptionText = description ? String(description).trim().slice(0, LIMITS.description) : '';
   const habit = habitPromptSuffix();
-  const suffix = habit ? `\n\n${habit}` : '';
+  const promptText = mealPromptText(PROMPT, descriptionText, previous, habit);
   let content;
   if (dataUrl) {
-    const promptText = quantityPrompt(PROMPT, descriptionText, suffix);
     content = [
       { type: 'text', text: promptText },
       { type: 'image_url', image_url: { url: dataUrl } },
     ];
   } else {
-    content = quantityPrompt(PROMPT, descriptionText, suffix);
+    content = promptText;
   }
   return normalizeMeal(await requestAi(content));
-}
-
-function quantityPrompt(base, descriptionText, suffix) {
-  const withDetails = descriptionText ? `${base}\n\nExtra details from the user: ${descriptionText}` : base;
-  return `${withDetails}${suffix}`;
 }
 
 async function analyzeDay(description) {

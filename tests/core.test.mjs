@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { launchBrowser, openApp, startServer, addMealViaTextDialog, waitToastHidden } from './helpers.mjs';
+import {
+  launchBrowser,
+  openApp,
+  startServer,
+  addMealViaTextDialog,
+  waitToastHidden,
+  enterDayView,
+} from './helpers.mjs';
 
 test('boot renders the app cleanly with camera + library inputs and no backup banner', async () => {
   const server = await startServer();
@@ -21,7 +28,7 @@ test('boot renders the app cleanly with camera + library inputs and no backup ba
     assert.strictEqual(bootTheme.metaScheme, 'light');
     assert.strictEqual(bootTheme.inlineScheme, 'light');
     assert.strictEqual(bootTheme.themeColor, '#ffeef6');
-    assert.strictEqual((await page.textContent('.brand-name')).trim(), 'CalorieTracker');
+    assert.strictEqual((await page.textContent('.brand-name')).trim(), 'FitnessTracker');
     assert.strictEqual(await page.isVisible('#greeting'), true, 'princess greeting visible');
     assert.strictEqual(await page.isVisible('#seasonGarland'), false, 'no decor on a normal date');
     assert.strictEqual(await page.locator('#backupHint').count(), 0, 'no backup reminder banner');
@@ -59,6 +66,44 @@ test('boot renders the app cleanly with camera + library inputs and no backup ba
     await small.page.waitForSelector('#settingsDialog[open]');
     assert.deepStrictEqual(small.errors, []);
     await small.context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('home screen lets you choose calories or workout and the logo returns home', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      startView: 'home',
+    });
+    assert.strictEqual(await page.isVisible('#homeView'), true);
+    assert.strictEqual(await page.isVisible('#dayView'), false);
+    assert.strictEqual(await page.isVisible('#fitnessView'), false);
+    assert.strictEqual((await page.textContent('.brand-name')).trim(), 'FitnessTracker');
+    assert.strictEqual(await page.isVisible('#homeCalorieBtn'), true);
+    assert.strictEqual(await page.isVisible('#homeFitnessBtn'), true);
+
+    await page.click('#homeCalorieBtn');
+    await page.waitForSelector('#dayView:not([hidden])');
+    assert.strictEqual(await page.isVisible('#homeView'), false);
+    assert.strictEqual(await page.isVisible('#fitnessBtn'), true);
+
+    await page.click('#homeBtn');
+    await page.waitForSelector('#homeView:not([hidden])');
+    assert.strictEqual(await page.isVisible('#dayView'), false);
+
+    await page.click('#homeFitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    assert.strictEqual(await page.isVisible('#homeView'), false);
+
+    await page.click('#homeBtn');
+    await page.waitForSelector('#homeView:not([hidden])');
+    assert.deepStrictEqual(errors, []);
+    await context.close();
   } finally {
     await browser.close();
     await server.close();
@@ -155,6 +200,7 @@ test('favourites log again, meal groups and undo delete keep the day tidy', asyn
       false
     );
     await page.reload({ waitUntil: 'networkidle' });
+    await enterDayView(page);
     await page.waitForSelector('.meal');
     assert.strictEqual(await page.isVisible('#favouritesSection'), false, 'favourites stay hidden after reload');
     await page.click('#settingsBtn');
@@ -284,6 +330,10 @@ test('editing a meal can ask AI to re-analyze from new details', async () => {
     const promptText = String(capture.messages[0].content);
     assert.match(promptText, /Chicken salad with feta/);
     assert.match(promptText, /extra feta/);
+    assert.match(promptText, /Previous analysis context/, 'previous meal analysis is sent as context');
+    assert.match(promptText, /Chicken salad/);
+    assert.match(promptText, /300 kcal/);
+    assert.match(promptText, /chicken, lettuce/);
 
     await page.click('#editorSave');
     await page.waitForFunction(() => !document.getElementById('editorDialog').open);
@@ -462,6 +512,9 @@ test('new meal review can be re-analyzed before saving', async () => {
     await page.waitForFunction(() => document.getElementById('fCal').value === '430');
     assert.ok(prompts[1].includes('half an avocado'), 'edited review details are sent to the AI');
     assert.ok(prompts[1].includes(typed), 'typed title stays in the re-analyze prompt');
+    assert.ok(prompts[1].includes('Previous analysis context'), 'previous analysis context is sent');
+    assert.ok(prompts[1].includes('300 kcal'), 'previous calories are explained to the AI');
+    assert.ok(prompts[1].includes('2 eggs, toast'), 'previous ingredients are in the context');
     assert.strictEqual(await page.inputValue('#fName'), typed, 'typed meal name preserved');
     assert.strictEqual(await page.inputValue('#fIng'), '2 eggs\ntoast\nhalf an avocado', 'typed ingredients preserved');
     assert.strictEqual(await page.inputValue('#fPro'), '19');
@@ -755,6 +808,7 @@ test('settings persist theme, targets and API key across reloads', async () => {
     assert.deepStrictEqual(lightManifest, { background: '#ffeef6', hasThemeColor: false });
 
     await page.reload({ waitUntil: 'networkidle' });
+    await enterDayView(page);
     await page.waitForTimeout(250);
     assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.theme), 'princess-dark');
     assert.strictEqual((await page.textContent('#calValue')).trim(), '0 / 2100 kcal');

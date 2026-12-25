@@ -312,6 +312,13 @@ textarea {
   align-items: center;
   gap: 10px;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .brand-logo {
@@ -1583,6 +1590,100 @@ dialog.sheet::backdrop {
   margin: 0 4px 8px;
 }
 
+.home-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 18px 16px 8px;
+}
+
+.home-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.home-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.home-sub {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.home-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.home-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--card-grad);
+  box-shadow: var(--card-shadow);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-card:active {
+  transform: translateY(1px);
+}
+
+.home-card-art {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  color: #ffffff;
+}
+
+.home-card-art svg {
+  width: 30px;
+  height: 30px;
+}
+
+.home-card-cal {
+  background: var(--primary-grad);
+  box-shadow: var(--primary-shadow);
+}
+
+.home-card-fit {
+  background: var(--fill-carbs);
+}
+
+.home-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.home-card-text strong {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.home-card-text span {
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
 .icon-btn.active {
   border-color: var(--accent);
   background: var(--chip-bg);
@@ -1632,6 +1733,71 @@ dialog.sheet::backdrop {
   width: 100%;
   min-height: 48px;
   font-size: 15px;
+}
+
+.fitness-actions .span-all {
+  grid-column: 1 / -1;
+}
+
+.maxes-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.max-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.max-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+
+.max-art {
+  flex: none;
+  width: 54px;
+}
+
+.max-art .ex-art {
+  display: block;
+  width: 54px;
+  height: auto;
+  border-radius: 11px;
+}
+
+.max-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.max-name {
+  font-weight: 700;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.max-meta {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.max-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: none;
 }
 
 .workout-section {

@@ -3,7 +3,15 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
-import { ROOT, launchBrowser, openApp, startServer, addMealViaTextDialog, waitToastHidden } from './helpers.mjs';
+import {
+  ROOT,
+  launchBrowser,
+  openApp,
+  startServer,
+  addMealViaTextDialog,
+  waitToastHidden,
+  enterDayView,
+} from './helpers.mjs';
 
 const DATE = [2026, 8, 15, 10, 30];
 const TODAY = '2026-09-15';
@@ -101,6 +109,7 @@ test('automatic mirror writes snapshots and restores them after localStorage is 
 
     await wipeLocal(page);
     await page.reload({ waitUntil: 'networkidle' });
+    await enterDayView(page);
     await page.waitForSelector('.meal');
     assert.strictEqual((await page.locator('.meal-title').innerText()).trim(), 'Precious data');
     assert.strictEqual((await page.textContent('#calValue')).trim(), '420 / 2100 kcal');
@@ -134,6 +143,7 @@ test('fallback copies: cache only, IDB only, newest wins, corrupt ignored', asyn
     await deleteIdb(page);
     await wipeLocal(page);
     await page.reload({ waitUntil: 'networkidle' });
+    await enterDayView(page);
     await page.waitForSelector('.meal');
     assert.strictEqual((await page.locator('.meal-title').innerText()).trim(), 'Rescue meal');
     await page.waitForTimeout(400);
@@ -142,6 +152,7 @@ test('fallback copies: cache only, IDB only, newest wins, corrupt ignored', asyn
     await deleteMirrorCache(page);
     await wipeLocal(page);
     await page.reload({ waitUntil: 'networkidle' });
+    await enterDayView(page);
     await page.waitForSelector('.meal');
     assert.strictEqual((await page.locator('.meal-title').innerText()).trim(), 'Rescue meal');
     await page.waitForTimeout(400);
@@ -184,6 +195,7 @@ test('fallback copies: cache only, IDB only, newest wins, corrupt ignored', asyn
     });
     await wipeLocal(page);
     await page.reload({ waitUntil: 'networkidle' });
+    await enterDayView(page);
     await page.waitForSelector('.meal');
     assert.strictEqual((await page.locator('.meal-title').innerText()).trim(), 'Rescue meal', 'newest copy wins');
 
@@ -205,6 +217,7 @@ test('fallback copies: cache only, IDB only, newest wins, corrupt ignored', asyn
       localStorage.setItem('calorietracker.savedAt.v1', String(Date.now() + 5000));
     });
     await page.reload({ waitUntil: 'networkidle' });
+    await enterDayView(page);
     await page.waitForSelector('.meal');
     assert.strictEqual(await page.locator('.meal').count(), 2);
     assert.match(await page.locator('.meal-list').innerText(), /Local newer meal/);
@@ -225,6 +238,7 @@ test('fallback copies: cache only, IDB only, newest wins, corrupt ignored', asyn
     await deleteIdb(page);
     await wipeLocal(page);
     await page.reload({ waitUntil: 'networkidle' });
+    await enterDayView(page);
     assert.strictEqual(await page.isVisible('#emptyState'), true);
     assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.theme), 'princess');
     assert.deepStrictEqual(errors, []);
@@ -249,7 +263,7 @@ test('no backup banner; export and import round-trip without duplicating meals',
     await page.click('#settingsBtn');
     await page.waitForSelector('#settingsDialog[open]');
     const [download] = await Promise.all([page.waitForEvent('download'), page.click('#exportBtn')]);
-    assert.strictEqual(download.suggestedFilename(), 'calorietracker-backup-2026-09-15.json');
+    assert.strictEqual(download.suggestedFilename(), 'fitnesstracker-backup-2026-09-15.json');
     assert.strictEqual((await page.textContent('#toast')).trim(), 'Backup exported');
     assert.strictEqual(await page.evaluate(() => localStorage.getItem('calorietracker.lastExport.v1')), null);
     await download.saveAs(tmpFile);

@@ -1,6 +1,8 @@
-# CalorieTracker
+# FitnessTracker
 
-A mobile-first Progressive Web App that logs calories and macros from food photos (or a typed description). Built to install cleanly on **iPhone (Safari)** and **Android (Chrome)**.
+A mobile-first Progressive Web App for calories, meals, workouts, personal maxes, body weight and progress photos. Built to install cleanly on **iPhone (Safari)** and **Android (Chrome)**.
+
+> Renamed from CalorieTracker. The repository URL, service worker cache and `calorietracker.*` storage keys keep the original name so existing data and installs keep working.
 
 **Live app:** https://adriankrantz.github.io/CalorieTracker/
 
@@ -10,7 +12,8 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
 - **Text logging** – describe one meal (or switch to **Whole day** in the same dialog to describe everything you ate). Whole-day mode asks the AI to split your description into meals with meal types, shows a review list where each meal can be edited or removed, then saves them together with a batch Undo. For a single meal, what you type (e.g. `1 egg, 40 grams hummus, 50 grams bread`) stays as the meal title instead of being replaced by a generic AI name, and the full text is stored with the meal as its description.
 - **Editable results** – every AI estimate can be adjusted before it is saved.
 - **Manual meals** – save a meal by hand (no AI key needed), and edit any saved meal later with the pencil button.
-- **AI re-analyze** – in the review dialog (for new meals from photo or text) and when editing an existing meal, add or change the name/ingredients and tap **Re-analyze with AI** to refresh only the calories and macros from the new details. What you typed stays intact. If you have not changed the fields, the original typed description (including exact quantities) or photo is sent to the AI so the analysis stays consistent; for photos with edited details both the photo and the new details are sent. Voice dictation is available for the meal description fields (text dialog, meal name and ingredients) where the browser supports the Web Speech API; macro inputs are never voice-controlled. Meal descriptions can be up to 2000 characters (4000 for whole-day descriptions).
+- **Home screen** – on launch FitnessTracker asks **“What are we tracking?”** with two cards: **Calories** and **Workout**. Tap the logo anytime to return home; the header shortcuts appear inside each section.
+- **AI re-analyze** – in the review dialog (for new meals from photo or text) and when editing an existing meal, add or change the name/ingredients and tap **Re-analyze with AI** to refresh only the calories and macros from the new details. What you typed stays intact. The previous meal analysis (name, kcal, macros, ingredients) is sent as **Previous analysis context** so the AI understands what was added or removed and adjusts accordingly. If you have not changed the fields, the original typed description (including exact quantities) or photo is sent to the AI so the analysis stays consistent; for photos with edited details both the photo and the new details are sent. Voice dictation is available for the meal description fields (text dialog, meal name and ingredients) where the browser supports the Web Speech API; macro inputs are never voice-controlled. Meal descriptions can be up to 2000 characters (4000 for whole-day descriptions).
 - **Voice input** – small microphone buttons appear next to the meal description fields (text logging dialog, meal name and ingredients in the review/editor) to dictate instead of typing. Buttons are hidden when the browser has no speech recognition; errors and microphone permission issues show a short toast.
 - **Favourites / log again** – a compact horizontal strip of your five most-logged meals (frequency, then recency) sits above the log; one tap logs that meal again on the selected day, with an Undo action. Hidden until there is meal history, and can be switched off any time in Settings → Display.
 - **Meal groups** – every meal is Breakfast, Lunch, Dinner or Snack (picked automatically from the time, adjustable in the editor); the day view groups meals under small headings with a per-group kcal subtotal.
@@ -46,7 +49,8 @@ A mobile-first Progressive Web App that logs calories and macros from food photo
 - **Backup file** – one-click JSON export and import. This is the only protection against uninstalling the app or clearing all website data; the API key is never included in a backup file. Logs, workouts, weights and habit memory are included; progress photos stay in their on-device IndexedDB store.
 - **Habit memory** – the app derives and stores a small profile from the meal and workout history (frequent meals, common ingredients, usual exercises with last used weights, latest weight). That memory is shown in **Settings → AI memory** and fed into the meal, whole-day and workout AI prompts so estimates and parsing personalise over time.
 - **Fitness & workouts** – a dumbbell button in the header opens the Fitness view with four tabs:
-  - **Workout** – per-day workout log; add exercises from a library organised by body part (Arms, Legs, Back, Shoulders, Chest) or add custom ones. Each exercise has sets with reps and weight per set; the last session's sets and weights are remembered and prefilled when the exercise is added again. Exercises can be deleted with Undo. **AI / upload** accepts a text description, workout file (text, CSV, JSON, etc.) or workout photo and organises it into exercises with sets automatically; AI batches can be undone.
+  - **Workout** – per-day workout log; add exercises from a library organised by body part (Arms, Legs, Back, Shoulders, Chest) or add custom ones. Each exercise has sets with reps and weight per set; the last session's sets and weights are remembered and prefilled when the exercise is added again. Exercises can be deleted with Undo. **AI / upload** accepts a text description, workout file (any file read as text such as CSV/JSON/notes, or a workout photo/screenshot) and organises it into exercises with sets automatically; AI batches can be undone.
+  - **My maxes** – save your current personal max weight and max reps for any exercise without logging a workout, so new users can set everything up on day one. Maxes appear in the **Personal maxes** list (edit/delete with Undo), show in the exercise picker and prefill that exercise's sets when added; they are also remembered in AI memory.
   - **Progress** – choose any logged exercise to see SVG graphs for **max weight** and **total reps** over sessions, plus best weight/reps summary.
   - **Weight** – add weight entries by date, see latest weight and change vs previous, a weight history graph and a deletable list.
   - **Photos** – take or upload body progress photos (stored locally in IndexedDB, compressed), delete them, and **Analyze progress** uses AI vision to compare the latest photo with the previous one and reports observations for Arms, Legs, Back, Shoulders and Chest.
@@ -82,7 +86,8 @@ Everything lives in `localStorage` on the device:
 - `calorietracker.savedAt.v1` – timestamp of the latest local save, used to decide whether a mirror is newer than local data.
 - `calorietracker.workouts.v1` – `{ "YYYY-MM-DD": [exercise, …] }`; an exercise is `{ id, name, bodyPart: "arms" | "legs" | "back" | "shoulders" | "chest", sets: [{ reps, weight }], createdAt }`.
 - `calorietracker.weights.v1` – `{ "YYYY-MM-DD": kg }` for body weight entries (kg, 20–500).
-- `calorietracker.habits.v1` – derived AI memory snapshot `{ meals, ingredients, exercises, groups, weightKg, updatedAt }`; rebuilt after meal/workout/weight changes and after mirror restore.
+- `calorietracker.maxes.v1` – `{ "exercise name lowercased": { name, bodyPart, weight, reps, updatedAt } }` for personal maxes saved independently of workouts.
+- `calorietracker.habits.v1` – derived AI memory snapshot `{ meals, ingredients, exercises, maxes, groups, weightKg, updatedAt }`; rebuilt after meal/workout/weight/max changes and after mirror restore.
 - Progress photos live in IndexedDB database `calorietracker-photos`, object store `photos` (records `{ id, date, createdAt, dataUrl, note, analysis }`).
 
 ### Automatic backups
@@ -96,12 +101,12 @@ On launch the newest valid snapshot of those two is compared with `calorietracke
 
 A Home Screen web app on iOS 17+ has its own storage, separate from Safari tabs, so it is not subject to Safari's 7-day script-storage cap. Keeping the app installed and opening it now and then keeps the data safe. Uninstalling the app or clearing all website data removes these on-device copies — an exported `.json` backup (Settings → Export backup) is the only copy that survives that.
 
-Backup files contain `{ app: "CalorieTracker", version: 1, exportedAt, targets, log }` and are merged by meal `id` on import. Imports are sanitized: only valid `YYYY-MM-DD` date keys are accepted, ids are deduplicated (also within one file), and every field is clamped to the limits below.
+Backup files contain `{ app: "FitnessTracker", version: 1, exportedAt, targets, log, workouts, weights, maxes, habits }` and are merged by meal `id` on import. Imports are sanitized: only valid `YYYY-MM-DD` date keys are accepted, ids are deduplicated (also within one file), and every field is clamped to the limits below.
 
 ### Limits (everything is bounded)
 
 - Meal name ≤ 80 chars, ≤ 20 ingredients of ≤ 80 chars each, description ≤ 2000 chars (whole-day description ≤ 4000 chars, max 8 meals per batch).
-- Workouts: ≤ 30 exercises per day, ≤ 30 sets per exercise, reps 0–500, weight 0–500 kg; body weight entries 20–500 kg; workout text ≤ 2000 chars per request, uploaded file text ≤ 12000 chars; progress-photo analysis compares the latest two photos and keeps photos in IndexedDB (compressed to 800 px JPEG).
+- Workouts: ≤ 30 exercises per day, ≤ 30 sets per exercise, reps 0–500, weight 0–500 kg; personal maxes weight 0–500 kg / reps 0–500; body weight entries 20–500 kg; workout text ≤ 2000 chars per request, uploaded file text ≤ 12000 chars; progress-photo analysis compares the latest two photos and keeps photos in IndexedDB (compressed to 800 px JPEG).
 - Calories per meal ≤ 20,000 kcal, each macro ≤ 2,000 g; daily targets ≤ 20,000 kcal / 2,000 g per macro.
 - API key ≤ 500 chars, base URL ≤ 300, model ≤ 120.
 - Month navigation stops at January 1970; day navigation stops at 1970-01-01; future days are unreachable.
@@ -117,7 +122,7 @@ The app is vanilla HTML/CSS/JS with **no build step**. Scripts are plain `<scrip
 - `js/calendar.js` – dates: Gregorian Easter computus, Solar Hijri (Jalali) ↔ Gregorian conversion, Nowruz, Chaharshanbe Suri, King's Day rule, date-key helpers.
 - `js/content.js` – base (non-seasonal) greetings and praise.
 - `js/seasons/` – one self-contained data pack per seasonal theme (`christmas.js`, `new-year.js`, `kings-day.js`, `easter.js`, `lente.js`, `zomer.js`, `chaharshanbe-suri.js`, `nowruz.js`, `sizdah-bedar.js`, `yalda.js`, `sadeh.js`, `sepandarmazgan.js`, `mehregan.js`) + `registry.js`/`index.js` which merge them by priority and expose `seasonInfo(date)`.
-- `js/workout-catalog.js` – body-part constants, exercise library, workout normalisers and original copyright-free SVG exercise artwork.
+- `js/workout-catalog.js` – body-part constants, exercise library, workout/weight/max normalisers and original copyright-free SVG exercise artwork.
 - `js/backup.js` – snapshot mirror (IndexedDB + Cache Storage) and JSON export/import for log, workouts, weights and habits.
 - `js/state.js` – keys, defaults, limits, element map (`el`), mutable state, settings/log/workout/weight/habit persistence.
 - `js/habits.js` – habit memory derived from meals/workouts/weights, prompt context and Settings summary.
@@ -129,7 +134,7 @@ The app is vanilla HTML/CSS/JS with **no build step**. Scripts are plain `<scrip
 - `js/voice.js` – Web Speech API dictation for meal description fields (hidden when unsupported).
 - `js/editor.js` – review/edit dialog for new and existing meals, meal-group picker, AI re-analyze, quick “log again”.
 - `js/settings.js` – settings form (theme, profile sex, display toggles, AI memory summary, AI provider, targets, backup) and install hints.
-- `js/fitness.js` – fitness view: workouts and sets, exercise picker/editor, AI workout dialog, progress charts, weight tracker, progress photos and burn suggestion.
+- `js/fitness.js` – fitness view: workouts and sets, personal maxes, exercise picker/editor, AI workout dialog, progress charts, weight tracker, progress photos and burn suggestion.
 - `js/app.js` – event wiring, service-worker registration, `init()`.
 - `sw.js` – network-first service worker with offline cache (`ASSETS` lists every script, style and icon).
 - `manifest.json`, `manifest-dark.json`, `icons/` – PWA metadata (light and dark `background_color`; both intentionally omit `theme_color` so installed Android WebAPKs don't lock the bottom bar to one colour) and PNG icons (`favicon-32`, `icon-192`, `icon-512`, `apple-touch-icon`, `icon-maskable-512`), generated from the app icon artwork.
@@ -157,7 +162,7 @@ npm run bump         # bump ?v=N + CACHE version everywhere
 npm run preview:themes # screenshots every season into previews/
 ```
 
-The suite verifies the logging flow, favourites/log-again + undo, meal groups, protein confetti, AI re-analyze (review, edit and voice input), settings + dark safe-area colours, month view, fitness (workout sets/history prefill, AI text/file parsing, habit memory, burn suggestion, progress graphs, weight tracker, progress photos + AI comparison, man/woman artwork), every seasonal theme (dates, greetings, praise, palettes, non-overlapping decor, no Dutch outside King's Day, forced orange on King's Day), Easter/Jalali calendars across 2025–2200, backup/restore and content invariants. A ready GitHub Actions workflow lives in `scripts/ci-workflow.yml`: copy it to `.github/workflows/ci.yml` (push with a workflow-scoped token) to run `check:assets`, `lint` and `test` on pushes and PRs.
+The suite verifies the home screen split, logging flow, favourites/log-again + undo, meal groups, protein confetti, AI re-analyze with previous analysis context (review, edit and voice input), settings + dark safe-area colours, month view, fitness (workout sets/history prefill, personal maxes + prefill + Undo, AI text/file parsing, habit memory, burn suggestion, progress graphs, weight tracker, progress photos + AI comparison, man/woman artwork), every seasonal theme (dates, greetings, praise, palettes, non-overlapping decor, no Dutch outside King's Day, forced orange on King's Day), Easter/Jalali calendars across 2025–2200, backup/restore and content invariants. A ready GitHub Actions workflow lives in `scripts/ci-workflow.yml`: copy it to `.github/workflows/ci.yml` (push with a workflow-scoped token) to run `check:assets`, `lint` and `test` on pushes and PRs.
 
 ## Deploy to GitHub Pages
 

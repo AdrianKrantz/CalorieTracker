@@ -4,6 +4,7 @@ const SETTINGS_KEY = 'calorietracker.settings.v1';
 const LOG_KEY = 'calorietracker.log.v1';
 const WORKOUTS_KEY = 'calorietracker.workouts.v1';
 const WEIGHTS_KEY = 'calorietracker.weights.v1';
+const MAXES_KEY = 'calorietracker.maxes.v1';
 const HABITS_KEY = 'calorietracker.habits.v1';
 const IOS_HINT_KEY = 'calorietracker.installHintDismissed';
 
@@ -51,6 +52,10 @@ const $ = (id) => document.getElementById(id);
 
 const el = {
   app: document.querySelector('.app'),
+  homeBtn: $('homeBtn'),
+  homeView: $('homeView'),
+  homeCalorieBtn: $('homeCalorieBtn'),
+  homeFitnessBtn: $('homeFitnessBtn'),
   installBtn: $('installBtn'),
   fitnessBtn: $('fitnessBtn'),
   settingsBtn: $('settingsBtn'),
@@ -162,10 +167,11 @@ let settings = loadSettings();
 let log = loadLog();
 let workouts = loadWorkouts();
 let weights = loadWeights();
+let maxes = loadMaxes();
 let habits = loadHabits();
 let currentDate = todayKey();
 let lastToday = todayKey();
-let view = 'day';
+let view = 'home';
 let monthCursor = monthStart(new Date());
 let editor = {
   source: null,
@@ -273,6 +279,25 @@ function saveWeights() {
     touchSavedAt();
   } catch {
     toast('Could not save the weight: storage is full or blocked.');
+  }
+  if (typeof refreshHabitMemory === 'function') refreshHabitMemory();
+  scheduleMirror();
+}
+
+function loadMaxes() {
+  try {
+    return normalizeMaxesStore(JSON.parse(localStorage.getItem(MAXES_KEY) || '{}'));
+  } catch {
+    return {};
+  }
+}
+
+function saveMaxes() {
+  try {
+    localStorage.setItem(MAXES_KEY, JSON.stringify(maxes));
+    touchSavedAt();
+  } catch {
+    toast('Could not save the max: storage is full or blocked.');
   }
   if (typeof refreshHabitMemory === 'function') refreshHabitMemory();
   scheduleMirror();

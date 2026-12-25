@@ -61,7 +61,7 @@ function isIOS() {
 }
 
 function installHintText() {
-  if (isStandalone()) return 'CalorieTracker is already installed on this device.';
+  if (isStandalone()) return 'FitnessTracker is already installed on this device.';
   if (isIOS()) return 'On iPhone: open this page in Safari, tap the Share button, then choose “Add to Home Screen”.';
   return 'On Android: open this page in Chrome, tap the ⋮ menu, then choose “Install app” or “Add to Home screen”.';
 }

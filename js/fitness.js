@@ -21,6 +21,9 @@ const fitEl = {
   burnHint: document.getElementById('burnHint'),
   addExerciseBtn: document.getElementById('addExerciseBtn'),
   aiWorkoutBtn: document.getElementById('aiWorkoutBtn'),
+  myMaxesBtn: document.getElementById('myMaxesBtn'),
+  maxList: document.getElementById('maxList'),
+  maxEmpty: document.getElementById('maxEmpty'),
   workoutList: document.getElementById('workoutList'),
   workoutEmpty: document.getElementById('workoutEmpty'),
   progressExercise: document.getElementById('progressExercise'),
@@ -42,9 +45,18 @@ const fitEl = {
   photoList: document.getElementById('photoList'),
   photoEmpty: document.getElementById('photoEmpty'),
   exercisePickerDialog: document.getElementById('exercisePickerDialog'),
+  exercisePickerTitle: document.getElementById('exercisePickerTitle'),
   exercisePickerClose: document.getElementById('exercisePickerClose'),
   exerciseGrid: document.getElementById('exerciseGrid'),
   customExerciseBtn: document.getElementById('customExerciseBtn'),
+  maxDialog: document.getElementById('maxDialog'),
+  maxForm: document.getElementById('maxForm'),
+  maxTitle: document.getElementById('maxTitle'),
+  maxClose: document.getElementById('maxClose'),
+  maxCancel: document.getElementById('maxCancel'),
+  maxName: document.getElementById('maxName'),
+  maxWeight: document.getElementById('maxWeight'),
+  maxReps: document.getElementById('maxReps'),
   exerciseDialog: document.getElementById('exerciseDialog'),
   exerciseForm: document.getElementById('exerciseForm'),
   exerciseTitle: document.getElementById('exerciseTitle'),
@@ -70,8 +82,10 @@ const fitEl = {
 let workoutDate = todayKey();
 let fitnessTab = 'workouts';
 let pickerPart = 'arms';
+let pickerMode = 'exercise';
 let pickerExercises = [];
 let exerciseEditor = null;
+let maxEditor = null;
 let pendingWorkoutFile = null;
 let progressPhotos = [];
 let photosLoaded = false;
@@ -110,6 +124,49 @@ function exerciseHistory(name) {
       found = entry;
   });
   return found;
+}
+
+function maxForExercise(name) {
+  const key = String(name || '')
+    .trim()
+    .toLowerCase();
+  if (!key) return null;
+  return maxes[key] || null;
+}
+
+function maxLabel(entry) {
+  if (!entry) return '';
+  const bits = [];
+  if (entry.weight) bits.push(`${formatNumber(entry.weight, entry.weight % 1 ? 1 : 0)} kg`);
+  if (entry.reps) bits.push(`${Math.round(entry.reps)} reps`);
+  return bits.join(' × ');
+}
+
+function renderMaxList() {
+  if (!fitEl.maxList) return;
+  const entries = Object.values(maxes)
+    .filter((entry) => entry && entry.name)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  fitEl.maxEmpty.hidden = entries.length > 0;
+  fitEl.maxList.innerHTML = entries
+    .map((entry, index) => {
+      const key = String(entry.name).toLowerCase();
+      return (
+        `<li class="max-item">` +
+        `<div class="max-art">${exerciseArt(entry.bodyPart, settings.profileSex)}</div>` +
+        `<div class="max-main"><div class="max-name">${escapeHtml(entry.name)}</div>` +
+        `<div class="max-meta">Max ${escapeHtml(maxLabel(entry) || '—')}</div></div>` +
+        `<div class="max-tools">` +
+        `<button class="meal-edit" type="button" data-max-edit="${escapeHtml(key)}" aria-label="Edit ${escapeHtml(
+          entry.name
+        )} max">${PENCIL_ICON}</button>` +
+        `<button class="meal-delete" type="button" data-max-delete="${escapeHtml(
+          key
+        )}" aria-label="Delete ${escapeHtml(entry.name)} max">${TRASH_ICON}</button>` +
+        `</div></li>`
+      );
+    })
+    .join('');
 }
 
 function formatSets(sets) {
@@ -188,6 +245,7 @@ function renderWorkoutPanel() {
       )} kcal (keeps your deficit after this workout).`
     : 'Log a workout to see your suggested calorie budget and deficit.';
 
+  renderMaxList();
   fitEl.workoutList.innerHTML = '';
   fitEl.workoutEmpty.hidden = list.length > 0;
   list.forEach((exercise, index) => {
@@ -656,22 +714,97 @@ function renderExerciseGrid() {
   fitEl.exerciseGrid.innerHTML = pickerExercises
     .map((exercise, index) => {
       const history = exerciseHistory(exercise.name);
-      const last = history ? `Last: ${formatSets(history.exercise.sets)}` : '';
+      const max = maxForExercise(exercise.name);
+      const meta = [max ? `Max: ${maxLabel(max)}` : '', history ? `Last: ${formatSets(history.exercise.sets)}` : '']
+        .filter(Boolean)
+        .join(' · ');
       return (
         `<button type="button" class="exercise-card" data-pick-index="${index}">` +
         `${exerciseArt(exercise.bodyPart, settings.profileSex)}` +
         `<span class="exercise-card-name">${escapeHtml(exercise.name)}</span>` +
-        (last ? `<span class="exercise-card-last">${escapeHtml(last)}</span>` : '') +
+        (meta ? `<span class="exercise-card-last">${escapeHtml(meta)}</span>` : '') +
         `</button>`
       );
     })
     .join('');
 }
 
-function openExercisePicker() {
+function openExercisePicker(mode = 'exercise') {
+  pickerMode = mode === 'max' ? 'max' : 'exercise';
+  fitEl.exercisePickerTitle.textContent = pickerMode === 'max' ? 'Choose exercise for your max' : 'Add exercise';
   setPickerPart(pickerPart);
   renderExerciseGrid();
   if (!fitEl.exercisePickerDialog.open) fitEl.exercisePickerDialog.showModal();
+}
+
+function setMaxPart(part) {
+  const chosen = BODY_PARTS.includes(part) ? part : 'arms';
+  document.querySelectorAll('input[name="maxPart"]').forEach((radio) => {
+    radio.checked = radio.value === chosen;
+  });
+}
+
+function getMaxPart() {
+  const checked = document.querySelector('input[name="maxPart"]:checked');
+  return checked && BODY_PARTS.includes(checked.value) ? checked.value : 'arms';
+}
+
+function openMaxEditor({ key = null, name = '', bodyPart = 'arms' } = {}) {
+  const existing = key ? maxes[key] : name ? maxForExercise(name) : null;
+  maxEditor = { key: existing ? String(existing.name).toLowerCase() : null };
+  fitEl.maxTitle.textContent = existing ? 'Edit max' : 'Add max';
+  fitEl.maxName.value = existing ? existing.name : name;
+  setMaxPart(existing ? existing.bodyPart : bodyPart);
+  fitEl.maxWeight.value = existing && existing.weight ? String(existing.weight) : '';
+  fitEl.maxReps.value = existing && existing.reps ? String(existing.reps) : '';
+  if (!fitEl.maxDialog.open) fitEl.maxDialog.showModal();
+}
+
+function saveMaxEditor() {
+  const name = fitEl.maxName.value.trim().slice(0, 80);
+  if (!name) {
+    toast('Add an exercise name first.');
+    return;
+  }
+  const weight = clampWorkoutNumber(fitEl.maxWeight.value, 0, 500);
+  const reps = Math.round(clampWorkoutNumber(fitEl.maxReps.value, 0, 500));
+  if (!weight && !reps) {
+    toast('Enter a max weight or max reps.');
+    return;
+  }
+  const previousKey = maxEditor && maxEditor.key;
+  const key = name.toLowerCase();
+  if (previousKey && previousKey !== key) delete maxes[previousKey];
+  maxes[key] = normalizeMaxEntry({
+    name,
+    bodyPart: getMaxPart(),
+    weight,
+    reps,
+    updatedAt: new Date().toISOString(),
+  });
+  saveMaxes();
+  maxEditor = null;
+  fitEl.maxDialog.close();
+  renderAll();
+  toast('Max saved');
+}
+
+function deleteMaxEntry(key) {
+  const removed = maxes[key];
+  if (!removed) return;
+  delete maxes[key];
+  saveMaxes();
+  renderAll();
+  toast('Max removed', {
+    actionLabel: 'Undo',
+    duration: 6000,
+    onAction: () => {
+      maxes[key] = removed;
+      saveMaxes();
+      renderAll();
+      toast('Max restored');
+    },
+  });
 }
 
 function setExerciseEditorPart(part) {
@@ -727,16 +860,20 @@ function openExerciseEditor({ dateKey = workoutDate, index = null, name = '', bo
     existingId: existing ? existing.id : null,
   };
   const history = !existing && name ? exerciseHistory(name) : null;
+  const max = !existing && name ? maxForExercise(name) : null;
+  const maxSets = max
+    ? Array.from({ length: 3 }, () => ({ reps: max.reps || 10, weight: max.weight || 0 }))
+    : [
+        { reps: 10, weight: 0 },
+        { reps: 10, weight: 0 },
+        { reps: 10, weight: 0 },
+      ];
   const sets =
     existing && Array.isArray(existing.sets) && existing.sets.length
       ? existing.sets
       : history && Array.isArray(history.exercise.sets) && history.exercise.sets.length
         ? history.exercise.sets
-        : [
-            { reps: 10, weight: 0 },
-            { reps: 10, weight: 0 },
-            { reps: 10, weight: 0 },
-          ];
+        : maxSets;
   fitEl.exerciseTitle.textContent = existing ? 'Edit exercise' : 'Add exercise';
   fitEl.exerciseName.value = existing ? existing.name : name;
   fitEl.exerciseSave.textContent = existing ? 'Save changes' : 'Add to workout';
@@ -745,6 +882,9 @@ function openExerciseEditor({ dateKey = workoutDate, index = null, name = '', bo
   if (history) {
     fitEl.exerciseLastHint.hidden = false;
     fitEl.exerciseLastHint.textContent = `Last time (${dateLabel(history.dateKey)}): ${formatSets(history.exercise.sets)}. Try to beat it!`;
+  } else if (max) {
+    fitEl.exerciseLastHint.hidden = false;
+    fitEl.exerciseLastHint.textContent = `Your max: ${maxLabel(max)}. Prefilled — try to beat it!`;
   } else {
     fitEl.exerciseLastHint.hidden = true;
     fitEl.exerciseLastHint.textContent = '';
@@ -943,8 +1083,19 @@ function setupFitness() {
     });
   });
 
-  fitEl.addExerciseBtn.addEventListener('click', openExercisePicker);
+  fitEl.addExerciseBtn.addEventListener('click', () => openExercisePicker('exercise'));
   fitEl.aiWorkoutBtn.addEventListener('click', openWorkoutAiDialog);
+  fitEl.myMaxesBtn.addEventListener('click', () => openExercisePicker('max'));
+
+  fitEl.maxList.addEventListener('click', (event) => {
+    const editButton = event.target.closest('[data-max-edit]');
+    if (editButton) {
+      openMaxEditor({ key: editButton.getAttribute('data-max-edit') });
+      return;
+    }
+    const deleteButton = event.target.closest('[data-max-delete]');
+    if (deleteButton) deleteMaxEntry(deleteButton.getAttribute('data-max-delete'));
+  });
 
   fitEl.workoutList.addEventListener('click', (event) => {
     const editButton = event.target.closest('[data-workout-edit]');
@@ -1001,11 +1152,23 @@ function setupFitness() {
     const picked = pickerExercises[Number(button.getAttribute('data-pick-index'))];
     if (!picked) return;
     fitEl.exercisePickerDialog.close();
-    openExerciseEditor({ dateKey: workoutDate, name: picked.name, bodyPart: picked.bodyPart });
+    if (pickerMode === 'max') openMaxEditor({ name: picked.name, bodyPart: picked.bodyPart });
+    else openExerciseEditor({ dateKey: workoutDate, name: picked.name, bodyPart: picked.bodyPart });
   });
   fitEl.customExerciseBtn.addEventListener('click', () => {
     fitEl.exercisePickerDialog.close();
-    openExerciseEditor({ dateKey: workoutDate, name: '', bodyPart: pickerPart });
+    if (pickerMode === 'max') openMaxEditor({ name: '', bodyPart: pickerPart });
+    else openExerciseEditor({ dateKey: workoutDate, name: '', bodyPart: pickerPart });
+  });
+
+  fitEl.maxClose.addEventListener('click', () => fitEl.maxDialog.close());
+  fitEl.maxCancel.addEventListener('click', () => fitEl.maxDialog.close());
+  fitEl.maxDialog.addEventListener('close', () => {
+    maxEditor = null;
+  });
+  fitEl.maxForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    saveMaxEditor();
   });
 
   fitEl.exerciseClose.addEventListener('click', () => fitEl.exerciseDialog.close());
