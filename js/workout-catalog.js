@@ -17,6 +17,8 @@ const EXERCISE_CATALOG = typeof TAMADU_EXERCISES !== 'undefined' ? TAMADU_EXERCI
 
 const PER_ARM_HINT =
   /(lateral|front|side) raise|rear delt|dumbbell|hammer curl|biceps? curl|wrist curl|chest fly|shrug/;
+const TOTAL_WEIGHT_HINT =
+  /\b(barbell|machine|cable|smith|total|goblet|pullover|crunch|russian twist|side bend|bus drivers)\b|single-leg hip thrust|seated calf raise|deficit push-up|calf raise, seated|arms extended forward|sumo deadlift|push-up/;
 
 function canonicalExerciseName(name) {
   const text = String(name || '').trim();
@@ -66,7 +68,7 @@ function exerciseMatchesSearch(exercise, query) {
 function exerciseUsesPerArmWeight(name) {
   const key = canonicalExerciseKey(name);
   if (!key) return false;
-  if (/\b(barbell|machine|cable|smith|total)\b/.test(key)) return false;
+  if (TOTAL_WEIGHT_HINT.test(key)) return false;
   const catalogEntry = EXERCISE_CATALOG.find((exercise) => exercise.name.toLowerCase() === key);
   if (catalogEntry && typeof catalogEntry.perArm === 'boolean') return catalogEntry.perArm;
   return PER_ARM_HINT.test(key);
@@ -76,7 +78,17 @@ const BODY_PART_KEYWORDS = {
   arms: ['curl', 'tricep', 'bicep', 'wrist', 'forearm', 'arm'],
   legs: ['squat', 'deadlift', 'lunge', 'leg press', 'leg extension', 'leg curl', 'hip thrust', 'hamstring', 'quad'],
   back: ['row', 'pulldown', 'pull-up', 'pullup', 'back', 'lat', 'face pull', 'shrug'],
-  shoulders: ['shoulder', 'overhead', 'lateral', 'front raise', 'rear delt', 'press'],
+  shoulders: [
+    'shoulder',
+    'overhead',
+    'lateral',
+    'front raise',
+    'rear delt',
+    'press',
+    'reverse fly',
+    'face pull',
+    'upright row',
+  ],
   chest: ['bench', 'push-up', 'pushup', 'chest', 'fly', 'crossover', 'pec'],
   abs: [
     'abs',
@@ -93,7 +105,18 @@ const BODY_PART_KEYWORDS = {
     'v-up',
     'core',
   ],
-  glutes: ['glute', 'bridge', 'kickback', 'abduction', 'clamshell', 'donkey kick', 'fire hydrant', 'hip hinge'],
+  glutes: [
+    'glute',
+    'bridge',
+    'kickback',
+    'abduction',
+    'clamshell',
+    'donkey kick',
+    'fire hydrant',
+    'hip hinge',
+    'hyperextension',
+    'hyper extension',
+  ],
   calves: ['calf', 'calves', 'tibialis', 'heel walk', 'ankle'],
   endurance: [
     'burpee',
@@ -147,15 +170,29 @@ function normalizeBodyPart(value) {
   return '';
 }
 
+function keywordMatches(text, word) {
+  const escaped = String(word).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`).test(text);
+}
+
 function guessBodyPart(name, rawPart) {
   const direct = normalizeBodyPart(rawPart);
   if (direct) return direct;
+  const canonical = canonicalExerciseName(name);
+  const catalogEntry = EXERCISE_CATALOG.find((exercise) => exercise.name.toLowerCase() === canonical.toLowerCase());
+  if (catalogEntry) return catalogEntry.bodyPart;
   const text = String(name || '').toLowerCase();
-  // Check chest before shoulders so "Bench Press" is chest while "Shoulder Press" is shoulders.
-  for (const part of ['arms', 'legs', 'back', 'chest', 'shoulders', 'abs', 'glutes', 'calves', 'endurance']) {
-    if (BODY_PART_KEYWORDS[part].some((word) => text.includes(word))) return part;
-  }
-  return 'chest';
+  let bestPart = '';
+  let bestLength = 0;
+  BODY_PARTS.forEach((part) => {
+    (BODY_PART_KEYWORDS[part] || []).forEach((word) => {
+      if (word.length > bestLength && keywordMatches(text, word)) {
+        bestPart = part;
+        bestLength = word.length;
+      }
+    });
+  });
+  return bestPart || 'chest';
 }
 
 function normalizeSets(rawSets) {
@@ -251,10 +288,21 @@ function normalizeWorkoutsStore(raw) {
   Object.keys(raw).forEach((dateKey) => {
     if (!isValidDateKey(dateKey)) return;
     const list = Array.isArray(raw[dateKey]) ? raw[dateKey] : [];
-    const cleaned = list
-      .slice(0, 30)
-      .filter((item) => item && typeof item === 'object')
-      .map((item) => normalizeWorkoutEntry(item));
+    let exerciseCount = 0;
+    let cardioCount = 0;
+    const cleaned = [];
+    list.forEach((item) => {
+      if (cleaned.length >= 60 || !item || typeof item !== 'object') return;
+      const entry = normalizeWorkoutEntry(item);
+      if (isCardioEntry(entry)) {
+        if (cardioCount >= 30) return;
+        cardioCount += 1;
+      } else {
+        if (exerciseCount >= 30) return;
+        exerciseCount += 1;
+      }
+      cleaned.push(entry);
+    });
     if (cleaned.length) out[dateKey] = cleaned;
   });
   return out;
@@ -266,7 +314,7 @@ function normalizeWeightStore(raw) {
   Object.keys(raw).forEach((dateKey) => {
     if (!isValidDateKey(dateKey)) return;
     const value = clampWorkoutNumber(raw[dateKey], 0, 500);
-    if (value > 0) out[dateKey] = Math.round(value * 10) / 10;
+    if (value >= 20) out[dateKey] = Math.round(value * 10) / 10;
   });
   return out;
 }

@@ -58,7 +58,7 @@ function habitPromptSuffix() {
 
 function compressImage(file) {
   return new Promise((resolve, reject) => {
-    if (!file || !file.type.startsWith('image/')) {
+    if (!file || (file.type && !file.type.startsWith('image/'))) {
       reject(new Error('That file is not an image.'));
       return;
     }
@@ -96,7 +96,10 @@ function compressImage(file) {
 /* ---------- AI request ---------- */
 
 function apiEndpoint(baseUrl) {
-  return `${baseUrl.trim().replace(/\/+$/, '')}/chat/completions`;
+  const trimmed = String(baseUrl || '')
+    .trim()
+    .replace(/\/+$/, '');
+  return /\/chat\/completions$/i.test(trimmed) ? trimmed : `${trimmed}/chat/completions`;
 }
 
 function apiError(status, bodyText) {
@@ -431,5 +434,11 @@ async function analyzeProgressPhotos({ currentDataUrl, previousDataUrl }) {
     content.push({ type: 'text', text: 'Current progress photo (no previous photo yet):' });
   }
   content.push({ type: 'image_url', image_url: { url: currentDataUrl } });
-  return normalizeProgressAnalysis(await requestAi(content));
+  const analysis = normalizeProgressAnalysis(await requestAi(content));
+  const hasFeedback =
+    Boolean(analysis.summary) ||
+    analysis.suggestions.length > 0 ||
+    PROGRESS_PHOTO_PARTS.some((part) => Boolean(analysis.parts[part]));
+  if (!hasFeedback) throw new Error('The AI returned no progress feedback. Try again.');
+  return analysis;
 }

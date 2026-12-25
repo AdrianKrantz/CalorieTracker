@@ -48,6 +48,14 @@ test('boot renders the app cleanly with camera + library inputs and no backup ba
     assert.strictEqual(camera.cameraCapture, 'environment');
     assert.strictEqual(camera.photoAccept, 'image/*');
     assert.strictEqual(camera.photoCapture, null);
+    assert.strictEqual(
+      await page.evaluate(() => window.apiEndpoint('https://api.deepseek.com/v1')),
+      'https://api.deepseek.com/v1/chat/completions'
+    );
+    assert.strictEqual(
+      await page.evaluate(() => window.apiEndpoint('https://api.deepseek.com/v1/chat/completions/')),
+      'https://api.deepseek.com/v1/chat/completions'
+    );
 
     assert.deepStrictEqual(errors, []);
     await context.close();
@@ -838,6 +846,57 @@ test('settings persist theme, targets and API key across reloads', async () => {
     assert.strictEqual(lightSurfaces.inlineScheme, 'light');
     assert.strictEqual(lightSurfaces.themeColor, '#ffeef6');
     assert.strictEqual(lightSurfaces.manifest, 'manifest.json', 'light manifest restored for Android system bars');
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('legacy meal data with missing ids or string ingredients stays editable and deletable', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const badLog = {
+      '2026-09-15': [
+        {
+          name: 'Old meal',
+          calories: '400',
+          protein: '20',
+          carbs: '30',
+          fat: '10',
+          ingredients: 'bread, egg',
+          group: 'lunch',
+          createdAt: '2026-09-15T10:00:00.000Z',
+        },
+      ],
+      '2026-02-30': [{ id: 'bad-date', name: 'Dropped', calories: 100 }],
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: { 'calorietracker.log.v1': badLog },
+    });
+    assert.strictEqual(await page.locator('.meal').count(), 1);
+    assert.strictEqual((await page.textContent('.meal-title')).trim(), 'Old meal');
+
+    await page.click('.meal-edit');
+    await page.waitForSelector('#editorDialog[open]');
+    assert.strictEqual(await page.inputValue('#fIng'), 'bread\negg');
+    assert.strictEqual(await page.inputValue('#fCal'), '400');
+    await page.fill('#fName', 'Old meal edited');
+    await page.click('#editorSave');
+    await page.waitForFunction(() => !document.getElementById('editorDialog').open);
+    assert.strictEqual((await page.textContent('.meal-title')).trim(), 'Old meal edited');
+
+    await page.click('.meal-delete');
+    await page.waitForFunction(() => document.querySelectorAll('.meal').length === 0);
+    await page.click('#toastAction');
+    await page.waitForFunction(() => document.querySelectorAll('.meal').length === 1);
+    assert.strictEqual((await page.textContent('.meal-title')).trim(), 'Old meal edited');
+    assert.ok(
+      await page.evaluate(() => Boolean(JSON.parse(localStorage.getItem('calorietracker.log.v1'))['2026-09-15'][0].id))
+    );
     assert.deepStrictEqual(errors, []);
     await context.close();
   } finally {

@@ -343,6 +343,17 @@ test('reduced motion disables the twinkle and service worker caches the current 
     });
     assert.strictEqual(sw.active, true, 'service worker active');
     assert.deepStrictEqual(sw.caches, [cacheName, 'calorietracker-mirror'].sort(), 'expected caches');
+    const imageCount = await page.waitForFunction(
+      async (expectedName) => {
+        const cache = await caches.open(expectedName);
+        const keys = await cache.keys();
+        const count = keys.filter((request) => request.url.includes('/images/exercises/')).length;
+        return count === 367 ? count : false;
+      },
+      cacheName,
+      { timeout: 20000 }
+    );
+    assert.strictEqual(await imageCount.jsonValue(), 367, 'all exercise drawings are cached for offline use');
     assert.deepStrictEqual(errors, []);
     await context.close();
   } finally {

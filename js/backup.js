@@ -373,6 +373,9 @@ function importBackup(file) {
       }
       if (typeof refreshHabitMemory === 'function') refreshHabitMemory();
       renderAll();
+      if (el && el.settingsDialog && el.settingsDialog.open && typeof fillSettingsForm === 'function') {
+        fillSettingsForm();
+      }
       if (typeof renderFitness === 'function' && typeof view !== 'undefined' && view === 'fitness') renderFitness();
       toast('Backup imported');
     })

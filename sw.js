@@ -1,46 +1,46 @@
 'use strict';
 
-const CACHE = 'calorietracker-v56';
+const CACHE = 'calorietracker-v57';
 const MIRROR_CACHE = 'calorietracker-mirror';
 const ASSETS = [
 './',
 './index.html',
-'./styles.css?v=56',
-'./js/utils.js?v=56',
-'./js/calendar.js?v=56',
-'./js/content.js?v=56',
-'./js/seasons/registry.js?v=56',
-'./js/seasons/christmas.js?v=56',
-'./js/seasons/new-year.js?v=56',
-'./js/seasons/kings-day.js?v=56',
-'./js/seasons/easter.js?v=56',
-'./js/seasons/lente.js?v=56',
-'./js/seasons/zomer.js?v=56',
-'./js/seasons/chaharshanbe-suri.js?v=56',
-'./js/seasons/nowruz.js?v=56',
-'./js/seasons/sizdah-bedar.js?v=56',
-'./js/seasons/yalda.js?v=56',
-'./js/seasons/sadeh.js?v=56',
-'./js/seasons/sepandarmazgan.js?v=56',
-'./js/seasons/mehregan.js?v=56',
-'./js/seasons/index.js?v=56',
-'./js/icons.js?v=56',
-'./js/exercise-library.js?v=56',
-'./js/workout-catalog.js?v=56',
-'./js/cardio.js?v=56',
-'./js/backup.js?v=56',
-'./js/theme.js?v=56',
-'./js/state.js?v=56',
-'./js/habits.js?v=56',
-'./js/decor.js?v=56',
-'./js/ui.js?v=56',
-'./js/voice.js?v=56',
-'./js/celebrate.js?v=56',
-'./js/ai.js?v=56',
-'./js/editor.js?v=56',
-'./js/settings.js?v=56',
-'./js/fitness.js?v=56',
-'./js/app.js?v=56',
+'./styles.css?v=57',
+'./js/utils.js?v=57',
+'./js/calendar.js?v=57',
+'./js/content.js?v=57',
+'./js/seasons/registry.js?v=57',
+'./js/seasons/christmas.js?v=57',
+'./js/seasons/new-year.js?v=57',
+'./js/seasons/kings-day.js?v=57',
+'./js/seasons/easter.js?v=57',
+'./js/seasons/lente.js?v=57',
+'./js/seasons/zomer.js?v=57',
+'./js/seasons/chaharshanbe-suri.js?v=57',
+'./js/seasons/nowruz.js?v=57',
+'./js/seasons/sizdah-bedar.js?v=57',
+'./js/seasons/yalda.js?v=57',
+'./js/seasons/sadeh.js?v=57',
+'./js/seasons/sepandarmazgan.js?v=57',
+'./js/seasons/mehregan.js?v=57',
+'./js/seasons/index.js?v=57',
+'./js/icons.js?v=57',
+'./js/exercise-library.js?v=57',
+'./js/workout-catalog.js?v=57',
+'./js/cardio.js?v=57',
+'./js/backup.js?v=57',
+'./js/theme.js?v=57',
+'./js/state.js?v=57',
+'./js/habits.js?v=57',
+'./js/decor.js?v=57',
+'./js/ui.js?v=57',
+'./js/voice.js?v=57',
+'./js/celebrate.js?v=57',
+'./js/ai.js?v=57',
+'./js/editor.js?v=57',
+'./js/settings.js?v=57',
+'./js/fitness.js?v=57',
+'./js/app.js?v=57',
 './manifest.json',
 './manifest-dark.json',
 './icons/icon-192.png?v=6',
@@ -98,4 +98,36 @@ self.addEventListener('fetch', (event) => {
         });
       })
   );
+});
+
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type !== 'CACHE_EXERCISE_IMAGES' || !Array.isArray(data.urls)) return;
+  const work = (async () => {
+    const cache = await caches.open(CACHE);
+    const missing = [];
+    for (const rawUrl of data.urls) {
+      if (typeof rawUrl !== 'string' || !rawUrl.startsWith(self.location.origin)) continue;
+      let cached;
+      try {
+        cached = await cache.match(rawUrl);
+      } catch {
+        /* ignore cache lookup errors */
+      }
+      if (!cached) missing.push(rawUrl);
+    }
+    for (let i = 0; i < missing.length; i += 12) {
+      await Promise.allSettled(
+        missing.slice(i, i + 12).map(async (url) => {
+          try {
+            const response = await fetch(url, { cache: 'reload' });
+            if (response && response.ok) await cache.put(url, response.clone());
+          } catch {
+            /* try again on the next launch */
+          }
+        })
+      );
+    }
+  })();
+  if (typeof event.waitUntil === 'function') event.waitUntil(work);
 });

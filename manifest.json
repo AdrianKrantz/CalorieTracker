@@ -1,7 +1,7 @@
 {
   "name": "FitnessTracker",
   "short_name": "FitnessTracker",
-  "description": "Snap a photo of your meal and log calories, protein, carbs and fat.",
+  "description": "Track calories, meals, workouts, personal maxes, body weight and progress photos.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

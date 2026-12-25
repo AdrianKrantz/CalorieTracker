@@ -46,6 +46,8 @@ const fitEl = {
   maxBulkErrorText: document.getElementById('maxBulkErrorText'),
   maxList: document.getElementById('maxList'),
   maxEmpty: document.getElementById('maxEmpty'),
+  maxSearchWrap: document.getElementById('maxSearchWrap'),
+  maxSearch: document.getElementById('maxSearch'),
   workoutList: document.getElementById('workoutList'),
   workoutEmpty: document.getElementById('workoutEmpty'),
   progressExercise: document.getElementById('progressExercise'),
@@ -120,6 +122,7 @@ let pickerExercises = [];
 let exerciseEditor = null;
 let cardioEditor = null;
 let maxEditor = null;
+let maxQuery = '';
 let pendingWorkoutFile = null;
 let progressPhotos = [];
 let photosLoaded = false;
@@ -181,20 +184,48 @@ function maxLabel(entry) {
   return bits.join(' × ');
 }
 
+function maxSearchMatches(entry, query) {
+  const text = String(query || '')
+    .trim()
+    .toLowerCase();
+  if (!text) return true;
+  return (
+    String(entry.name || '')
+      .toLowerCase()
+      .includes(text) ||
+    exerciseMatchesSearch({ name: canonicalExerciseName(entry.name), bodyPart: entry.bodyPart }, text)
+  );
+}
+
+function resetMaxSearch() {
+  maxQuery = '';
+  if (fitEl.maxSearch) fitEl.maxSearch.value = '';
+}
+
 function renderMaxList() {
   if (!fitEl.maxList) return;
-  const entries = Object.values(maxes)
+  const allEntries = Object.values(maxes)
     .filter((entry) => entry && entry.name)
     .sort((a, b) => a.name.localeCompare(b.name));
+  const entries = allEntries.filter((entry) => maxSearchMatches(entry, maxQuery));
+  if (fitEl.maxSearchWrap) fitEl.maxSearchWrap.hidden = allEntries.length === 0;
+  const noMaxes = allEntries.length === 0;
+  fitEl.maxEmpty.textContent = noMaxes
+    ? 'No maxes yet. Save your current max reps and weight for an exercise.'
+    : `No maxes match “${maxQuery.trim()}”.`;
   fitEl.maxEmpty.hidden = entries.length > 0;
   fitEl.maxList.innerHTML = entries
-    .map((entry, index) => {
+    .map((entry) => {
       const key = String(entry.name).toLowerCase();
       return (
         `<li class="max-item">` +
         `<div class="max-art">${exerciseArt(entry.bodyPart, entry.name)}</div>` +
         `<div class="max-main"><div class="max-name">${escapeHtml(entry.name)}</div>` +
-        `<div class="max-meta">Max ${escapeHtml(maxLabel(entry) || '—')}</div></div>` +
+        `<div class="max-meta">Max ${escapeHtml(maxLabel(entry) || '—')}</div>` +
+        `<button class="btn small secondary max-log-btn" type="button" data-max-log="${escapeHtml(
+          key
+        )}" aria-label="Add ${escapeHtml(entry.name)} to today’s workout">Use today</button>` +
+        `</div>` +
         `<div class="max-tools">` +
         `<button class="meal-edit" type="button" data-max-edit="${escapeHtml(key)}" aria-label="Edit ${escapeHtml(
           entry.name
@@ -264,14 +295,18 @@ function estimateExerciseBurn(exercise) {
     .filter((set) => set.reps > 0 || set.weight > 0);
   if (!sets.length) return 0;
   const base = BURN_BASE_KCAL_PER_SET * ((latestWeightKg() || 65) / 65);
-  const weighted = sets.filter((set) => set.weight > 0);
-  if (weighted.length && !isBodyweightExercise(exercise.name)) {
-    const perArm = exerciseUsesPerArmWeight(exercise.name) ? 2 : 1;
-    return Math.round(
-      weighted.reduce((sum, set) => sum + base + set.weight * perArm * set.reps * BURN_WORK_KCAL_PER_KG_REP, 0)
-    );
-  }
-  return Math.round(sets.reduce((sum, set) => sum + base + set.reps * BODYWEIGHT_KCAL_PER_REP, 0));
+  const bodyweight = isBodyweightExercise(exercise.name);
+  const perArm = exerciseUsesPerArmWeight(exercise.name) ? 2 : 1;
+  return Math.round(
+    sets.reduce((sum, set) => {
+      const work = set.weight * perArm * set.reps * BURN_WORK_KCAL_PER_KG_REP;
+      if (bodyweight) {
+        return sum + base + set.reps * BODYWEIGHT_KCAL_PER_REP + set.weight * set.reps * BURN_WORK_KCAL_PER_KG_REP;
+      }
+      if (!set.weight) return sum + base + set.reps * BODYWEIGHT_KCAL_PER_REP;
+      return sum + base + work;
+    }, 0)
+  );
 }
 
 function estimateWorkoutBurn(entries) {
@@ -371,7 +406,14 @@ function maybeRequestAiBurn(dateKey) {
   analyzeWorkoutBurn(snapshot, latestWeightKg())
     .then((items) => {
       if (aiBurnPending[dateKey] === signature) delete aiBurnPending[dateKey];
-      if (!items || !Object.keys(items).length) {
+      if (burnSignature(workoutsFor(dateKey)) !== signature) return;
+      const expectedIds = snapshot.map((entry) => String(entry.id || ''));
+      const complete =
+        items &&
+        expectedIds.every(
+          (id) => Object.prototype.hasOwnProperty.call(items, id) && Number.isFinite(Number(items[id]))
+        );
+      if (!complete) {
         aiBurnFailed[dateKey] = signature;
       } else {
         aiBurnCache[dateKey] = { signature, items, updatedAt: Date.now() };
@@ -381,7 +423,7 @@ function maybeRequestAiBurn(dateKey) {
     })
     .catch(() => {
       if (aiBurnPending[dateKey] === signature) delete aiBurnPending[dateKey];
-      aiBurnFailed[dateKey] = signature;
+      if (burnSignature(workoutsFor(dateKey)) === signature) aiBurnFailed[dateKey] = signature;
       refreshBurnDisplay(dateKey);
     });
 }
@@ -444,6 +486,7 @@ function renderWorkoutPanel() {
   if (!fitEl.dateLabel) return;
   fitEl.dateLabel.textContent = dateLabel(workoutDate);
   fitEl.dateSub.textContent = dateSubLabel(workoutDate);
+  fitEl.prevDay.disabled = workoutDate <= MIN_DATE_KEY;
   fitEl.nextDay.disabled = workoutDate >= todayKey();
   const list = workoutsFor(workoutDate);
   maybeRequestAiBurn(workoutDate);
@@ -504,7 +547,7 @@ function renderWorkoutPanel() {
 function progressExerciseNames() {
   const map = new Map();
   allWorkoutEntries().forEach(({ exercise }) => {
-    const name = String(exercise.name || '').trim();
+    const name = String(canonicalExerciseName(exercise.name) || exercise.name || '').trim();
     if (!name) return;
     const key = name.toLowerCase();
     const entry = map.get(key) || { name, count: 0 };
@@ -558,19 +601,14 @@ function formatBestSet(best, unit) {
 }
 
 function exerciseProgressSeries(name) {
-  const target = String(name || '')
-    .trim()
-    .toLowerCase();
+  const target = canonicalExerciseKey(name);
   const series = [];
   if (!target) return series;
   Object.keys(workouts)
     .sort()
     .forEach((dateKey) => {
       const matches = workoutsFor(dateKey).filter(
-        (exercise) =>
-          String(exercise.name || '')
-            .trim()
-            .toLowerCase() === target
+        (exercise) => !isCardioEntry(exercise) && canonicalExerciseKey(exercise.name) === target
       );
       if (!matches.length) return;
       let maxWeight = 0;
@@ -653,12 +691,13 @@ function renderLineChart(container, points, unit) {
       );
     })
     .join('');
-  const labels = [points[0], points[points.length - 1]]
-    .filter((point, index, arr) => point && (index === 0 || arr.length > 1))
-    .map((point, index, arr) => {
-      const isFirst = index === 0;
-      const x = isFirst ? padL : width - padR;
-      return `<text x="${x}" y="${height - 6}" text-anchor="${isFirst ? 'start' : 'end'}" class="chart-label">${escapeHtml(
+  const labelPoints = points.length === 1 ? [points[0]] : [points[0], points[points.length - 1]];
+  const labels = labelPoints
+    .map((point, index) => {
+      const single = labelPoints.length === 1;
+      const x = single ? padL + plotW / 2 : index === 0 ? padL : width - padR;
+      const anchor = single ? 'middle' : index === 0 ? 'start' : 'end';
+      return `<text x="${x}" y="${height - 6}" text-anchor="${anchor}" class="chart-label">${escapeHtml(
         point.label
       )}</text>`;
     })
@@ -817,6 +856,10 @@ function saveWeightEntry() {
     toast('Pick a valid date first.');
     return;
   }
+  if (dateKey > todayKey()) {
+    toast('Pick a date today or earlier.');
+    return;
+  }
   const value = sanitizeWeightValue(fitEl.weightInput.value);
   if (value === null) {
     toast('Enter a weight between 20 and 500 kg.');
@@ -831,10 +874,20 @@ function saveWeightEntry() {
 
 function deleteWeightEntry(dateKey) {
   if (!(dateKey in weights)) return;
+  const removed = weights[dateKey];
   delete weights[dateKey];
   saveWeights();
   renderAll();
-  toast('Weight entry deleted');
+  toast('Weight entry deleted', {
+    actionLabel: 'Undo',
+    duration: 6000,
+    onAction: () => {
+      weights[dateKey] = removed;
+      saveWeights();
+      renderAll();
+      toast('Weight entry restored');
+    },
+  });
 }
 
 /* ---------- progress photos (IndexedDB) ---------- */
@@ -1078,11 +1131,29 @@ async function savePhotoDateEditor() {
 }
 
 async function deleteProgressPhoto(id) {
+  const removed = progressPhotos.find((photo) => photo.id === id);
+  if (!removed) return;
   try {
     await photoDbDelete(id);
     progressPhotos = progressPhotos.filter((photo) => photo.id !== id);
     renderPhotosPanel();
-    toast('Progress photo deleted');
+    toast('Progress photo deleted', {
+      actionLabel: 'Undo',
+      duration: 6000,
+      onAction: async () => {
+        try {
+          await photoDbPut(removed);
+          if (!progressPhotos.some((photo) => photo.id === removed.id)) {
+            progressPhotos.push(removed);
+            progressPhotos = sortPhotosChronological(progressPhotos);
+          }
+          renderPhotosPanel();
+          toast('Progress photo restored');
+        } catch {
+          toast('Could not restore that photo.');
+        }
+      },
+    });
   } catch {
     toast('Could not delete that photo.');
   }
@@ -1104,6 +1175,11 @@ async function analyzeProgressPhoto() {
       currentDataUrl: latest.dataUrl,
       previousDataUrl: previous ? previous.dataUrl : null,
     });
+    if (!progressPhotos.some((photo) => photo.id === latest.id)) {
+      photoAnalysisBusy = false;
+      renderPhotosPanel();
+      return;
+    }
     latest.analysis = analysis;
     await photoDbPut(latest);
     photoAnalysisBusy = false;
@@ -1225,6 +1301,7 @@ function saveMaxEditor() {
   saveMaxes();
   maxEditor = null;
   fitEl.maxDialog.close();
+  resetMaxSearch();
   renderAll();
   toast('Max saved');
 }
@@ -1270,6 +1347,7 @@ function importMaxesBulk() {
   });
   saveMaxes();
   fitEl.maxBulkDialog.close();
+  resetMaxSearch();
   renderAll();
   const skipped = errors.length ? ` (${errors.length} skipped)` : '';
   toast(`Saved ${entries.length} maxes${skipped}`, {
@@ -1346,7 +1424,7 @@ function readSetRows() {
   }));
 }
 
-function openExerciseEditor({ dateKey = workoutDate, index = null, name = '', bodyPart = 'arms' }) {
+function openExerciseEditor({ dateKey = workoutDate, index = null, name = '', bodyPart = 'arms', preferMax = false }) {
   const existing = index != null ? workoutsFor(dateKey)[index] : null;
   exerciseEditor = {
     dateKey,
@@ -1355,6 +1433,7 @@ function openExerciseEditor({ dateKey = workoutDate, index = null, name = '', bo
   };
   const history = !existing && name ? exerciseHistory(name) : null;
   const max = !existing && name ? maxForExercise(name) : null;
+  const historySets = history && Array.isArray(history.exercise.sets) ? history.exercise.sets : [];
   const maxSets = max
     ? Array.from({ length: 3 }, () => ({ reps: max.reps || 10, weight: max.weight || 0 }))
     : [
@@ -1362,19 +1441,22 @@ function openExerciseEditor({ dateKey = workoutDate, index = null, name = '', bo
         { reps: 10, weight: 0 },
         { reps: 10, weight: 0 },
       ];
+  const useMax = Boolean(max) && (preferMax || historySets.length === 0);
   const sets =
     existing && Array.isArray(existing.sets) && existing.sets.length
       ? existing.sets
-      : history && Array.isArray(history.exercise.sets) && history.exercise.sets.length
-        ? history.exercise.sets
-        : maxSets;
+      : useMax
+        ? maxSets
+        : historySets.length
+          ? historySets
+          : maxSets;
   fitEl.exerciseTitle.textContent = existing ? 'Edit exercise' : 'Add exercise';
   fitEl.exerciseName.value = existing ? existing.name : name;
   fitEl.exerciseSave.textContent = existing ? 'Save changes' : 'Add to workout';
   setExerciseEditorPart(existing ? existing.bodyPart : bodyPart);
   renderSetRows(sets);
   refreshExerciseWeightLabels();
-  if (history) {
+  if (history && !useMax) {
     fitEl.exerciseLastHint.hidden = false;
     fitEl.exerciseLastHint.textContent = `Last time (${dateLabel(history.dateKey)}): ${formatSets(
       history.exercise.sets,
@@ -1382,7 +1464,9 @@ function openExerciseEditor({ dateKey = workoutDate, index = null, name = '', bo
     )}. Try to beat it!`;
   } else if (max) {
     fitEl.exerciseLastHint.hidden = false;
-    fitEl.exerciseLastHint.textContent = `Your max: ${maxLabel(max)}. Prefilled — try to beat it!`;
+    fitEl.exerciseLastHint.textContent = preferMax
+      ? `Your max: ${maxLabel(max)}. Prefilled — change sets, weight and reps for today if needed.`
+      : `Your max: ${maxLabel(max)}. Prefilled — try to beat it!`;
   } else {
     fitEl.exerciseLastHint.hidden = true;
     fitEl.exerciseLastHint.textContent = '';
@@ -1392,9 +1476,18 @@ function openExerciseEditor({ dateKey = workoutDate, index = null, name = '', bo
 
 function saveExerciseEditor() {
   if (!exerciseEditor) return;
+  const dateKey = exerciseEditor.dateKey;
+  const sets = readSetRows();
+  if (sets.length > 30) {
+    toast('An exercise can have at most 30 sets.');
+    return;
+  }
+  if (exerciseEditor.index == null && workoutsFor(dateKey).filter((entry) => !isCardioEntry(entry)).length >= 30) {
+    toast('This day already has 30 exercises. Delete one before adding more.');
+    return;
+  }
   const name = fitEl.exerciseName.value.trim().slice(0, 80) || 'Exercise';
   const bodyPart = getExerciseEditorPart();
-  const sets = readSetRows();
   const exercise = normalizeExercise({
     id: exerciseEditor.existingId || workoutId(),
     name,
@@ -1402,8 +1495,8 @@ function saveExerciseEditor() {
     sets: sets.length ? sets : [{ reps: 10, weight: 0 }],
     createdAt: new Date().toISOString(),
   });
-  if (!Array.isArray(workouts[exerciseEditor.dateKey])) workouts[exerciseEditor.dateKey] = [];
-  const list = workouts[exerciseEditor.dateKey];
+  if (!Array.isArray(workouts[dateKey])) workouts[dateKey] = [];
+  const list = workouts[dateKey];
   if (exerciseEditor.index != null && list[exerciseEditor.index]) {
     list[exerciseEditor.index] = { ...list[exerciseEditor.index], ...exercise };
   } else {
@@ -1482,14 +1575,26 @@ function saveCardioEditor() {
   if (!cardioEditor) return;
   const name = fitEl.cardioName.value.trim().slice(0, 80);
   const rawMinutes = fitEl.cardioMinutes.value.trim();
-  const minutes = Math.round(clampWorkoutNumber(rawMinutes, 1, 600));
   const pace = fitEl.cardioPace.value.trim().slice(0, 80);
   if (!name) {
     toast('Enter which cardio you did.');
     return;
   }
-  if (!rawMinutes || minutes < 1) {
+  const numericMinutes = Number(rawMinutes.replace(',', '.'));
+  const minutes = Math.round(numericMinutes);
+  if (!rawMinutes || !Number.isFinite(numericMinutes) || minutes < 1) {
     toast('Enter how many minutes.');
+    return;
+  }
+  if (minutes > 600) {
+    toast('Enter 600 minutes or less.');
+    return;
+  }
+  if (
+    cardioEditor.index == null &&
+    workoutsFor(cardioEditor.dateKey).filter((entry) => isCardioEntry(entry)).length >= 30
+  ) {
+    toast('This day already has 30 cardio entries.');
     return;
   }
   const estimate = estimateCardioBurn({ name, minutes, pace, weightKg: cardioWeightKg() });
@@ -1587,6 +1692,12 @@ async function submitWorkoutAi() {
     fitEl.workoutAiError.hidden = false;
     return;
   }
+  const room = Math.max(0, 30 - workoutsFor(workoutDate).filter((entry) => !isCardioEntry(entry)).length);
+  if (!room) {
+    fitEl.workoutAiErrorText.textContent = 'This day already has 30 exercises. Delete one before adding more.';
+    fitEl.workoutAiError.hidden = false;
+    return;
+  }
   fitEl.workoutAiError.hidden = true;
   fitEl.workoutAiSubmit.disabled = true;
   fitEl.workoutAiSubmit.textContent = 'Analyzing…';
@@ -1596,11 +1707,12 @@ async function submitWorkoutAi() {
       fileText: pendingWorkoutFile && pendingWorkoutFile.text,
       dataUrl: pendingWorkoutFile && pendingWorkoutFile.dataUrl,
     });
-    const added = exercises.map((exercise) => ({
+    const added = exercises.slice(0, room).map((exercise) => ({
       ...exercise,
       id: workoutId(),
       createdAt: new Date().toISOString(),
     }));
+    const skipped = exercises.length - added.length;
     if (!Array.isArray(workouts[workoutDate])) workouts[workoutDate] = [];
     workouts[workoutDate].push(...added);
     saveWorkouts();
@@ -1609,7 +1721,7 @@ async function submitWorkoutAi() {
     fitEl.workoutAiDialog.close();
     renderAll();
     const label = added.length === 1 ? 'Added 1 exercise' : `Added ${added.length} exercises`;
-    toast(label, {
+    toast(skipped ? `${label} (${skipped} skipped — daily limit)` : label, {
       actionLabel: 'Undo',
       duration: 6000,
       onAction: () => {
@@ -1696,7 +1808,25 @@ function setupFitness() {
     importMaxesBulk();
   });
 
+  fitEl.maxSearch.addEventListener('input', () => {
+    maxQuery = fitEl.maxSearch.value;
+    renderMaxList();
+  });
   fitEl.maxList.addEventListener('click', (event) => {
+    const logButton = event.target.closest('[data-max-log]');
+    if (logButton) {
+      const entry = maxes[logButton.getAttribute('data-max-log')];
+      if (!entry) return;
+      setFitnessTab('workouts');
+      workoutDate = todayKey();
+      openExerciseEditor({
+        dateKey: workoutDate,
+        name: entry.name,
+        bodyPart: entry.bodyPart,
+        preferMax: true,
+      });
+      return;
+    }
     const editButton = event.target.closest('[data-max-edit]');
     if (editButton) {
       openMaxEditor({ key: editButton.getAttribute('data-max-edit') });
@@ -1823,6 +1953,10 @@ function setupFitness() {
   fitEl.exerciseName.addEventListener('input', refreshExerciseWeightLabels);
   fitEl.addSetBtn.addEventListener('click', () => {
     const rows = fitEl.setList.querySelectorAll('[data-set-row]');
+    if (rows.length >= 30) {
+      toast('An exercise can have at most 30 sets.');
+      return;
+    }
     const lastRow = rows[rows.length - 1];
     const lastReps = lastRow ? lastRow.querySelector('[data-set-reps]').value : 10;
     const lastWeight = lastRow ? lastRow.querySelector('[data-set-weight]').value : 0;

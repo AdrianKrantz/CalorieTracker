@@ -271,6 +271,30 @@ test('no backup banner; export and import round-trip without duplicating meals',
     await page.setInputFiles('#importInput', tmpFile);
     await page.waitForFunction(() => /Backup imported/.test(document.getElementById('toast').textContent));
     assert.strictEqual(await page.locator('.meal').count(), 1, 'import merges by id without duplicates');
+    // A partial import also updates the still-open Settings form instead of showing stale targets.
+    await page.setInputFiles('#importInput', {
+      name: 'partial.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(
+        JSON.stringify({
+          targets: { calories: 2222 },
+          maxes: {
+            'bench press': {
+              name: 'Bench Press',
+              bodyPart: 'chest',
+              weight: 60,
+              reps: 8,
+              updatedAt: '2026-09-15T10:00:00.000Z',
+            },
+          },
+        })
+      ),
+    });
+    await page.waitForFunction(() => document.getElementById('sCal').value === '2222');
+    assert.strictEqual(await page.inputValue('#sCal'), '2222');
+    assert.ok(
+      await page.evaluate(() => Boolean(JSON.parse(localStorage.getItem('calorietracker.maxes.v1'))['bench press']))
+    );
     await page.click('#settingsCancel');
     await page.waitForFunction(() => !document.getElementById('settingsDialog').open);
     assert.deepStrictEqual(errors, []);

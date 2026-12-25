@@ -77,7 +77,11 @@ function fillEditor(meal) {
   el.fPro.value = meal.protein ? String(meal.protein) : '';
   el.fCarb.value = meal.carbs ? String(meal.carbs) : '';
   el.fFat.value = meal.fat ? String(meal.fat) : '';
-  el.fIng.value = (meal.ingredients || []).join('\n');
+  el.fIng.value = Array.isArray(meal.ingredients)
+    ? meal.ingredients.join('\n')
+    : typeof meal.ingredients === 'string'
+      ? meal.ingredients
+      : '';
   if (meal.group || meal.createdAt) setEditorGroup(mealGroupOf(meal));
 }
 

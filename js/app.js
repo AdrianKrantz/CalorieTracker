@@ -279,12 +279,30 @@ function bindEvents() {
 
 /* ---------- boot ---------- */
 
+function warmExerciseImageCache() {
+  if (!('serviceWorker' in navigator) || typeof TAMADU_EXERCISES === 'undefined') return;
+  const urls = [...new Set(TAMADU_EXERCISES.map((exercise) => exercise && exercise.image).filter(Boolean))].map(
+    (relative) => new URL(relative, document.baseURI).href
+  );
+  if (!urls.length) return;
+  navigator.serviceWorker.ready
+    .then((registration) => {
+      const worker = registration.active || navigator.serviceWorker.controller;
+      if (worker) worker.postMessage({ type: 'CACHE_EXERCISE_IMAGES', urls });
+    })
+    .catch(() => {});
+}
+
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
-  const register = () =>
-    navigator.serviceWorker.register('./sw.js').catch(() => {
-      /* offline support is optional */
-    });
+  const register = () => {
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then(() => warmExerciseImageCache())
+      .catch(() => {
+        /* offline support is optional */
+      });
+  };
   if (document.readyState === 'complete') register();
   else window.addEventListener('load', register);
 }

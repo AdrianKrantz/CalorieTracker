@@ -226,10 +226,47 @@ function saveSettings() {
   scheduleMirror();
 }
 
+function normalizeLogMealEntry(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const rawIngredients = Array.isArray(raw.ingredients)
+    ? raw.ingredients
+    : typeof raw.ingredients === 'string'
+      ? raw.ingredients.split(/\n|,/)
+      : [];
+  const ingredients = rawIngredients
+    .map((item) => String(item).trim().slice(0, LIMITS.ingredient))
+    .filter(Boolean)
+    .slice(0, LIMITS.ingredients);
+  return {
+    ...raw,
+    id:
+      typeof raw.id === 'string' && raw.id
+        ? raw.id.slice(0, LIMITS.id)
+        : `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    name:
+      String(raw.name || 'Meal')
+        .trim()
+        .slice(0, LIMITS.mealName) || 'Meal',
+    calories: Math.round(safeNumber(raw.calories, LIMITS.calories)),
+    protein: safeNumber(raw.protein, LIMITS.macro),
+    carbs: safeNumber(raw.carbs, LIMITS.macro),
+    fat: safeNumber(raw.fat, LIMITS.macro),
+    ingredients,
+  };
+}
+
 function loadLog() {
   try {
     const raw = JSON.parse(localStorage.getItem(LOG_KEY) || '{}');
-    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const out = {};
+    Object.keys(raw).forEach((dateKey) => {
+      if (!isValidDateKey(dateKey)) return;
+      const list = Array.isArray(raw[dateKey]) ? raw[dateKey] : [];
+      const cleaned = list.map(normalizeLogMealEntry).filter(Boolean);
+      if (cleaned.length) out[dateKey] = cleaned;
+    });
+    return out;
   } catch {
     return {};
   }

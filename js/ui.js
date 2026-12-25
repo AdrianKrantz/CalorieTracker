@@ -83,6 +83,7 @@ function renderDate() {
   el.dateLabel.textContent = dateLabel(currentDate);
   el.dateSub.textContent = dateSubLabel(currentDate);
   el.todayBtn.hidden = currentDate === todayKey();
+  el.prevDay.disabled = currentDate <= MIN_DATE_KEY;
   el.nextDay.disabled = currentDate >= todayKey();
   updateSeason();
   updateGreeting();
@@ -215,8 +216,10 @@ function renderAll() {
 
 function renderWeekdayRow() {
   const cells = [];
+  const now = new Date();
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
   for (let i = 0; i < 7; i++) {
-    const day = new Date(2024, 0, 1 + i); // 2024-01-01 is a Monday
+    const day = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
     cells.push(`<span>${escapeHtml(day.toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2))}</span>`);
   }
   el.weekdayRow.innerHTML = cells.join('');
@@ -233,6 +236,7 @@ function renderMonth() {
   const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
 
   el.monthLabel.textContent = monthCursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  el.prevMonth.disabled = year <= 1970 && month === 0;
   el.nextMonth.disabled = atCurrentMonth;
   el.thisMonthBtn.hidden = atCurrentMonth;
 

@@ -88,9 +88,9 @@ test('fitness: add exercises with sets, remembers last weights, clarifies weight
       await page.locator('.workout-art .ex-art').getAttribute('src'),
       'images/exercises/biceps-curl-dumbbell-start.webp'
     );
-    assert.strictEqual((await page.locator('.workout-burn').innerText()).trim(), '≈ 6 kcal burned');
-    assert.match(await page.textContent('#burnKcal'), /^6 kcal$/);
-    assert.match(await page.textContent('#burnHint'), /Suggested intake today: 2000 \+ 6 = 2006 kcal/);
+    assert.strictEqual((await page.locator('.workout-burn').innerText()).trim(), '≈ 23 kcal burned');
+    assert.match(await page.textContent('#burnKcal'), /^23 kcal$/);
+    assert.match(await page.textContent('#burnHint'), /Suggested intake today: 2000 \+ 23 = 2023 kcal/);
 
     // Re-adding the same exercise prefills last session's reps and weight.
     await page.click('#addExerciseBtn');
@@ -110,7 +110,7 @@ test('fitness: add exercises with sets, remembers last weights, clarifies weight
     await page.click('#fitnessBtn');
     await page.waitForSelector('#dayView:not([hidden])');
     assert.strictEqual(await page.isVisible('#workoutBonusHint'), true);
-    assert.match(await page.textContent('#workoutBonusHint'), /6 kcal workout today · suggested budget 2006 kcal/);
+    assert.match(await page.textContent('#workoutBonusHint'), /23 kcal workout today · suggested budget 2023 kcal/);
 
     // Single-weight exercises clearly say the weight is the total for the set.
     await page.click('#fitnessBtn');
@@ -190,8 +190,8 @@ test('fitness: each workout shows its own burn and deleting clears the progress 
     await page.click('[data-workout-delete="0"]');
     await page.waitForFunction(() => document.querySelectorAll('.workout-item').length === 1);
     await page.waitForFunction(() => document.querySelectorAll('#progressExercise option').length === 1);
-    assert.deepStrictEqual(await page.locator('#progressExercise option').allTextContents(), ['Squat']);
-    assert.strictEqual(await page.inputValue('#progressExercise'), 'Squat');
+    assert.deepStrictEqual(await page.locator('#progressExercise option').allTextContents(), ['Squat (Barbell)']);
+    assert.strictEqual(await page.inputValue('#progressExercise'), 'Squat (Barbell)');
 
     await page.click('label:has(input[name="fitnessTab"][value="progress"])');
     await page.waitForSelector('#fitnessProgress:not([hidden])');
@@ -268,7 +268,7 @@ test('fitness: strength burn uses work done and cardio log estimates realistical
 
     await page.click('label:has(input[name="fitnessTab"][value="progress"])');
     await page.waitForSelector('#fitnessProgress:not([hidden])');
-    assert.deepStrictEqual(await page.locator('#progressExercise option').allTextContents(), ['Bench Press']);
+    assert.deepStrictEqual(await page.locator('#progressExercise option').allTextContents(), ['Bench press (Barbell)']);
 
     await page.click('label:has(input[name="fitnessTab"][value="workouts"])');
     await page.waitForSelector('#fitnessWorkouts:not([hidden])');
@@ -536,6 +536,7 @@ test('fitness: all personal maxes can be imported from pasted text at once', asy
     assert.strictEqual(stored['bicep curl'].reps, 15);
     assert.strictEqual(stored['lateral raise'].weight, 8);
     assert.strictEqual(stored['lateral raise'].reps, 12);
+    assert.strictEqual(stored['lateral raise'].bodyPart, 'shoulders');
     assert.match(await page.textContent('#maxList'), /Bench Press/);
     assert.match(await page.textContent('#maxList'), /Max 80 kg × 10 reps/);
     assert.match(await page.textContent('#maxList'), /Max 8 kg\/arm × 12 reps/);
@@ -766,10 +767,20 @@ test('fitness: weight tracker persists, charts and deletes entries', async () =>
     assert.strictEqual(await page.locator('.weight-item').count(), 2);
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.weights.v1')));
     assert.deepStrictEqual(stored, { '2026-09-10': 66.2, '2026-09-15': 65.5 });
+
+    await page.fill('#weightDate', '2026-09-16');
+    await page.fill('#weightInput', '70');
+    await page.click('#saveWeightBtn');
+    await page.waitForTimeout(80);
+    assert.match(await page.textContent('#toastText'), /today or earlier/);
+    assert.strictEqual(await page.locator('.weight-item').count(), 2);
+
     await page.click('.weight-item .meal-delete >> nth=0');
     await page.waitForFunction(() => document.querySelectorAll('.weight-item').length === 1);
     const after = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.weights.v1')));
     assert.deepStrictEqual(after, { '2026-09-10': 66.2 });
+    await page.click('#toastAction');
+    await page.waitForFunction(() => document.querySelectorAll('.weight-item').length === 2);
     assert.deepStrictEqual(errors, []);
     await context.close();
   } finally {
@@ -891,6 +902,320 @@ test('fitness: progress photos are saved locally, analyzed by AI and survive rel
     await page.waitForSelector('#fitnessView:not([hidden])');
     await page.click('label:has(input[name="fitnessTab"][value="photos"])');
     await page.waitForFunction(() => document.querySelectorAll('.photo-card').length === 2);
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('fitness: personal maxes can be searched, logged into today and mapped onto alias progress', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const seededWorkouts = {
+      '2026-09-14': [
+        {
+          id: 'prev-bicep',
+          name: 'Biceps curl (Dumbbell)',
+          bodyPart: 'arms',
+          sets: [{ reps: 10, weight: 14 }],
+          createdAt: '2026-09-14T10:00:00.000Z',
+        },
+      ],
+    };
+    const seededMaxes = {
+      'bicep curl': {
+        name: 'Bicep Curl',
+        bodyPart: 'arms',
+        weight: 12,
+        reps: 10,
+        updatedAt: '2026-09-14T10:00:00.000Z',
+      },
+      'goblet squat (dumbbell)': {
+        name: 'Goblet squat (Dumbbell)',
+        bodyPart: 'legs',
+        weight: 24,
+        reps: 10,
+        updatedAt: '2026-09-14T10:00:00.000Z',
+      },
+      'lateral raise (dumbbell)': {
+        name: 'Lateral raise (Dumbbell)',
+        bodyPart: 'shoulders',
+        weight: 8,
+        reps: 12,
+        updatedAt: '2026-09-14T10:00:00.000Z',
+      },
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: { 'calorietracker.workouts.v1': seededWorkouts, 'calorietracker.maxes.v1': seededMaxes },
+    });
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    assert.strictEqual(await page.isVisible('#maxSearch'), true);
+    assert.strictEqual(await page.locator('.max-item').count(), 3);
+
+    await page.fill('#maxSearch', 'biceps curl');
+    await page.waitForFunction(() => document.querySelectorAll('.max-item').length === 1);
+    const bicepMax = await page.locator('.max-item').innerText();
+    assert.match(bicepMax, /Bicep Curl/);
+    assert.match(bicepMax, /12 kg\/arm × 10 reps/);
+
+    await page.fill('#maxSearch', 'zzzz');
+    await page.waitForFunction(() => document.querySelectorAll('.max-item').length === 0);
+    assert.match(await page.textContent('#maxEmpty'), /No maxes match/);
+
+    // Quick-log a legacy-named max into today even while the workout panel is on another day.
+    await page.click('#fitPrevDay');
+    await page.waitForFunction(() => document.getElementById('fitDateLabel').textContent === 'Yesterday');
+    await page.fill('#maxSearch', 'biceps curl');
+    await page.waitForFunction(() => document.querySelectorAll('.max-item').length === 1);
+    await page.click('[data-max-log]');
+    await page.waitForSelector('#exerciseDialog[open]');
+    assert.strictEqual(await page.inputValue('#exerciseName'), 'Bicep Curl');
+    assert.strictEqual((await page.textContent('.set-weight-label')).trim(), 'kg / arm');
+    assert.match(await page.textContent('#exerciseLastHint'), /change sets, weight and reps for today/);
+    assert.deepStrictEqual(
+      await page.locator('[data-set-reps]').evaluateAll((nodes) => nodes.map((node) => node.value)),
+      ['10', '10', '10']
+    );
+    assert.deepStrictEqual(
+      await page.locator('[data-set-weight]').evaluateAll((nodes) => nodes.map((node) => node.value)),
+      ['12', '12', '12']
+    );
+    await page.fill('[data-set-reps] >> nth=0', '8');
+    await page.fill('[data-set-weight] >> nth=0', '14');
+    await page.click('#exerciseSave');
+    await page.waitForFunction(() => !document.getElementById('exerciseDialog').open);
+    assert.strictEqual((await page.textContent('#fitDateLabel')).trim(), 'Today');
+    assert.match(await page.locator('.workout-item').first().innerText(), /Bicep Curl/);
+    assert.match(await page.locator('.workout-item').first().innerText(), /8×14 kg\/arm/);
+
+    // A single-dumbbell goblet squat is total weight; lateral raises remain per arm.
+    await page.fill('#maxSearch', 'goblet');
+    await page.waitForFunction(() => document.querySelectorAll('.max-item').length === 1);
+    await page.click('[data-max-log]');
+    await page.waitForSelector('#exerciseDialog[open]');
+    assert.strictEqual((await page.textContent('.set-weight-label')).trim(), 'kg total');
+    await page.fill('[data-set-reps] >> nth=0', '6');
+    await page.fill('[data-set-weight] >> nth=0', '30');
+    await page.click('#exerciseSave');
+    await page.waitForFunction(() => !document.getElementById('exerciseDialog').open);
+
+    await page.click('#addExerciseBtn');
+    await page.waitForSelector('#exercisePickerDialog[open]');
+    await page.fill('#exerciseSearch', 'Lateral raise (Dumbbell)');
+    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length > 0);
+    await page.locator('.exercise-card', { hasText: 'Lateral raise (Dumbbell)' }).first().click();
+    await page.waitForSelector('#exerciseDialog[open]');
+    assert.strictEqual((await page.textContent('.set-weight-label')).trim(), 'kg / arm');
+    await page.click('#exerciseCancel');
+    await page.waitForFunction(() => !document.getElementById('exerciseDialog').open);
+
+    await page.click('#addExerciseBtn');
+    await page.waitForSelector('#exercisePickerDialog[open]');
+    await page.fill('#exerciseSearch', 'Goblet squat (Dumbbell)');
+    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 1);
+    await page.click('.exercise-card >> nth=0');
+    await page.waitForSelector('#exerciseDialog[open]');
+    assert.strictEqual((await page.textContent('.set-weight-label')).trim(), 'kg total');
+    await page.click('#exerciseCancel');
+    await page.waitForFunction(() => !document.getElementById('exerciseDialog').open);
+
+    await page.click('label:has(input[name="fitnessTab"][value="progress"])');
+    await page.waitForSelector('#fitnessProgress:not([hidden])');
+    const options = await page.locator('#progressExercise option').allTextContents();
+    assert.deepStrictEqual(options, ['Biceps curl (Dumbbell)', 'Goblet squat (Dumbbell)']);
+    assert.match(await page.textContent('#progressSummary'), /2\s*sessions/);
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('fitness: cardio input validation and daily exercise/set limits are enforced', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const seeded = Array.from({ length: 29 }, (_, index) => ({
+      id: `seed-${index}`,
+      name: 'Bench press (Barbell)',
+      bodyPart: 'chest',
+      sets: [{ reps: 10, weight: 50 }],
+      createdAt: '2026-09-15T10:00:00.000Z',
+    }));
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seedGuard: true,
+      seed: {
+        'calorietracker.settings.v1': MOCK_SETTINGS(server.url),
+        'calorietracker.workouts.v1': { [TODAY]: seeded },
+      },
+      setupPage: async (page) => {
+        await page.route('**/mock/chat/completions', async (route) => {
+          const body = route.request().postDataJSON();
+          const prompt = String(body.messages[0].content);
+          if (prompt.includes('exercise physiologist')) {
+            await route.fulfill({
+              status: 200,
+              contentType: 'application/json',
+              body: JSON.stringify({ choices: [{ message: { content: JSON.stringify({ items: [], total: 0 }) } }] }),
+            });
+            return;
+          }
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    content: JSON.stringify({
+                      exercises: [
+                        { name: 'Squat (Barbell)', sets: [{ reps: 5, weight: 80 }] },
+                        { name: 'Bench press (Barbell)', sets: [{ reps: 5, weight: 60 }] },
+                      ],
+                    }),
+                  },
+                },
+              ],
+            }),
+          });
+        });
+      },
+    });
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    assert.strictEqual(await page.locator('.workout-item').count(), 29);
+
+    await page.click('#addCardioBtn');
+    await page.waitForSelector('#cardioDialog[open]');
+    await page.fill('#cardioName', 'Running');
+    for (const invalid of ['', '0', '-5', '601']) {
+      await page.fill('#cardioMinutes', invalid);
+      await page.click('#cardioSave');
+      await page.waitForTimeout(60);
+      assert.strictEqual(await page.isVisible('#cardioDialog'), true, `minutes ${JSON.stringify(invalid)} rejected`);
+    }
+    await page.fill('#cardioMinutes', '30');
+    await page.click('#cardioSave');
+    await page.waitForFunction(() => !document.getElementById('cardioDialog').open);
+    assert.strictEqual(await page.locator('.cardio-item').count(), 1);
+
+    await page.click('#aiWorkoutBtn');
+    await page.waitForSelector('#workoutAiDialog[open]');
+    await page.fill('#workoutAiInput', 'Squat and bench press');
+    await page.click('#workoutAiSubmit');
+    await page.waitForFunction(() => !document.getElementById('workoutAiDialog').open);
+    await page.waitForFunction(() => document.querySelectorAll('.workout-item').length === 30);
+    assert.match(await page.textContent('#toastText'), /Added 1 exercise \(1 skipped — daily limit\)/);
+
+    await page.click('#addExerciseBtn');
+    await page.waitForSelector('#exercisePickerDialog[open]');
+    await page.fill('#exerciseSearch', 'Squat (Barbell)');
+    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length > 0);
+    await page.click('.exercise-card >> nth=0');
+    await page.waitForSelector('#exerciseDialog[open]');
+    await page.click('#exerciseSave');
+    await page.waitForTimeout(80);
+    assert.strictEqual(await page.isVisible('#exerciseDialog'), true);
+    assert.match(await page.textContent('#toastText'), /already has 30 exercises/);
+    await page.click('#exerciseCancel');
+    await page.waitForFunction(() => !document.getElementById('exerciseDialog').open);
+
+    await page.click('[data-workout-edit] >> nth=0');
+    await page.waitForSelector('#exerciseDialog[open]');
+    for (let index = 0; index < 35; index += 1) await page.click('#addSetBtn');
+    assert.strictEqual(await page.locator('[data-set-row]').count(), 30);
+    assert.match(await page.textContent('#toastText'), /at most 30 sets/);
+    await page.click('#exerciseCancel');
+    await page.waitForFunction(() => !document.getElementById('exerciseDialog').open);
+
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForTimeout(250);
+    await page.click('#homeFitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    assert.strictEqual(await page.locator('.workout-item').count(), 30);
+    assert.strictEqual(await page.locator('.cardio-item').count(), 1);
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('fitness: deleting a progress photo during analysis does not resurrect it and Undo restores it', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: { 'calorietracker.settings.v1': MOCK_SETTINGS(server.url) },
+      setupPage: async (page) => {
+        await page.route('**/mock/chat/completions', async (route) => {
+          await new Promise((resolve) => setTimeout(resolve, 900));
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    content: JSON.stringify({
+                      summary: 'Looks stronger.',
+                      parts: { glutes: 'Glutes look firmer.', stomach: 'Waist looks slimmer.' },
+                      suggestions: [],
+                    }),
+                  },
+                },
+              ],
+            }),
+          });
+        });
+      },
+    });
+    const photoCountInDb = () =>
+      page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            const request = indexedDB.open('calorietracker-photos', 1);
+            request.onsuccess = () => {
+              const db = request.result;
+              const tx = db.transaction('photos', 'readonly');
+              const get = tx.objectStore('photos').getAll();
+              get.onsuccess = () => {
+                db.close();
+                resolve(get.result.length);
+              };
+            };
+          })
+      );
+    await page.click('#fitnessBtn');
+    await page.click('label:has(input[name="fitnessTab"][value="photos"])');
+    await page.waitForSelector('#fitnessPhotos:not([hidden])');
+    await page.setInputFiles('#progressPhotoInput', { name: 'p.png', mimeType: 'image/png', buffer: PHOTO_PNG });
+    await page.waitForSelector('.photo-card');
+    await page.click('#analyzePhotosBtn');
+    await page.waitForTimeout(120);
+    await page.click('[data-photo-delete]');
+    await page.waitForFunction(() => document.querySelectorAll('.photo-card').length === 0);
+    await page.waitForTimeout(1100);
+    assert.strictEqual(await page.locator('.photo-card').count(), 0);
+    assert.strictEqual(await photoCountInDb(), 0, 'deleted photo is not written back by the finishing analysis');
+    assert.strictEqual(await page.textContent('#analyzePhotosBtn'), 'Analyze progress');
+    assert.strictEqual(await page.isDisabled('#analyzePhotosBtn'), true);
+    await page.click('#toastAction');
+    await page.waitForFunction(() => document.querySelectorAll('.photo-card').length === 1);
+    assert.strictEqual(await page.isEnabled('#analyzePhotosBtn'), true);
+    assert.strictEqual(await photoCountInDb(), 1);
 
     assert.deepStrictEqual(errors, []);
     await context.close();
