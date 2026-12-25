@@ -2458,14 +2458,31 @@ dialog.sheet::backdrop {
 .home-ai-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   margin-top: 4px;
+  padding: 16px;
+  border-radius: 20px;
 }
 
 .home-ai-head {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
+  padding: 0 2px;
+}
+
+.home-ai-head .hint,
+.home-ai-card .field-head .hint {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.home-ai-card .field-head {
+  align-items: flex-start;
+}
+
+.home-ai-card > .btn {
+  width: 100%;
 }
 
 .home-ai-head .section-title {
