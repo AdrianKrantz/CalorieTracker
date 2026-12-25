@@ -45,6 +45,15 @@ test('fitness: add exercises with sets, remembers last weights, clarifies weight
     }
     assert.strictEqual(Object.values(iconsByPart).flat().length, 26);
     await page.click('label:has(input[name="exercisePart"][value="arms"])');
+    await page.fill('#exerciseSearch', 'lateral');
+    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 1);
+    assert.match(await page.locator('.exercise-card').innerText(), /Lateral Raise/);
+    assert.match(await page.locator('.exercise-card').innerText(), /Shoulders/);
+    await page.fill('#exerciseSearch', 'zzzz');
+    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 0);
+    assert.match(await page.textContent('#exerciseGrid'), /No exercises match/);
+    await page.fill('#exerciseSearch', '');
+    await page.waitForFunction(() => document.querySelectorAll('.exercise-card').length === 5);
     await page.click('.exercise-card >> nth=0');
     await page.waitForSelector('#exerciseDialog[open]');
     assert.strictEqual(await page.inputValue('#exerciseName'), 'Bicep Curl');

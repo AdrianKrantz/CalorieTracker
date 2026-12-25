@@ -75,6 +75,7 @@ const fitEl = {
   exercisePickerDialog: document.getElementById('exercisePickerDialog'),
   exercisePickerTitle: document.getElementById('exercisePickerTitle'),
   exercisePickerClose: document.getElementById('exercisePickerClose'),
+  exerciseSearch: document.getElementById('exerciseSearch'),
   exerciseGrid: document.getElementById('exerciseGrid'),
   customExerciseBtn: document.getElementById('customExerciseBtn'),
   maxDialog: document.getElementById('maxDialog'),
@@ -113,6 +114,7 @@ let workoutDate = todayKey();
 let fitnessTab = 'workouts';
 let pickerPart = 'arms';
 let pickerMode = 'exercise';
+let pickerQuery = '';
 let pickerExercises = [];
 let exerciseEditor = null;
 let cardioEditor = null;
@@ -978,12 +980,27 @@ function setPickerPart(part) {
 }
 
 function renderExerciseGrid() {
-  pickerExercises = EXERCISE_CATALOG.filter((exercise) => exercise.bodyPart === pickerPart);
+  const query = pickerQuery.trim().toLowerCase();
+  const searching = Boolean(query);
+  pickerExercises = searching
+    ? EXERCISE_CATALOG.filter(
+        (exercise) =>
+          exercise.name.toLowerCase().includes(query) ||
+          (BODY_PART_LABELS[exercise.bodyPart] || '').toLowerCase().includes(query)
+      )
+    : EXERCISE_CATALOG.filter((exercise) => exercise.bodyPart === pickerPart);
+  if (!pickerExercises.length) {
+    fitEl.exerciseGrid.innerHTML = `<p class="empty-state">No exercises match “${escapeHtml(
+      pickerQuery.trim()
+    )}”. Use Custom exercise to add it.</p>`;
+    return;
+  }
   fitEl.exerciseGrid.innerHTML = pickerExercises
     .map((exercise, index) => {
       const history = exerciseHistory(exercise.name);
       const max = maxForExercise(exercise.name);
       const meta = [
+        searching ? BODY_PART_LABELS[exercise.bodyPart] || '' : '',
         max ? `Max: ${maxLabel(max)}` : '',
         history ? `Last: ${formatSets(history.exercise.sets, exercise.name)}` : '',
       ]
@@ -1003,6 +1020,8 @@ function renderExerciseGrid() {
 function openExercisePicker(mode = 'exercise') {
   pickerMode = mode === 'max' ? 'max' : 'exercise';
   fitEl.exercisePickerTitle.textContent = pickerMode === 'max' ? 'Choose exercise for your max' : 'Add exercise';
+  pickerQuery = '';
+  if (fitEl.exerciseSearch) fitEl.exerciseSearch.value = '';
   setPickerPart(pickerPart);
   renderExerciseGrid();
   if (!fitEl.exercisePickerDialog.open) fitEl.exercisePickerDialog.showModal();
@@ -1612,10 +1631,18 @@ function setupFitness() {
   });
 
   fitEl.exercisePickerClose.addEventListener('click', () => fitEl.exercisePickerDialog.close());
+  fitEl.exerciseSearch.addEventListener('input', () => {
+    pickerQuery = fitEl.exerciseSearch.value;
+    renderExerciseGrid();
+  });
   document.querySelectorAll('input[name="exercisePart"]').forEach((radio) => {
     radio.addEventListener('change', () => {
       if (radio.checked) {
         setPickerPart(radio.value);
+        if (pickerQuery) {
+          pickerQuery = '';
+          fitEl.exerciseSearch.value = '';
+        }
         renderExerciseGrid();
       }
     });
