@@ -20,6 +20,19 @@ const fitEl = {
   burnKcal: document.getElementById('burnKcal'),
   burnHint: document.getElementById('burnHint'),
   addExerciseBtn: document.getElementById('addExerciseBtn'),
+  addCardioBtn: document.getElementById('addCardioBtn'),
+  cardioList: document.getElementById('cardioList'),
+  cardioEmpty: document.getElementById('cardioEmpty'),
+  cardioDialog: document.getElementById('cardioDialog'),
+  cardioForm: document.getElementById('cardioForm'),
+  cardioTitle: document.getElementById('cardioTitle'),
+  cardioClose: document.getElementById('cardioClose'),
+  cardioCancel: document.getElementById('cardioCancel'),
+  cardioName: document.getElementById('cardioName'),
+  cardioMinutes: document.getElementById('cardioMinutes'),
+  cardioPace: document.getElementById('cardioPace'),
+  cardioEstimate: document.getElementById('cardioEstimate'),
+  cardioSave: document.getElementById('cardioSave'),
   aiWorkoutBtn: document.getElementById('aiWorkoutBtn'),
   myMaxesBtn: document.getElementById('myMaxesBtn'),
   bulkMaxesBtn: document.getElementById('bulkMaxesBtn'),
@@ -102,6 +115,7 @@ let pickerPart = 'arms';
 let pickerMode = 'exercise';
 let pickerExercises = [];
 let exerciseEditor = null;
+let cardioEditor = null;
 let maxEditor = null;
 let pendingWorkoutFile = null;
 let progressPhotos = [];
@@ -122,7 +136,9 @@ function allWorkoutEntries() {
   Object.keys(workouts)
     .sort()
     .forEach((dateKey) => {
-      workoutsFor(dateKey).forEach((exercise) => entries.push({ dateKey, exercise }));
+      workoutsFor(dateKey).forEach((exercise) => {
+        if (!isCardioEntry(exercise)) entries.push({ dateKey, exercise });
+      });
     });
   return entries;
 }
@@ -225,14 +241,32 @@ function sanitizeWeightValue(value) {
   return Math.round(num * 10) / 10;
 }
 
+const STRENGTH_KCAL_PER_KG_REP = 0.01;
+const BODYWEIGHT_KCAL_PER_REP = 0.4;
+
+function isBodyweightExercise(name) {
+  return /bodyweight|push.?up|pull.?up|chin.?up|tricep dip|back extension|plank|crunch|sit.?up|burpee|mountain climber|leg raise/.test(
+    String(name || '').toLowerCase()
+  );
+}
+
 function estimateExerciseBurn(exercise) {
-  const sets = Array.isArray(exercise && exercise.sets) ? exercise.sets.length : 0;
-  if (!sets) return 0;
-  const heavy = ['legs', 'back', 'chest'].includes(exercise.bodyPart);
-  const met = heavy ? 6 : 4.5;
-  const minutes = Math.max(10, sets * 3.5);
-  const kg = latestWeightKg() || 65;
-  return Math.round(met * kg * (minutes / 60));
+  if (!exercise) return 0;
+  if (isCardioEntry(exercise)) return Math.max(0, Math.round(Number(exercise.kcal) || 0));
+  const sets = (Array.isArray(exercise.sets) ? exercise.sets : [])
+    .map((set) => ({
+      reps: Math.max(0, Math.round(safeNumber(set && set.reps, 500))),
+      weight: Math.max(0, safeNumber(set && set.weight, 500)),
+    }))
+    .filter((set) => set.reps > 0 || set.weight > 0);
+  if (!sets.length) return 0;
+  const weighted = sets.filter((set) => set.weight > 0);
+  if (weighted.length && !isBodyweightExercise(exercise.name)) {
+    const kcal = weighted.reduce((sum, set) => sum + set.weight * set.reps * STRENGTH_KCAL_PER_KG_REP, 0);
+    return Math.round(kcal);
+  }
+  const reps = sets.reduce((sum, set) => sum + set.reps, 0);
+  return Math.round(reps * BODYWEIGHT_KCAL_PER_REP);
 }
 
 function estimateWorkoutBurn(exercises) {
@@ -256,12 +290,40 @@ function updateWorkoutBonusHint() {
 
 /* ---------- rendering: workouts ---------- */
 
+function renderCardioList(list) {
+  if (!fitEl.cardioList) return;
+  const items = [];
+  list.forEach((entry, index) => {
+    if (isCardioEntry(entry)) items.push({ entry, index });
+  });
+  if (fitEl.cardioEmpty) fitEl.cardioEmpty.hidden = items.length > 0;
+  fitEl.cardioList.innerHTML = '';
+  items.forEach(({ entry, index }) => {
+    const li = document.createElement('li');
+    li.className = 'cardio-item';
+    const meta = [`${formatNumber(entry.minutes, 0)} min`, entry.pace || ''].filter(Boolean).join(' · ');
+    li.innerHTML =
+      `<div class="workout-art">${cardioArt(entry.name)}</div>` +
+      `<div class="workout-main">` +
+      `<div class="workout-name">${escapeHtml(entry.name)}</div>` +
+      `<div class="workout-meta">${escapeHtml(meta)}</div>` +
+      `<div class="workout-burn">≈ ${formatNumber(entry.kcal, 0)} kcal burned</div>` +
+      `</div>` +
+      `<div class="meal-tools">` +
+      `<button class="meal-edit" type="button" data-cardio-edit="${index}" aria-label="Edit ${escapeHtml(entry.name)}">${PENCIL_ICON}</button>` +
+      `<button class="meal-delete" type="button" data-cardio-delete="${index}" aria-label="Delete ${escapeHtml(entry.name)}">${TRASH_ICON}</button>` +
+      `</div>`;
+    fitEl.cardioList.appendChild(li);
+  });
+}
+
 function renderWorkoutPanel() {
   if (!fitEl.dateLabel) return;
   fitEl.dateLabel.textContent = dateLabel(workoutDate);
   fitEl.dateSub.textContent = dateSubLabel(workoutDate);
   fitEl.nextDay.disabled = workoutDate >= todayKey();
   const list = workoutsFor(workoutDate);
+  const exerciseCount = list.filter((entry) => !isCardioEntry(entry)).length;
   const burn = estimateWorkoutBurn(list);
   const target = Number(settings.targets.calories) || 0;
   fitEl.burnKcal.textContent = `${formatNumber(burn, 0)} kcal`;
@@ -274,8 +336,9 @@ function renderWorkoutPanel() {
 
   renderMaxList();
   fitEl.workoutList.innerHTML = '';
-  fitEl.workoutEmpty.hidden = list.length > 0;
+  fitEl.workoutEmpty.hidden = exerciseCount > 0;
   list.forEach((exercise, index) => {
+    if (isCardioEntry(exercise)) return;
     const li = document.createElement('li');
     li.className = 'workout-item';
     const meta = `${BODY_PART_LABELS[exercise.bodyPart] || 'Exercise'} · ${formatSets(exercise.sets, exercise.name)}`;
@@ -294,6 +357,7 @@ function renderWorkoutPanel() {
       `</div>`;
     fitEl.workoutList.appendChild(li);
   });
+  renderCardioList(list);
   updateWorkoutBonusHint();
 }
 
@@ -1216,6 +1280,108 @@ function deleteWorkoutExercise(dateKey, index) {
   });
 }
 
+function cardioWeightKg() {
+  return latestWeightKg() || CARDIO_FALLBACK_WEIGHT_KG;
+}
+
+function updateCardioEstimate() {
+  if (!fitEl.cardioEstimate) return;
+  const name = fitEl.cardioName.value.trim();
+  const minutes = Number(fitEl.cardioMinutes.value);
+  if (!name || !Number.isFinite(minutes) || minutes <= 0) {
+    fitEl.cardioEstimate.textContent = 'Enter a cardio activity and duration to see an estimate.';
+    return;
+  }
+  const estimate = estimateCardioBurn({
+    name,
+    minutes,
+    pace: fitEl.cardioPace.value.trim(),
+    weightKg: cardioWeightKg(),
+  });
+  fitEl.cardioEstimate.textContent =
+    `Estimated burn: ≈ ${formatNumber(estimate.kcal, 0)} kcal ` +
+    `(MET ${formatNumber(estimate.met, estimate.met % 1 ? 1 : 0)} · ${Math.round(minutes)} min · ` +
+    `${formatNumber(estimate.weightKg, estimate.weightKg % 1 ? 1 : 0)} kg).`;
+}
+
+function openCardioEditor({ dateKey = workoutDate, index = null } = {}) {
+  const existing = index != null ? workoutsFor(dateKey)[index] : null;
+  const editing = existing && isCardioEntry(existing);
+  cardioEditor = { dateKey, index: editing ? index : null, existingId: editing ? existing.id : null };
+  fitEl.cardioTitle.textContent = editing ? 'Edit cardio' : 'Add cardio';
+  fitEl.cardioSave.textContent = editing ? 'Save cardio' : 'Add cardio';
+  fitEl.cardioName.value = editing ? existing.name : '';
+  fitEl.cardioMinutes.value = editing ? String(existing.minutes) : '30';
+  fitEl.cardioPace.value = editing ? existing.pace || '' : '';
+  updateCardioEstimate();
+  if (!fitEl.cardioDialog.open) fitEl.cardioDialog.showModal();
+}
+
+function saveCardioEditor() {
+  if (!cardioEditor) return;
+  const name = fitEl.cardioName.value.trim().slice(0, 80);
+  const rawMinutes = fitEl.cardioMinutes.value.trim();
+  const minutes = Math.round(clampWorkoutNumber(rawMinutes, 1, 600));
+  const pace = fitEl.cardioPace.value.trim().slice(0, 80);
+  if (!name) {
+    toast('Enter which cardio you did.');
+    return;
+  }
+  if (!rawMinutes || minutes < 1) {
+    toast('Enter how many minutes.');
+    return;
+  }
+  const estimate = estimateCardioBurn({ name, minutes, pace, weightKg: cardioWeightKg() });
+  const entry = normalizeCardioEntry({
+    id: cardioEditor.existingId || workoutId(),
+    kind: 'cardio',
+    name,
+    minutes,
+    pace,
+    met: estimate.met,
+    kcal: estimate.kcal,
+    weightKg: estimate.weightKg,
+    createdAt: new Date().toISOString(),
+  });
+  if (!Array.isArray(workouts[cardioEditor.dateKey])) workouts[cardioEditor.dateKey] = [];
+  const list = workouts[cardioEditor.dateKey];
+  if (cardioEditor.index != null && list[cardioEditor.index] && isCardioEntry(list[cardioEditor.index])) {
+    list[cardioEditor.index] = entry;
+  } else {
+    list.push(entry);
+  }
+  saveWorkouts();
+  const updated = cardioEditor.index != null;
+  cardioEditor = null;
+  fitEl.cardioDialog.close();
+  renderAll();
+  toast(updated ? 'Cardio updated' : `Cardio added: ≈ ${formatNumber(entry.kcal, 0)} kcal`);
+}
+
+function deleteCardioEntry(dateKey, index) {
+  const list = workoutsFor(dateKey);
+  const removed = list[index];
+  if (!removed || !isCardioEntry(removed)) return;
+  const next = list.slice();
+  next.splice(index, 1);
+  if (next.length) workouts[dateKey] = next;
+  else delete workouts[dateKey];
+  saveWorkouts();
+  renderAll();
+  toast('Cardio removed', {
+    actionLabel: 'Undo',
+    duration: 6000,
+    onAction: () => {
+      const current = workoutsFor(dateKey).slice();
+      current.splice(Math.min(index, current.length), 0, removed);
+      workouts[dateKey] = current;
+      saveWorkouts();
+      renderAll();
+      toast('Cardio restored');
+    },
+  });
+}
+
 /* ---------- AI workout analyze/upload ---------- */
 
 function resetWorkoutAiDialog() {
@@ -1358,6 +1524,7 @@ function setupFitness() {
   });
 
   fitEl.addExerciseBtn.addEventListener('click', () => openExercisePicker('exercise'));
+  fitEl.addCardioBtn.addEventListener('click', () => openCardioEditor());
   fitEl.aiWorkoutBtn.addEventListener('click', openWorkoutAiDialog);
   fitEl.myMaxesBtn.addEventListener('click', () => openExercisePicker('max'));
   fitEl.bulkMaxesBtn.addEventListener('click', openMaxBulkDialog);
@@ -1388,6 +1555,18 @@ function setupFitness() {
     }
     const deleteButton = event.target.closest('[data-workout-delete]');
     if (deleteButton) deleteWorkoutExercise(workoutDate, Number(deleteButton.getAttribute('data-workout-delete')));
+  });
+
+  fitEl.cardioList.addEventListener('click', (event) => {
+    const editButton = event.target.closest('[data-cardio-edit]');
+    if (editButton) {
+      const index = Number(editButton.getAttribute('data-cardio-edit'));
+      const existing = workoutsFor(workoutDate)[index];
+      if (existing && isCardioEntry(existing)) openCardioEditor({ dateKey: workoutDate, index });
+      return;
+    }
+    const deleteButton = event.target.closest('[data-cardio-delete]');
+    if (deleteButton) deleteCardioEntry(workoutDate, Number(deleteButton.getAttribute('data-cardio-delete')));
   });
 
   fitEl.progressExercise.addEventListener('change', () => {
@@ -1496,6 +1675,19 @@ function setupFitness() {
   fitEl.exerciseForm.addEventListener('submit', (event) => {
     event.preventDefault();
     saveExerciseEditor();
+  });
+
+  fitEl.cardioClose.addEventListener('click', () => fitEl.cardioDialog.close());
+  fitEl.cardioCancel.addEventListener('click', () => fitEl.cardioDialog.close());
+  fitEl.cardioDialog.addEventListener('close', () => {
+    cardioEditor = null;
+  });
+  fitEl.cardioName.addEventListener('input', updateCardioEstimate);
+  fitEl.cardioMinutes.addEventListener('input', updateCardioEstimate);
+  fitEl.cardioPace.addEventListener('input', updateCardioEstimate);
+  fitEl.cardioForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    saveCardioEditor();
   });
 
   fitEl.workoutAiClose.addEventListener('click', () => fitEl.workoutAiDialog.close());

@@ -150,6 +150,44 @@ function normalizeWorkoutPayload(raw) {
   });
 }
 
+function isCardioEntry(entry) {
+  return Boolean(entry && typeof entry === 'object' && entry.kind === 'cardio');
+}
+
+function normalizeCardioEntry(raw) {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  const name =
+    String(data.name || data.type || data.activity || 'Cardio')
+      .trim()
+      .slice(0, 80) || 'Cardio';
+  const minutes = Math.round(clampWorkoutNumber(data.minutes !== undefined ? data.minutes : data.duration, 1, 600));
+  const pace = String(data.pace || data.speed || '')
+    .trim()
+    .slice(0, 80);
+  const metValue = Number(data.met);
+  const met = Number.isFinite(metValue) && metValue > 0 ? Math.min(25, Math.round(metValue * 10) / 10) : 0;
+  const kcalValue = Number(data.kcal !== undefined ? data.kcal : data.calories);
+  const kcal = Number.isFinite(kcalValue) && kcalValue > 0 ? Math.round(Math.min(5000, kcalValue)) : 0;
+  const weightValue = Number(data.weightKg);
+  const weightKg =
+    Number.isFinite(weightValue) && weightValue >= 20 && weightValue <= 500 ? Math.round(weightValue * 10) / 10 : 0;
+  return {
+    id: typeof data.id === 'string' && data.id ? data.id.slice(0, 100) : workoutId(),
+    kind: 'cardio',
+    name,
+    minutes,
+    pace,
+    met,
+    kcal,
+    weightKg,
+    createdAt: typeof data.createdAt === 'string' ? data.createdAt.slice(0, 40) : new Date().toISOString(),
+  };
+}
+
+function normalizeWorkoutEntry(raw) {
+  return isCardioEntry(raw) ? normalizeCardioEntry(raw) : normalizeExercise(raw);
+}
+
 function normalizeWorkoutsStore(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const out = {};
@@ -159,7 +197,7 @@ function normalizeWorkoutsStore(raw) {
     const cleaned = list
       .slice(0, 30)
       .filter((item) => item && typeof item === 'object')
-      .map((item) => normalizeExercise(item));
+      .map((item) => normalizeWorkoutEntry(item));
     if (cleaned.length) out[dateKey] = cleaned;
   });
   return out;
@@ -323,6 +361,32 @@ function parseMaxesText(text) {
     );
   });
   return { entries, errors };
+}
+
+function cardioIconFor(name) {
+  const text = String(name || '').toLowerCase();
+  if (/run|jog|treadmill/.test(text)) return 'mdiRun';
+  if (/bike|cycl|spin/.test(text)) return 'mdiBike';
+  if (/swim|pool/.test(text)) return 'mdiSwim';
+  if (/walk|hik|stroll/.test(text)) return 'mdiWalk';
+  if (/row|erg/.test(text)) return 'mdiRowing';
+  if (/jump.?rope|skip/.test(text)) return 'mdiJumpRope';
+  return APP_ICONS.cardio;
+}
+
+function cardioArt(name) {
+  const iconName = cardioIconFor(name);
+  const iconKey = iconName
+    .replace(/^mdi/, '')
+    .replace(/([a-z])([A-Z])/g, '$1-$2')
+    .toLowerCase();
+  return (
+    `<svg class="ex-art cardio-art" viewBox="0 0 120 96" data-icon="${iconKey}" aria-hidden="true">` +
+    `<rect x="0" y="0" width="120" height="96" rx="14" fill="var(--card-2)"/>` +
+    `<circle cx="60" cy="48" r="31" fill="var(--accent)" opacity="0.08"/>` +
+    `<path d="${mdiPath(iconName)}" fill="var(--accent)" transform="translate(27 15) scale(2.75)"/>` +
+    `</svg>`
+  );
 }
 
 // Exercise-specific Material Design Icons (Pictogrammers Free License).

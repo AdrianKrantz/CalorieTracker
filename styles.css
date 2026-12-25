@@ -1814,7 +1814,8 @@ dialog.sheet::backdrop {
   gap: 10px;
 }
 
-.workout-item {
+.workout-item,
+.cardio-item {
   display: flex;
   align-items: flex-start;
   gap: 10px;

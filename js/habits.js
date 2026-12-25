@@ -53,6 +53,7 @@ function buildHabitMemory() {
       const list = Array.isArray(workouts[dateKey]) ? workouts[dateKey] : [];
       list.forEach((exercise) => {
         if (!exercise || typeof exercise !== 'object') return;
+        if (typeof isCardioEntry === 'function' && isCardioEntry(exercise)) return;
         const name = String(exercise.name || 'Exercise').trim();
         const key = name.toLowerCase();
         const sets = Array.isArray(exercise.sets) ? exercise.sets : [];

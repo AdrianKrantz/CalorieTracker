@@ -62,9 +62,9 @@ test('fitness: add exercises with sets, remembers last weights, clarifies weight
     assert.strictEqual(stored[TODAY][0].sets.length, 3);
     assert.deepStrictEqual(stored[TODAY][0].sets[0], { reps: 12, weight: 12 });
     assert.match(await page.locator('.workout-meta').innerText(), /12×12 kg\/arm/);
-    assert.strictEqual((await page.locator('.workout-burn').innerText()).trim(), '≈ 51 kcal burned');
-    assert.match(await page.textContent('#burnKcal'), /^51 kcal$/);
-    assert.match(await page.textContent('#burnHint'), /Suggested intake today: 2000 \+ 51 = 2051 kcal/);
+    assert.strictEqual((await page.locator('.workout-burn').innerText()).trim(), '≈ 1 kcal burned');
+    assert.match(await page.textContent('#burnKcal'), /^1 kcal$/);
+    assert.match(await page.textContent('#burnHint'), /Suggested intake today: 2000 \+ 1 = 2001 kcal/);
 
     // Re-adding the same exercise prefills last session's reps and weight.
     await page.click('#addExerciseBtn');
@@ -82,7 +82,7 @@ test('fitness: add exercises with sets, remembers last weights, clarifies weight
     await page.click('#fitnessBtn');
     await page.waitForSelector('#dayView:not([hidden])');
     assert.strictEqual(await page.isVisible('#workoutBonusHint'), true);
-    assert.match(await page.textContent('#workoutBonusHint'), /51 kcal workout today · suggested budget 2051 kcal/);
+    assert.match(await page.textContent('#workoutBonusHint'), /1 kcal workout today · suggested budget 2001 kcal/);
 
     // Single-weight exercises clearly say the weight is the total for the set.
     await page.click('#fitnessBtn');
@@ -146,10 +146,10 @@ test('fitness: each workout shows its own burn and deleting clears the progress 
     const itemBurns = await page.locator('.workout-burn').allInnerTexts();
     assert.deepStrictEqual(
       itemBurns.map((text) => text.trim()),
-      ['≈ 51 kcal burned', '≈ 68 kcal burned']
+      ['≈ 4 kcal burned', '≈ 14 kcal burned']
     );
-    assert.match(await page.textContent('#burnKcal'), /^119 kcal$/);
-    assert.match(await page.textContent('#burnHint'), /2000 \+ 119 = 2119 kcal/);
+    assert.match(await page.textContent('#burnKcal'), /^18 kcal$/);
+    assert.match(await page.textContent('#burnHint'), /2000 \+ 18 = 2018 kcal/);
 
     await page.click('label:has(input[name="fitnessTab"][value="progress"])');
     await page.waitForSelector('#fitnessProgress:not([hidden])');
@@ -180,6 +180,85 @@ test('fitness: each workout shows its own burn and deleting clears the progress 
     assert.strictEqual(await page.isVisible('#progressEmpty'), true);
     assert.strictEqual(await page.isVisible('#progressCharts'), false);
     assert.strictEqual((await page.textContent('#progressSummary')).trim(), '');
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('fitness: strength burn uses work done and cardio log estimates realistically', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const seeded = {
+      [TODAY]: [
+        {
+          id: 'bench-burn',
+          name: 'Bench Press',
+          bodyPart: 'chest',
+          sets: [{ reps: 10, weight: 100 }],
+          createdAt: '2026-09-15T10:00:00.000Z',
+        },
+      ],
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: { 'calorietracker.workouts.v1': seeded },
+    });
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    assert.strictEqual((await page.locator('.workout-burn').innerText()).trim(), '≈ 10 kcal burned');
+    assert.match(await page.textContent('#burnKcal'), /^10 kcal$/);
+
+    await page.click('#addCardioBtn');
+    await page.waitForSelector('#cardioDialog[open]');
+    await page.fill('#cardioName', 'Running');
+    await page.fill('#cardioMinutes', '30');
+    await page.fill('#cardioPace', '5:30 /km');
+    assert.match(await page.textContent('#cardioEstimate'), /≈ 358 kcal/);
+    await page.click('#cardioSave');
+    await page.waitForFunction(() => !document.getElementById('cardioDialog').open);
+    await page.waitForSelector('.cardio-item');
+    assert.match(
+      (await page.locator('.cardio-item').innerText()).replace(/\s+/g, ' '),
+      /Running 30 min · 5:30 \/km ≈ 358 kcal burned/
+    );
+    assert.match(await page.textContent('#burnKcal'), /^368 kcal$/);
+    assert.match(await page.textContent('#burnHint'), /2000 \+ 368 = 2368 kcal/);
+
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.workouts.v1')));
+    const cardio = stored[TODAY].find((entry) => entry.kind === 'cardio');
+    assert.strictEqual(cardio.name, 'Running');
+    assert.strictEqual(cardio.minutes, 30);
+    assert.strictEqual(cardio.pace, '5:30 /km');
+    assert.strictEqual(cardio.met, 11);
+    assert.strictEqual(cardio.kcal, 358);
+    assert.strictEqual(cardio.weightKg, 65);
+
+    await page.click('label:has(input[name="fitnessTab"][value="progress"])');
+    await page.waitForSelector('#fitnessProgress:not([hidden])');
+    assert.deepStrictEqual(await page.locator('#progressExercise option').allTextContents(), ['Bench Press']);
+
+    await page.click('label:has(input[name="fitnessTab"][value="workouts"])');
+    await page.waitForSelector('#fitnessWorkouts:not([hidden])');
+    await page.click('[data-cardio-edit]');
+    await page.waitForSelector('#cardioDialog[open]');
+    assert.strictEqual(await page.inputValue('#cardioName'), 'Running');
+    await page.fill('#cardioMinutes', '45');
+    await page.click('#cardioSave');
+    await page.waitForFunction(() => !document.getElementById('cardioDialog').open);
+    assert.strictEqual((await page.locator('.cardio-item .workout-burn').innerText()).trim(), '≈ 536 kcal burned');
+    assert.match(await page.textContent('#burnKcal'), /^546 kcal$/);
+
+    await page.click('[data-cardio-delete]');
+    await page.waitForFunction(() => document.querySelectorAll('.cardio-item').length === 0);
+    assert.match(await page.textContent('#burnKcal'), /^10 kcal$/);
+    await page.click('#toastAction');
+    await page.waitForFunction(() => document.querySelectorAll('.cardio-item').length === 1);
+    assert.match(await page.textContent('#burnKcal'), /^546 kcal$/);
 
     assert.deepStrictEqual(errors, []);
     await context.close();
