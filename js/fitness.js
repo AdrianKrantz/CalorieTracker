@@ -22,6 +22,14 @@ const fitEl = {
   addExerciseBtn: document.getElementById('addExerciseBtn'),
   aiWorkoutBtn: document.getElementById('aiWorkoutBtn'),
   myMaxesBtn: document.getElementById('myMaxesBtn'),
+  bulkMaxesBtn: document.getElementById('bulkMaxesBtn'),
+  maxBulkDialog: document.getElementById('maxBulkDialog'),
+  maxBulkForm: document.getElementById('maxBulkForm'),
+  maxBulkClose: document.getElementById('maxBulkClose'),
+  maxBulkCancel: document.getElementById('maxBulkCancel'),
+  maxBulkInput: document.getElementById('maxBulkInput'),
+  maxBulkError: document.getElementById('maxBulkError'),
+  maxBulkErrorText: document.getElementById('maxBulkErrorText'),
   maxList: document.getElementById('maxList'),
   maxEmpty: document.getElementById('maxEmpty'),
   workoutList: document.getElementById('workoutList'),
@@ -159,7 +167,7 @@ function renderMaxList() {
       const key = String(entry.name).toLowerCase();
       return (
         `<li class="max-item">` +
-        `<div class="max-art">${exerciseArt(entry.bodyPart, settings.profileSex)}</div>` +
+        `<div class="max-art">${exerciseArt(entry.bodyPart, settings.profileSex, entry.name)}</div>` +
         `<div class="max-main"><div class="max-name">${escapeHtml(entry.name)}</div>` +
         `<div class="max-meta">Max ${escapeHtml(maxLabel(entry) || '—')}</div></div>` +
         `<div class="max-tools">` +
@@ -259,7 +267,7 @@ function renderWorkoutPanel() {
     li.className = 'workout-item';
     const meta = `${BODY_PART_LABELS[exercise.bodyPart] || 'Exercise'} · ${formatSets(exercise.sets)}`;
     li.innerHTML =
-      `<div class="workout-art">${exerciseArt(exercise.bodyPart, settings.profileSex)}</div>` +
+      `<div class="workout-art">${exerciseArt(exercise.bodyPart, settings.profileSex, exercise.name)}</div>` +
       `<div class="workout-main">` +
       `<div class="workout-name">${escapeHtml(exercise.name || 'Exercise')}</div>` +
       `<div class="workout-meta">${escapeHtml(meta)}</div>` +
@@ -780,7 +788,7 @@ function renderExerciseGrid() {
         .join(' · ');
       return (
         `<button type="button" class="exercise-card" data-pick-index="${index}">` +
-        `${exerciseArt(exercise.bodyPart, settings.profileSex)}` +
+        `${exerciseArt(exercise.bodyPart, settings.profileSex, exercise.name)}` +
         `<span class="exercise-card-name">${escapeHtml(exercise.name)}</span>` +
         (meta ? `<span class="exercise-card-last">${escapeHtml(meta)}</span>` : '') +
         `</button>`
@@ -863,6 +871,43 @@ function deleteMaxEntry(key) {
       saveMaxes();
       renderAll();
       toast('Max restored');
+    },
+  });
+}
+
+function openMaxBulkDialog() {
+  fitEl.maxBulkInput.value = '';
+  fitEl.maxBulkError.hidden = true;
+  fitEl.maxBulkErrorText.textContent = '';
+  if (!fitEl.maxBulkDialog.open) fitEl.maxBulkDialog.showModal();
+}
+
+function importMaxesBulk() {
+  const { entries, errors } = parseMaxesText(fitEl.maxBulkInput.value);
+  if (!entries.length) {
+    fitEl.maxBulkErrorText.textContent = errors.length
+      ? `Could not read these lines: ${errors.slice(0, 2).join(' · ')}`
+      : 'Paste at least one exercise max first.';
+    fitEl.maxBulkError.hidden = false;
+    return;
+  }
+  const previous = { ...maxes };
+  entries.forEach((entry) => {
+    const key = String(entry.name).toLowerCase();
+    maxes[key] = normalizeMaxEntry({ ...entry, updatedAt: new Date().toISOString() });
+  });
+  saveMaxes();
+  fitEl.maxBulkDialog.close();
+  renderAll();
+  const skipped = errors.length ? ` (${errors.length} skipped)` : '';
+  toast(`Saved ${entries.length} maxes${skipped}`, {
+    actionLabel: 'Undo',
+    duration: 6000,
+    onAction: () => {
+      maxes = previous;
+      saveMaxes();
+      renderAll();
+      toast('Max import undone');
     },
   });
 }
@@ -1146,6 +1191,13 @@ function setupFitness() {
   fitEl.addExerciseBtn.addEventListener('click', () => openExercisePicker('exercise'));
   fitEl.aiWorkoutBtn.addEventListener('click', openWorkoutAiDialog);
   fitEl.myMaxesBtn.addEventListener('click', () => openExercisePicker('max'));
+  fitEl.bulkMaxesBtn.addEventListener('click', openMaxBulkDialog);
+  fitEl.maxBulkClose.addEventListener('click', () => fitEl.maxBulkDialog.close());
+  fitEl.maxBulkCancel.addEventListener('click', () => fitEl.maxBulkDialog.close());
+  fitEl.maxBulkForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    importMaxesBulk();
+  });
 
   fitEl.maxList.addEventListener('click', (event) => {
     const editButton = event.target.closest('[data-max-edit]');

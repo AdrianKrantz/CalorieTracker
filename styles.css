@@ -2015,6 +2015,30 @@ dialog.sheet::backdrop {
   fill: var(--muted);
 }
 
+.weight-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.weight-head-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--fill-carbs);
+  color: #ffffff;
+}
+
+.weight-head-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
 .weight-summary {
   display: flex;
   align-items: baseline;

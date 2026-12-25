@@ -81,7 +81,8 @@ function guessBodyPart(name, rawPart) {
   const direct = normalizeBodyPart(rawPart);
   if (direct) return direct;
   const text = String(name || '').toLowerCase();
-  for (const part of BODY_PARTS) {
+  // Check chest before shoulders so "Bench Press" is chest while "Shoulder Press" is shoulders.
+  for (const part of ['arms', 'legs', 'back', 'chest', 'shoulders']) {
     if (BODY_PART_KEYWORDS[part].some((word) => text.includes(word))) return part;
   }
   return 'chest';
@@ -192,51 +193,142 @@ function normalizeMaxesStore(raw) {
   return out;
 }
 
-// Original, copyright-free inline artwork drawn for this app. Sex selects the silhouette.
-function exerciseArt(part, sex) {
+function parseLooseNumber(value) {
+  const num = parseFloat(String(value === undefined || value === null ? '' : value).replace(',', '.'));
+  return Number.isFinite(num) ? num : null;
+}
+
+function parseMaxLine(rawLine) {
+  const line = String(rawLine || '')
+    .trim()
+    .replace(/^[-*•]\s*/, '')
+    .replace(/^\d+[.)]\s+/, '');
+  if (!line) return null;
+
+  // CSV: "Bench Press, 60, 8" (optionally with a body part column).
+  const csvParts = line.split(',').map((part) => part.trim());
+  if (csvParts.length >= 3) {
+    const last = parseLooseNumber(csvParts[csvParts.length - 1]);
+    const prev = parseLooseNumber(csvParts[csvParts.length - 2]);
+    if (last !== null && prev !== null && csvParts[0]) {
+      return {
+        name: csvParts[0],
+        weight: clampWorkoutNumber(prev, 0, 500),
+        reps: Math.round(clampWorkoutNumber(last, 0, 500)),
+      };
+    }
+  }
+
+  let nameText = line;
+  let weight = null;
+  let reps = null;
+  const takeMatch = (regex, apply) => {
+    const match = nameText.match(regex);
+    if (!match) return;
+    apply(match);
+    nameText = nameText.replace(match[0], ' ');
+  };
+
+  takeMatch(/(\d+(?:[.,]\d+)?)\s*(?:kg|kgs|kilos?|kilograms?)\b/i, (match) => {
+    if (weight === null) weight = parseLooseNumber(match[1]);
+  });
+  takeMatch(/(\d+)\s*(?:reps?|repetitions?)\b/i, (match) => {
+    if (reps === null) reps = parseInt(match[1], 10);
+  });
+  if (weight === null) {
+    takeMatch(/@\s*(\d+(?:[.,]\d+)?)/i, (match) => {
+      weight = parseLooseNumber(match[1]);
+    });
+  }
+  if (weight === null || reps === null) {
+    const weightFirst = nameText.match(/(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+)/i);
+    if (weightFirst) {
+      if (weight === null) weight = parseLooseNumber(weightFirst[1]);
+      if (reps === null) reps = parseInt(weightFirst[2], 10);
+      nameText = nameText.replace(weightFirst[0], ' ');
+    } else {
+      const repsFirst = nameText.match(/(\d+)\s*[x×]\s*(\d+(?:[.,]\d+)?)/i);
+      if (repsFirst) {
+        if (reps === null) reps = parseInt(repsFirst[1], 10);
+        if (weight === null) weight = parseLooseNumber(repsFirst[2]);
+        nameText = nameText.replace(repsFirst[0], ' ');
+      }
+    }
+  }
+  if (weight === null || reps === null) {
+    const numbers = [...nameText.matchAll(/\d+(?:[.,]\d+)?/g)].map((match) => match[0]);
+    if (numbers.length) {
+      if (weight === null && reps === null && numbers.length >= 2) {
+        weight = parseLooseNumber(numbers[0]);
+        reps = Math.round(parseLooseNumber(numbers[1]) || 0);
+        nameText = nameText.replace(numbers[0], ' ').replace(numbers[1], ' ');
+      } else if (weight === null) {
+        weight = parseLooseNumber(numbers[0]);
+        nameText = nameText.replace(numbers[0], ' ');
+      } else if (reps === null) {
+        reps = Math.round(parseLooseNumber(numbers[0]) || 0);
+        nameText = nameText.replace(numbers[0], ' ');
+      }
+    }
+  }
+
+  const name = nameText
+    .replace(/(^|\s)[x×](?=\s|$)/gi, ' ')
+    .replace(/[:=–—,;@]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s\-–—]+|[\s\-–—]+$/g, '')
+    .trim()
+    .slice(0, 80);
+  if (!name) return { error: line };
+  const finalWeight = weight === null ? 0 : clampWorkoutNumber(weight, 0, 500);
+  const finalReps = reps === null ? 0 : Math.round(clampWorkoutNumber(reps, 0, 500));
+  if (!finalWeight && !finalReps) return { error: line };
+  return { name, weight: finalWeight, reps: finalReps };
+}
+
+function parseMaxesText(text) {
+  const lines = String(text || '')
+    .split(/\r?\n|;/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const entries = [];
+  const errors = [];
+  lines.forEach((line) => {
+    const parsed = parseMaxLine(line);
+    if (!parsed) return;
+    if (parsed.error) {
+      errors.push(parsed.error);
+      return;
+    }
+    entries.push(
+      normalizeMaxEntry({
+        name: parsed.name,
+        bodyPart: guessBodyPart(parsed.name),
+        weight: parsed.weight,
+        reps: parsed.reps,
+      })
+    );
+  });
+  return { entries, errors };
+}
+
+// Exercise-specific Material Design Icons (Pictogrammers Free License), with a sex badge.
+function exerciseArt(part, sex, name) {
   const key = BODY_PARTS.includes(part) ? part : 'chest';
   const isMan = sex === 'man';
-  const shoulderY = 31;
-  const shoulderSpan = isMan ? 15 : 12;
-  const torsoPath = isMan
-    ? 'M45 29 Q60 25 75 29 L73 53 Q60 58 47 53 Z'
-    : 'M49 29 Q60 26 71 29 L70 48 Q72 57 60 58 Q48 57 50 48 Z';
-  const armWidth = isMan ? 10 : 8;
-  const legWidth = isMan ? 11 : 9;
-  const muted = 'var(--muted-2)';
-  const accent = 'var(--accent)';
-  const armColor = key === 'arms' ? accent : muted;
-  const shoulderColor = key === 'shoulders' ? accent : muted;
-  const chestColor = key === 'chest' ? accent : muted;
-  const torsoColor = key === 'back' ? accent : muted;
-  const legColor = key === 'legs' ? accent : muted;
-  const armOpacity = key === 'arms' ? 0.95 : 0.35;
-  const torsoOpacity = key === 'back' ? 0.85 : 0.3;
-  const chestOpacity = key === 'chest' ? 0.85 : 0.32;
-  const shoulderOpacity = key === 'shoulders' ? 0.95 : 0.35;
-  const legOpacity = key === 'legs' ? 0.95 : 0.35;
+  const iconName = exerciseIconName(name, key);
+  const genderName = isMan ? APP_ICONS.man : APP_ICONS.woman;
+  const iconKey = iconName
+    .replace(/^mdi/, '')
+    .replace(/([a-z])([A-Z])/g, '$1-$2')
+    .toLowerCase();
   return (
-    `<svg class="ex-art" viewBox="0 0 120 96" data-sex="${isMan ? 'man' : 'woman'}" data-part="${key}" aria-hidden="true">` +
+    `<svg class="ex-art" viewBox="0 0 120 96" data-sex="${isMan ? 'man' : 'woman'}" data-part="${key}" data-icon="${iconKey}" aria-hidden="true">` +
     `<rect x="0" y="0" width="120" height="96" rx="14" fill="var(--card-2)"/>` +
-    `<circle cx="86" cy="22" r="22" fill="var(--accent)" opacity="0.08"/>` +
-    `<circle cx="60" cy="17" r="8.5" fill="var(--muted-2)" opacity="0.55"/>` +
-    (isMan
-      ? `<path d="M51 15 Q60 8 69 15 L68 20 Q60 15 52 20 Z" fill="var(--muted-2)" opacity="0.5"/>`
-      : `<path d="M51 18 Q52 8 60 8 Q68 8 69 18 L66 14 Q60 10 54 14 Z" fill="var(--muted-2)" opacity="0.5"/>` +
-        `<path d="M68 16 Q78 20 76 32" fill="none" stroke="var(--muted-2)" stroke-width="4" stroke-linecap="round" opacity="0.45"/>`) +
-    `<path d="${torsoPath}" fill="${torsoColor}" opacity="${torsoOpacity}"/>` +
-    `<ellipse cx="60" cy="36" rx="11" ry="7" fill="${chestColor}" opacity="${chestOpacity}"/>` +
-    `<circle cx="${60 - shoulderSpan}" cy="${shoulderY}" r="${isMan ? 7.5 : 6.2}" fill="${shoulderColor}" opacity="${shoulderOpacity}"/>` +
-    `<circle cx="${60 + shoulderSpan}" cy="${shoulderY}" r="${isMan ? 7.5 : 6.2}" fill="${shoulderColor}" opacity="${shoulderOpacity}"/>` +
-    `<path d="M${60 - shoulderSpan} ${shoulderY + 6} Q${isMan ? 36 : 39} 46 ${isMan ? 34 : 37} 62" fill="none" stroke="${armColor}" stroke-width="${armWidth}" stroke-linecap="round" opacity="${armOpacity}"/>` +
-    `<path d="M${60 + shoulderSpan} ${shoulderY + 6} Q${isMan ? 84 : 81} 46 ${isMan ? 86 : 83} 62" fill="none" stroke="${armColor}" stroke-width="${armWidth}" stroke-linecap="round" opacity="${armOpacity}"/>` +
-    `<path d="M52 56 Q${isMan ? 48 : 50} 68 ${isMan ? 49 : 51} 84" fill="none" stroke="${legColor}" stroke-width="${legWidth}" stroke-linecap="round" opacity="${legOpacity}"/>` +
-    `<path d="M68 56 Q${isMan ? 72 : 70} 68 ${isMan ? 71 : 69} 84" fill="none" stroke="${legColor}" stroke-width="${legWidth}" stroke-linecap="round" opacity="${legOpacity}"/>` +
-    `<g transform="translate(92 66)" opacity="0.75">` +
-    `<rect x="0" y="4" width="18" height="4" rx="2" fill="var(--accent)"/>` +
-    `<rect x="-2" y="1" width="4" height="10" rx="1.5" fill="var(--accent)"/>` +
-    `<rect x="16" y="1" width="4" height="10" rx="1.5" fill="var(--accent)"/>` +
-    `</g>` +
+    `<circle cx="22" cy="76" r="24" fill="var(--accent)" opacity="0.08"/>` +
+    `<path d="${mdiPath(iconName)}" fill="var(--accent)" transform="translate(26 18) scale(2.5)"/>` +
+    `<circle cx="103" cy="20" r="10" fill="var(--card)" stroke="var(--border)" stroke-width="1.5"/>` +
+    `<path d="${mdiPath(genderName)}" fill="var(--accent)" transform="translate(97.5 14.5) scale(0.46)"/>` +
     `</svg>`
   );
 }

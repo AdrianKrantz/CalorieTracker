@@ -37,7 +37,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=48">
+  <link rel="stylesheet" href="styles.css?v=50">
 </head>
 <body>
   <div id="seasonBackdrop" class="season-backdrop" hidden aria-hidden="true"></div>
@@ -50,7 +50,7 @@
       <div class="topbar-actions">
         <button id="installBtn" class="chip-btn" type="button" hidden>Install app</button>
         <button id="fitnessBtn" class="icon-btn" type="button" aria-label="Fitness and workouts">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h2V7h3v10H6v-2H4v2H2v-6h2V9zm16 0h-2V7h-3v10h3v-2h2v2h2v-6h-2V9zM9 11h6v2H9v-2z"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.57,14.86L22,13.43L20.57,12L17,15.57L8.43,7L12,3.43L10.57,2L9.14,3.43L7.71,2L5.57,4.14L4.14,2.71L2.71,4.14L4.14,5.57L2,7.71L3.43,9.14L2,10.57L3.43,12L7,8.43L15.57,17L12,20.57L13.43,22L14.86,20.57L16.29,22L18.43,19.86L19.86,21.29L21.29,19.86L19.86,18.43L22,16.29L20.57,14.86Z"/></svg>
         </button>
         <button id="monthBtn" class="icon-btn" type="button" aria-label="Month overview">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3V2zM4 9v11h16V9H4zm3 2h3v3H7v-3zm4 0h3v3h-3v-3zm4 0h2v3h-2v-3zM7 16h3v2H7v-2zm4 0h3v2h-3v-2z"/></svg>
@@ -72,7 +72,7 @@
         <div class="home-grid">
           <button id="homeCalorieBtn" class="home-card" type="button">
             <span class="home-card-art home-card-cal" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 7.2c1.4-1.5 3.3-2 5.4-1.3 2.3.8 3.9 3.1 3.9 5.8 0 5.2-4.4 9.5-9.5 9.5-4.8 0-8.8-3.4-8.8-8.2 0-2.6 1.4-4.7 3.6-5.6 1.8-.8 3.5-.5 5.4-.2z"/></svg>
+              <svg viewBox="0 0 24 24"><path fill="currentColor" d="M20,10C22,13 17,22 15,22C13,22 13,21 12,21C11,21 11,22 9,22C7,22 2,13 4,10C6,7 9,7 11,8V5C5.38,8.07 4.11,3.78 4.11,3.78C4.11,3.78 6.77,0.19 11,5V3H13V8C15,7 18,7 20,10Z"/></svg>
             </span>
             <span class="home-card-text">
               <strong>Calories</strong>
@@ -81,7 +81,7 @@
           </button>
           <button id="homeFitnessBtn" class="home-card" type="button">
             <span class="home-card-art home-card-fit" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 9h2V7h3v10H6v-2H4v2H2v-6h2V9zm16 0h-2V7h-3v10h3v-2h2v2h2v-6h-2V9zM9 11h6v2H9v-2z"/></svg>
+              <svg viewBox="0 0 24 24"><path fill="currentColor" d="M20.57,14.86L22,13.43L20.57,12L17,15.57L8.43,7L12,3.43L10.57,2L9.14,3.43L7.71,2L5.57,4.14L4.14,2.71L2.71,4.14L4.14,5.57L2,7.71L3.43,9.14L2,10.57L3.43,12L7,8.43L15.57,17L12,20.57L13.43,22L14.86,20.57L16.29,22L18.43,19.86L19.86,21.29L21.29,19.86L19.86,18.43L22,16.29L20.57,14.86Z"/></svg>
             </span>
             <span class="home-card-text">
               <strong>Workout</strong>
@@ -255,7 +255,8 @@
           <div class="fitness-actions">
             <button id="addExerciseBtn" class="btn primary" type="button">Add exercise</button>
             <button id="aiWorkoutBtn" class="btn secondary" type="button" aria-label="Analyze or upload workout">AI / upload</button>
-            <button id="myMaxesBtn" class="btn secondary span-all" type="button">My maxes</button>
+            <button id="myMaxesBtn" class="btn secondary" type="button">My maxes</button>
+            <button id="bulkMaxesBtn" class="btn secondary" type="button">Import maxes</button>
           </div>
           <section class="maxes-section" aria-label="Personal maxes">
             <h2 class="section-title">Personal maxes</h2>
@@ -291,6 +292,12 @@
 
         <div id="fitnessWeight" class="fitness-panel" hidden>
           <section class="card weight-panel" aria-label="Weight tracker">
+            <div class="weight-head">
+              <span class="weight-head-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path fill="currentColor" d="M5,2H19A2,2 0 0,1 21,4V20A2,2 0 0,1 19,22H5A2,2 0 0,1 3,20V4A2,2 0 0,1 5,2M12,4A4,4 0 0,0 8,8H11.26L10.85,5.23L12.9,8H16A4,4 0 0,0 12,4M5,10V20H19V10H5Z"/></svg>
+              </span>
+              <span>Weight tracker</span>
+            </div>
             <div class="field-grid">
               <label class="field"><span>Date</span><input id="weightDate" type="date"></label>
               <label class="field"><span>Weight (kg)</span><input id="weightInput" type="number" inputmode="decimal" min="20" max="500" step="0.1" placeholder="0"></label>
@@ -585,6 +592,24 @@
     </form>
   </dialog>
 
+  <dialog id="maxBulkDialog" class="sheet" aria-labelledby="maxBulkTitle">
+    <form id="maxBulkForm" class="sheet-body" novalidate>
+      <header class="sheet-head">
+        <h2 id="maxBulkTitle">Import maxes</h2>
+        <button id="maxBulkClose" class="icon-btn small" type="button" aria-label="Close">&times;</button>
+      </header>
+      <label class="field"><span>Paste all your maxes</span>
+        <textarea id="maxBulkInput" rows="7" maxlength="4000" placeholder="Bench Press: 60 kg x 8&#10;Squat: 80 kg x 10&#10;Bicep Curl: 12 kg x 12"></textarea>
+      </label>
+      <p id="maxBulkHint" class="hint">One exercise per line: name, max weight (kg) and max reps. Examples: “Bench Press: 60 kg x 8”, “Squat 80kg 10 reps”, “Pull-Up: 12 reps”, or CSV “Bench Press, 60, 8”. Existing maxes with the same name are updated.</p>
+      <div id="maxBulkError" class="inline-error" hidden><p id="maxBulkErrorText"></p></div>
+      <div class="sheet-actions">
+        <button id="maxBulkCancel" class="btn secondary" type="button">Cancel</button>
+        <button class="btn primary" type="submit">Import maxes</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="exerciseDialog" class="sheet" aria-labelledby="exerciseTitle">
     <form id="exerciseForm" class="sheet-body" novalidate>
       <header class="sheet-head">
@@ -662,37 +687,38 @@
     <button id="toastAction" class="toast-action" type="button" hidden></button>
   </div>
 
-  <script src="js/utils.js?v=48" defer></script>
-  <script src="js/calendar.js?v=48" defer></script>
-  <script src="js/content.js?v=48" defer></script>
-  <script src="js/seasons/registry.js?v=48" defer></script>
-  <script src="js/seasons/christmas.js?v=48" defer></script>
-  <script src="js/seasons/new-year.js?v=48" defer></script>
-  <script src="js/seasons/kings-day.js?v=48" defer></script>
-  <script src="js/seasons/easter.js?v=48" defer></script>
-  <script src="js/seasons/lente.js?v=48" defer></script>
-  <script src="js/seasons/zomer.js?v=48" defer></script>
-  <script src="js/seasons/chaharshanbe-suri.js?v=48" defer></script>
-  <script src="js/seasons/nowruz.js?v=48" defer></script>
-  <script src="js/seasons/sizdah-bedar.js?v=48" defer></script>
-  <script src="js/seasons/yalda.js?v=48" defer></script>
-  <script src="js/seasons/sadeh.js?v=48" defer></script>
-  <script src="js/seasons/sepandarmazgan.js?v=48" defer></script>
-  <script src="js/seasons/mehregan.js?v=48" defer></script>
-  <script src="js/seasons/index.js?v=48" defer></script>
-  <script src="js/workout-catalog.js?v=48" defer></script>
-  <script src="js/backup.js?v=48" defer></script>
-  <script src="js/theme.js?v=48" defer></script>
-  <script src="js/state.js?v=48" defer></script>
-  <script src="js/habits.js?v=48" defer></script>
-  <script src="js/decor.js?v=48" defer></script>
-  <script src="js/ui.js?v=48" defer></script>
-  <script src="js/voice.js?v=48" defer></script>
-  <script src="js/celebrate.js?v=48" defer></script>
-  <script src="js/ai.js?v=48" defer></script>
-  <script src="js/editor.js?v=48" defer></script>
-  <script src="js/settings.js?v=48" defer></script>
-  <script src="js/fitness.js?v=48" defer></script>
-  <script src="js/app.js?v=48" defer></script>
+  <script src="js/utils.js?v=50" defer></script>
+  <script src="js/calendar.js?v=50" defer></script>
+  <script src="js/content.js?v=50" defer></script>
+  <script src="js/seasons/registry.js?v=50" defer></script>
+  <script src="js/seasons/christmas.js?v=50" defer></script>
+  <script src="js/seasons/new-year.js?v=50" defer></script>
+  <script src="js/seasons/kings-day.js?v=50" defer></script>
+  <script src="js/seasons/easter.js?v=50" defer></script>
+  <script src="js/seasons/lente.js?v=50" defer></script>
+  <script src="js/seasons/zomer.js?v=50" defer></script>
+  <script src="js/seasons/chaharshanbe-suri.js?v=50" defer></script>
+  <script src="js/seasons/nowruz.js?v=50" defer></script>
+  <script src="js/seasons/sizdah-bedar.js?v=50" defer></script>
+  <script src="js/seasons/yalda.js?v=50" defer></script>
+  <script src="js/seasons/sadeh.js?v=50" defer></script>
+  <script src="js/seasons/sepandarmazgan.js?v=50" defer></script>
+  <script src="js/seasons/mehregan.js?v=50" defer></script>
+  <script src="js/seasons/index.js?v=50" defer></script>
+  <script src="js/icons.js?v=50" defer></script>
+<script src="js/workout-catalog.js?v=50" defer></script>
+  <script src="js/backup.js?v=50" defer></script>
+  <script src="js/theme.js?v=50" defer></script>
+  <script src="js/state.js?v=50" defer></script>
+  <script src="js/habits.js?v=50" defer></script>
+  <script src="js/decor.js?v=50" defer></script>
+  <script src="js/ui.js?v=50" defer></script>
+  <script src="js/voice.js?v=50" defer></script>
+  <script src="js/celebrate.js?v=50" defer></script>
+  <script src="js/ai.js?v=50" defer></script>
+  <script src="js/editor.js?v=50" defer></script>
+  <script src="js/settings.js?v=50" defer></script>
+  <script src="js/fitness.js?v=50" defer></script>
+  <script src="js/app.js?v=50" defer></script>
 </body>
 </html>

@@ -29,6 +29,23 @@ test('fitness: add exercises with sets, remembers last weights, switches art and
     await page.waitForSelector('#exercisePickerDialog[open]');
     assert.ok((await page.locator('.exercise-card').count()) >= 5, 'lots of exercise options');
     assert.strictEqual(await page.locator('.exercise-card .ex-art').first().getAttribute('data-sex'), 'woman');
+    const readCardIcons = () =>
+      page.locator('.exercise-card .ex-art').evaluateAll((nodes) => nodes.map((node) => node.dataset.icon));
+    const iconsByPart = { arms: await readCardIcons() };
+    assert.deepStrictEqual(iconsByPart.arms, [
+      'arm-flex',
+      'arm-flex-outline',
+      'human-handsdown',
+      'dumbbell',
+      'hand-back-right',
+    ]);
+    for (const part of ['legs', 'back', 'shoulders', 'chest']) {
+      await page.click(`label:has(input[name="exercisePart"][value="${part}"])`);
+      iconsByPart[part] = await readCardIcons();
+      assert.strictEqual(new Set(iconsByPart[part]).size, iconsByPart[part].length, `${part} icons are distinct`);
+    }
+    assert.strictEqual(Object.values(iconsByPart).flat().length, 26);
+    await page.click('label:has(input[name="exercisePart"][value="arms"])');
     await page.click('.exercise-card >> nth=0');
     await page.waitForSelector('#exerciseDialog[open]');
     assert.strictEqual(await page.inputValue('#exerciseName'), 'Bicep Curl');
@@ -139,6 +156,72 @@ test('fitness: personal maxes can be saved, prefilled into exercises and remembe
     await page.click('#toastAction');
     await page.waitForFunction(() => document.querySelectorAll('.max-item').length === 1);
     assert.match(await page.textContent('.max-meta'), /Max 25 kg × 12 reps/);
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('fitness: all personal maxes can be imported from pasted text at once', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const { context, page, errors } = await openApp(browser, server.url, { date: [2026, 8, 15, 10, 30] });
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    await page.click('#bulkMaxesBtn');
+    await page.waitForSelector('#maxBulkDialog[open]');
+    await page.fill(
+      '#maxBulkInput',
+      [
+        'Bench Press: 60 kg x 8',
+        'Squat 80kg 10 reps',
+        'Pull-Up: 12 reps',
+        'Bicep Curl, 12.5, 15',
+        '- Lateral Raise: 8 kg x 12 reps',
+      ].join('\n')
+    );
+    await page.click('#maxBulkForm button[type="submit"]');
+    await page.waitForFunction(() => !document.getElementById('maxBulkDialog').open);
+    await page.waitForFunction(() => document.querySelectorAll('.max-item').length === 5);
+    assert.strictEqual(await page.textContent('#toastText'), 'Saved 5 maxes');
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.maxes.v1')));
+    assert.deepStrictEqual(stored['bench press'], {
+      ...stored['bench press'],
+      name: 'Bench Press',
+      bodyPart: 'chest',
+      weight: 60,
+      reps: 8,
+    });
+    assert.strictEqual(stored['squat'].weight, 80);
+    assert.strictEqual(stored['squat'].reps, 10);
+    assert.strictEqual(stored['squat'].bodyPart, 'legs');
+    assert.strictEqual(stored['pull-up'].weight, 0);
+    assert.strictEqual(stored['pull-up'].reps, 12);
+    assert.strictEqual(stored['bicep curl'].weight, 12.5);
+    assert.strictEqual(stored['bicep curl'].reps, 15);
+    assert.strictEqual(stored['lateral raise'].weight, 8);
+    assert.strictEqual(stored['lateral raise'].reps, 12);
+    assert.match(await page.textContent('#maxList'), /Bench Press/);
+    assert.match(await page.textContent('#maxList'), /Max 80 kg × 10 reps/);
+
+    await page.click('#toastAction');
+    await page.waitForFunction(() => document.querySelectorAll('.max-item').length === 0);
+    assert.deepStrictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.maxes.v1'))), {});
+
+    // Unreadable text shows an error instead of saving nonsense.
+    await page.click('#bulkMaxesBtn');
+    await page.waitForSelector('#maxBulkDialog[open]');
+    await page.fill('#maxBulkInput', 'just some exercise names');
+    await page.click('#maxBulkForm button[type="submit"]');
+    await page.waitForSelector('#maxBulkError:not([hidden])');
+    assert.match(await page.textContent('#maxBulkErrorText'), /Could not read/);
+    assert.strictEqual(await page.isVisible('#maxBulkDialog'), true);
+    await page.click('#maxBulkCancel');
+    await page.waitForFunction(() => !document.getElementById('maxBulkDialog').open);
 
     assert.deepStrictEqual(errors, []);
     await context.close();

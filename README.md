@@ -50,7 +50,7 @@ A mobile-first Progressive Web App for calories, meals, workouts, personal maxes
 - **Habit memory** – the app derives and stores a small profile from the meal and workout history (frequent meals, common ingredients, usual exercises with last used weights, latest weight). That memory is shown in **Settings → AI memory** and fed into the meal, whole-day and workout AI prompts so estimates and parsing personalise over time.
 - **Fitness & workouts** – a dumbbell button in the header opens the Fitness view with four tabs:
   - **Workout** – per-day workout log; add exercises from a library organised by body part (Arms, Legs, Back, Shoulders, Chest) or add custom ones. Each exercise has sets with reps and weight per set; the last session's sets and weights are remembered and prefilled when the exercise is added again. Exercises can be deleted with Undo. **AI / upload** accepts a text description, workout file (any file read as text such as CSV/JSON/notes, or a workout photo/screenshot) and organises it into exercises with sets automatically; AI batches can be undone.
-  - **My maxes** – save your current personal max weight and max reps for any exercise without logging a workout, so new users can set everything up on day one. Maxes appear in the **Personal maxes** list (edit/delete with Undo), show in the exercise picker and prefill that exercise's sets when added; they are also remembered in AI memory.
+  - **My maxes** – save your current personal max weight and max reps for any exercise without logging a workout, so new users can set everything up on day one. Add them one at a time from the illustrated picker, or paste a whole list in one go with **Import maxes** (one exercise per line, e.g. `Bench Press: 60 kg x 8`, `Squat 80kg 10 reps`, `Pull-Up: 12 reps`, or CSV `Bench Press, 60, 8`; existing names are updated). Maxes appear in the **Personal maxes** list (edit/delete with Undo), show in the exercise picker and prefill that exercise's sets when added; they are also remembered in AI memory.
   - **Progress** – choose any logged exercise to see SVG graphs for **max weight** and **total reps** over sessions, plus best weight/reps summary.
   - **Weight** – add weight entries by date, see latest weight and change vs previous, a weight history graph and a deletable list.
   - **Photos** – take or upload body progress photos (stored locally in IndexedDB, compressed), edit each photo's date (so older photos from before the app can be added), delete them, and **Analyze progress** uses AI vision to compare the latest-dated photo with the previous one and reports observations for Arms, Legs, Back, Shoulders and Chest. Photos are always sorted and compared by their chosen photo date.
@@ -122,7 +122,8 @@ The app is vanilla HTML/CSS/JS with **no build step**. Scripts are plain `<scrip
 - `js/calendar.js` – dates: Gregorian Easter computus, Solar Hijri (Jalali) ↔ Gregorian conversion, Nowruz, Chaharshanbe Suri, King's Day rule, date-key helpers.
 - `js/content.js` – base (non-seasonal) greetings and praise.
 - `js/seasons/` – one self-contained data pack per seasonal theme (`christmas.js`, `new-year.js`, `kings-day.js`, `easter.js`, `lente.js`, `zomer.js`, `chaharshanbe-suri.js`, `nowruz.js`, `sizdah-bedar.js`, `yalda.js`, `sadeh.js`, `sepandarmazgan.js`, `mehregan.js`) + `registry.js`/`index.js` which merge them by priority and expose `seasonInfo(date)`.
-- `js/workout-catalog.js` – body-part constants, exercise library, workout/weight/max normalisers and original copyright-free SVG exercise artwork.
+- `js/icons.js` – locally bundled Material Design Icons paths (Pictogrammers Free License) for calories, weight and exercises.
+- `js/workout-catalog.js` – body-part constants, exercise library, workout/weight/max normalisers and `exerciseArt(part, sex, name)` exercise icon artwork.
 - `js/backup.js` – snapshot mirror (IndexedDB + Cache Storage) and JSON export/import for log, workouts, weights and habits.
 - `js/state.js` – keys, defaults, limits, element map (`el`), mutable state, settings/log/workout/weight/habit persistence.
 - `js/habits.js` – habit memory derived from meals/workouts/weights, prompt context and Settings summary.
@@ -183,6 +184,6 @@ The service worker fetches network-first, and assets are versioned so a device w
 2. If you added a script, add it to the ordered `<script>` tags in `index.html` and to `ASSETS` in `sw.js`.
 3. Run `npm run bump` (updates every `?v=N` in `index.html` and `sw.js`, and the cache name). Never bump by hand.
 4. Run `npm run check:assets`, `npm run lint` and `npm test`.
-5. When icons change, regenerate the PNG set in `icons/` and bump the icon query `?v=N` (currently `?v=6`) in `index.html`, `manifest.json` and `sw.js`.
+5. When the app logo changes, regenerate the PNG set in `icons/` and bump the icon query `?v=N` (currently `?v=6`) in `index.html`, `manifest.json` and `sw.js`. Exercise/calorie/weight icons are bundled MDI paths from `js/icons.js` (see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)); keep new paths in `js/icons.js` and copy any inline `index.html` icon path from the same source.
 
 See [AGENTS.md](./AGENTS.md) for the invariants (King's Day forced orange, Dutch only on King's Day, no first-person praise, no hardcoded years, season priority order, decor rules, data schema) and a checklist for adding a new seasonal theme.
