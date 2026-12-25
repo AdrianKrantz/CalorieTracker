@@ -10,11 +10,11 @@ const BODY_PART_LABELS = {
 };
 
 const EXERCISE_CATALOG = [
-  { name: 'Bicep Curl', bodyPart: 'arms' },
-  { name: 'Hammer Curl', bodyPart: 'arms' },
+  { name: 'Bicep Curl', bodyPart: 'arms', perArm: true },
+  { name: 'Hammer Curl', bodyPart: 'arms', perArm: true },
   { name: 'Tricep Dip', bodyPart: 'arms' },
   { name: 'Tricep Extension', bodyPart: 'arms' },
-  { name: 'Wrist Curl', bodyPart: 'arms' },
+  { name: 'Wrist Curl', bodyPart: 'arms', perArm: true },
   { name: 'Squat', bodyPart: 'legs' },
   { name: 'Romanian Deadlift', bodyPart: 'legs' },
   { name: 'Lunges', bodyPart: 'legs' },
@@ -27,16 +27,29 @@ const EXERCISE_CATALOG = [
   { name: 'Back Extension', bodyPart: 'back' },
   { name: 'Face Pull', bodyPart: 'back' },
   { name: 'Overhead Press', bodyPart: 'shoulders' },
-  { name: 'Lateral Raise', bodyPart: 'shoulders' },
-  { name: 'Front Raise', bodyPart: 'shoulders' },
-  { name: 'Rear Delt Fly', bodyPart: 'shoulders' },
-  { name: 'Shrug', bodyPart: 'shoulders' },
+  { name: 'Lateral Raise', bodyPart: 'shoulders', perArm: true },
+  { name: 'Front Raise', bodyPart: 'shoulders', perArm: true },
+  { name: 'Rear Delt Fly', bodyPart: 'shoulders', perArm: true },
+  { name: 'Shrug', bodyPart: 'shoulders', perArm: true },
   { name: 'Bench Press', bodyPart: 'chest' },
   { name: 'Push-Up', bodyPart: 'chest' },
-  { name: 'Incline Dumbbell Press', bodyPart: 'chest' },
-  { name: 'Chest Fly', bodyPart: 'chest' },
+  { name: 'Incline Dumbbell Press', bodyPart: 'chest', perArm: true },
+  { name: 'Chest Fly', bodyPart: 'chest', perArm: true },
   { name: 'Cable Crossover', bodyPart: 'chest' },
 ];
+
+const PER_ARM_HINT = /(lateral|front|side) raise|rear delt|dumbbell|hammer curl|bicep curl|wrist curl|chest fly|shrug/;
+
+function exerciseUsesPerArmWeight(name) {
+  const key = String(name || '')
+    .trim()
+    .toLowerCase();
+  if (!key) return false;
+  if (/\b(barbell|machine|cable|smith|total)\b/.test(key)) return false;
+  const catalogEntry = EXERCISE_CATALOG.find((exercise) => exercise.name.toLowerCase() === key);
+  if (catalogEntry) return Boolean(catalogEntry.perArm);
+  return PER_ARM_HINT.test(key);
+}
 
 const BODY_PART_KEYWORDS = {
   arms: ['curl', 'tricep', 'bicep', 'wrist', 'forearm', 'arm'],
@@ -312,23 +325,19 @@ function parseMaxesText(text) {
   return { entries, errors };
 }
 
-// Exercise-specific Material Design Icons (Pictogrammers Free License), with a sex badge.
-function exerciseArt(part, sex, name) {
+// Exercise-specific Material Design Icons (Pictogrammers Free License).
+function exerciseArt(part, name) {
   const key = BODY_PARTS.includes(part) ? part : 'chest';
-  const isMan = sex === 'man';
   const iconName = exerciseIconName(name, key);
-  const genderName = isMan ? APP_ICONS.man : APP_ICONS.woman;
   const iconKey = iconName
     .replace(/^mdi/, '')
     .replace(/([a-z])([A-Z])/g, '$1-$2')
     .toLowerCase();
   return (
-    `<svg class="ex-art" viewBox="0 0 120 96" data-sex="${isMan ? 'man' : 'woman'}" data-part="${key}" data-icon="${iconKey}" aria-hidden="true">` +
+    `<svg class="ex-art" viewBox="0 0 120 96" data-part="${key}" data-icon="${iconKey}" aria-hidden="true">` +
     `<rect x="0" y="0" width="120" height="96" rx="14" fill="var(--card-2)"/>` +
-    `<circle cx="22" cy="76" r="24" fill="var(--accent)" opacity="0.08"/>` +
-    `<path d="${mdiPath(iconName)}" fill="var(--accent)" transform="translate(26 18) scale(2.5)"/>` +
-    `<circle cx="103" cy="20" r="10" fill="var(--card)" stroke="var(--border)" stroke-width="1.5"/>` +
-    `<path d="${mdiPath(genderName)}" fill="var(--accent)" transform="translate(97.5 14.5) scale(0.46)"/>` +
+    `<circle cx="60" cy="48" r="31" fill="var(--accent)" opacity="0.08"/>` +
+    `<path d="${mdiPath(iconName)}" fill="var(--accent)" transform="translate(27 15) scale(2.75)"/>` +
     `</svg>`
   );
 }

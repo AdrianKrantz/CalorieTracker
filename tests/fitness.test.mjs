@@ -16,7 +16,7 @@ const MOCK_SETTINGS = (baseUrl) => ({
   targets: { calories: 2000, protein: 120, carbs: 250, fat: 70 },
 });
 
-test('fitness: add exercises with sets, remembers last weights, switches art and shows burn bonus', async () => {
+test('fitness: add exercises with sets, remembers last weights, clarifies weight entry and shows burn bonus', async () => {
   const server = await startServer();
   const browser = await launchBrowser();
   try {
@@ -28,7 +28,6 @@ test('fitness: add exercises with sets, remembers last weights, switches art and
     await page.click('#addExerciseBtn');
     await page.waitForSelector('#exercisePickerDialog[open]');
     assert.ok((await page.locator('.exercise-card').count()) >= 5, 'lots of exercise options');
-    assert.strictEqual(await page.locator('.exercise-card .ex-art').first().getAttribute('data-sex'), 'woman');
     const readCardIcons = () =>
       page.locator('.exercise-card .ex-art').evaluateAll((nodes) => nodes.map((node) => node.dataset.icon));
     const iconsByPart = { arms: await readCardIcons() };
@@ -49,6 +48,8 @@ test('fitness: add exercises with sets, remembers last weights, switches art and
     await page.click('.exercise-card >> nth=0');
     await page.waitForSelector('#exerciseDialog[open]');
     assert.strictEqual(await page.inputValue('#exerciseName'), 'Bicep Curl');
+    assert.strictEqual((await page.textContent('.set-weight-label')).trim(), 'kg / arm');
+    assert.match(await page.textContent('#exerciseWeightHint'), /weight of ONE dumbbell per arm/);
     await page.fill('[data-set-reps] >> nth=0', '12');
     await page.fill('[data-set-weight] >> nth=0', '12');
     await page.click('#exerciseSave');
@@ -60,14 +61,15 @@ test('fitness: add exercises with sets, remembers last weights, switches art and
     assert.strictEqual(stored[TODAY][0].bodyPart, 'arms');
     assert.strictEqual(stored[TODAY][0].sets.length, 3);
     assert.deepStrictEqual(stored[TODAY][0].sets[0], { reps: 12, weight: 12 });
-    assert.match(await page.locator('.workout-meta').innerText(), /12×12 kg/);
+    assert.match(await page.locator('.workout-meta').innerText(), /12×12 kg\/arm/);
+    assert.strictEqual((await page.locator('.workout-burn').innerText()).trim(), '≈ 51 kcal burned');
     assert.match(await page.textContent('#burnKcal'), /^51 kcal$/);
     assert.match(await page.textContent('#burnHint'), /Suggested intake today: 2000 \+ 51 = 2051 kcal/);
 
     // Re-adding the same exercise prefills last session's reps and weight.
     await page.click('#addExerciseBtn');
     await page.waitForSelector('#exercisePickerDialog[open]');
-    assert.match(await page.locator('.exercise-card').first().innerText(), /Last: 12×12 kg/);
+    assert.match(await page.locator('.exercise-card').first().innerText(), /Last: 12×12 kg\/arm/);
     await page.click('.exercise-card >> nth=0');
     await page.waitForSelector('#exerciseDialog[open]');
     assert.strictEqual(await page.inputValue('[data-set-reps] >> nth=0'), '12');
@@ -82,18 +84,143 @@ test('fitness: add exercises with sets, remembers last weights, switches art and
     assert.strictEqual(await page.isVisible('#workoutBonusHint'), true);
     assert.match(await page.textContent('#workoutBonusHint'), /51 kcal workout today · suggested budget 2051 kcal/);
 
-    // Switching to Man changes the exercise illustrations.
-    await page.click('#settingsBtn');
-    await page.waitForSelector('#settingsDialog[open]');
-    await page.click('label:has(input[name="profileSex"][value="man"])');
-    await page.click('#settingsForm button[type="submit"]');
-    await page.waitForFunction(() => !document.getElementById('settingsDialog').open);
+    // Single-weight exercises clearly say the weight is the total for the set.
     await page.click('#fitnessBtn');
     await page.waitForSelector('#fitnessView:not([hidden])');
-    assert.strictEqual(await page.locator('.workout-art .ex-art').first().getAttribute('data-sex'), 'man');
     await page.click('#addExerciseBtn');
     await page.waitForSelector('#exercisePickerDialog[open]');
-    assert.strictEqual(await page.locator('.exercise-card .ex-art').first().getAttribute('data-sex'), 'man');
+    await page.click('label:has(input[name="exercisePart"][value="chest"])');
+    await page.waitForSelector('.exercise-card');
+    await page.click('.exercise-card >> nth=0');
+    await page.waitForSelector('#exerciseDialog[open]');
+    assert.strictEqual(await page.inputValue('#exerciseName'), 'Bench Press');
+    assert.strictEqual((await page.textContent('.set-weight-label')).trim(), 'kg total');
+    assert.match(await page.textContent('#exerciseWeightHint'), /Enter the total weight for the set/);
+    await page.click('#exerciseCancel');
+    await page.waitForFunction(() => !document.getElementById('exerciseDialog').open);
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('fitness: each workout shows its own burn and deleting clears the progress view', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const seeded = {
+      [TODAY]: [
+        {
+          id: 'burn-a',
+          name: 'Bicep Curl',
+          bodyPart: 'arms',
+          sets: [
+            { reps: 12, weight: 12 },
+            { reps: 12, weight: 12 },
+            { reps: 12, weight: 12 },
+          ],
+          createdAt: '2026-09-15T10:00:00.000Z',
+        },
+        {
+          id: 'burn-b',
+          name: 'Squat',
+          bodyPart: 'legs',
+          sets: [
+            { reps: 8, weight: 60 },
+            { reps: 8, weight: 60 },
+            { reps: 8, weight: 60 },
+          ],
+          createdAt: '2026-09-15T10:05:00.000Z',
+        },
+      ],
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: { 'calorietracker.workouts.v1': seeded },
+    });
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    const itemBurns = await page.locator('.workout-burn').allInnerTexts();
+    assert.deepStrictEqual(
+      itemBurns.map((text) => text.trim()),
+      ['≈ 51 kcal burned', '≈ 68 kcal burned']
+    );
+    assert.match(await page.textContent('#burnKcal'), /^119 kcal$/);
+    assert.match(await page.textContent('#burnHint'), /2000 \+ 119 = 2119 kcal/);
+
+    await page.click('label:has(input[name="fitnessTab"][value="progress"])');
+    await page.waitForSelector('#fitnessProgress:not([hidden])');
+    assert.strictEqual((await page.textContent('#progressPrTitle')).trim(), 'Max set PR (reps + weight)');
+    assert.strictEqual((await page.textContent('#progressWeightTitle')).trim(), 'Max weight (kg per arm)');
+    assert.match(await page.textContent('#progressSummary'), /Max weight all time 12 kg per arm/);
+
+    await page.click('label:has(input[name="fitnessTab"][value="workouts"])');
+    await page.waitForSelector('#fitnessWorkouts:not([hidden])');
+    await page.click('[data-workout-delete="0"]');
+    await page.waitForFunction(() => document.querySelectorAll('.workout-item').length === 1);
+    await page.waitForFunction(() => document.querySelectorAll('#progressExercise option').length === 1);
+    assert.deepStrictEqual(await page.locator('#progressExercise option').allTextContents(), ['Squat']);
+    assert.strictEqual(await page.inputValue('#progressExercise'), 'Squat');
+
+    await page.click('label:has(input[name="fitnessTab"][value="progress"])');
+    await page.waitForSelector('#fitnessProgress:not([hidden])');
+    assert.strictEqual((await page.textContent('#progressWeightTitle')).trim(), 'Max weight (kg)');
+    assert.match(await page.textContent('#progressSummary'), /Max weight all time 60 kg/);
+
+    await page.click('label:has(input[name="fitnessTab"][value="workouts"])');
+    await page.waitForSelector('#fitnessWorkouts:not([hidden])');
+    await page.click('[data-workout-delete="0"]');
+    await page.waitForFunction(() => document.querySelectorAll('.workout-item').length === 0);
+    await page.waitForFunction(() => document.querySelectorAll('#progressExercise option').length === 0);
+    await page.click('label:has(input[name="fitnessTab"][value="progress"])');
+    await page.waitForSelector('#fitnessProgress:not([hidden])');
+    assert.strictEqual(await page.isVisible('#progressEmpty'), true);
+    assert.strictEqual(await page.isVisible('#progressCharts'), false);
+    assert.strictEqual((await page.textContent('#progressSummary')).trim(), '');
+
+    assert.deepStrictEqual(errors, []);
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('fitness: progress shows combined max set PR and all-time max weight', async () => {
+  const server = await startServer();
+  const browser = await launchBrowser();
+  try {
+    const day = (dateKey, reps, weight) => ({
+      [dateKey]: [{ id: dateKey, name: 'Bicep Curl', bodyPart: 'arms', sets: [{ reps, weight }] }],
+    });
+    const seeded = {
+      ...day('2026-09-12', 10, 50),
+      ...day('2026-09-13', 8, 60),
+      ...day('2026-09-14', 10, 55),
+      ...day('2026-09-15', 10, 50),
+    };
+    const { context, page, errors } = await openApp(browser, server.url, {
+      date: [2026, 8, 15, 10, 30],
+      seed: { 'calorietracker.workouts.v1': seeded },
+    });
+    await page.click('#fitnessBtn');
+    await page.waitForSelector('#fitnessView:not([hidden])');
+    await page.click('label:has(input[name="fitnessTab"][value="progress"])');
+    await page.waitForSelector('#fitnessProgress:not([hidden])');
+
+    assert.strictEqual((await page.textContent('#progressPrTitle')).trim(), 'Max set PR (reps + weight)');
+    assert.match(await page.textContent('#progressSummary'), /PR set 8 × 60 kg\/arm/);
+    assert.match(await page.textContent('#progressSummary'), /76 kg\/arm e1RM/);
+    assert.match(await page.textContent('#progressSummary'), /Max weight all time 60 kg per arm/);
+    assert.deepStrictEqual(await page.locator('#progressPrChart .chart-badge').allTextContents(), ['PR', 'PR']);
+    assert.deepStrictEqual(await page.locator('#progressWeightChart .chart-badge').allTextContents(), ['MAX']);
+    assert.strictEqual(await page.locator('#progressPrChart svg circle').count(), 4);
+    assert.strictEqual(await page.locator('#progressWeightChart svg circle').count(), 4);
+    assert.strictEqual(await page.locator('#progressPrChart svg circle[fill="var(--accent)"]').count(), 2);
+    assert.strictEqual(await page.locator('#progressWeightChart svg circle[fill="var(--accent)"]').count(), 1);
 
     assert.deepStrictEqual(errors, []);
     await context.close();
@@ -117,12 +244,13 @@ test('fitness: personal maxes can be saved, prefilled into exercises and remembe
     await page.click('.exercise-card >> nth=0');
     await page.waitForSelector('#maxDialog[open]');
     assert.strictEqual(await page.inputValue('#maxName'), 'Bicep Curl');
+    assert.strictEqual((await page.textContent('#maxWeightLabel')).trim(), 'Max weight per arm (kg)');
     await page.fill('#maxWeight', '22.5');
     await page.fill('#maxReps', '12');
     await page.click('#maxSave');
     await page.waitForFunction(() => !document.getElementById('maxDialog').open);
     await page.waitForSelector('.max-item');
-    assert.match(await page.textContent('.max-meta'), /Max 22\.5 kg × 12 reps/);
+    assert.match(await page.textContent('.max-meta'), /Max 22\.5 kg\/arm × 12 reps/);
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('calorietracker.maxes.v1')));
     assert.deepStrictEqual(stored['bicep curl'].weight, 22.5);
     assert.deepStrictEqual(stored['bicep curl'].reps, 12);
@@ -133,12 +261,12 @@ test('fitness: personal maxes can be saved, prefilled into exercises and remembe
     // Adding the exercise prefills the saved max and shows the max in the picker.
     await page.click('#addExerciseBtn');
     await page.waitForSelector('#exercisePickerDialog[open]');
-    assert.match(await page.locator('.exercise-card').first().innerText(), /Max: 22\.5 kg × 12 reps/);
+    assert.match(await page.locator('.exercise-card').first().innerText(), /Max: 22\.5 kg\/arm × 12 reps/);
     await page.click('.exercise-card >> nth=0');
     await page.waitForSelector('#exerciseDialog[open]');
     assert.strictEqual(await page.inputValue('[data-set-reps] >> nth=0'), '12');
     assert.strictEqual(await page.inputValue('[data-set-weight] >> nth=0'), '22.5');
-    assert.match(await page.textContent('#exerciseLastHint'), /Your max: 22\.5 kg × 12 reps/);
+    assert.match(await page.textContent('#exerciseLastHint'), /Your max: 22\.5 kg\/arm × 12 reps/);
     await page.click('#exerciseCancel');
     await page.waitForFunction(() => !document.getElementById('exerciseDialog').open);
 
@@ -149,13 +277,13 @@ test('fitness: personal maxes can be saved, prefilled into exercises and remembe
     await page.fill('#maxWeight', '25');
     await page.click('#maxSave');
     await page.waitForFunction(() => !document.getElementById('maxDialog').open);
-    assert.match(await page.textContent('.max-meta'), /Max 25 kg × 12 reps/);
+    assert.match(await page.textContent('.max-meta'), /Max 25 kg\/arm × 12 reps/);
     await page.click('.max-item .meal-delete');
     await page.waitForFunction(() => document.querySelectorAll('.max-item').length === 0);
     assert.strictEqual(await page.isVisible('#maxEmpty'), true);
     await page.click('#toastAction');
     await page.waitForFunction(() => document.querySelectorAll('.max-item').length === 1);
-    assert.match(await page.textContent('.max-meta'), /Max 25 kg × 12 reps/);
+    assert.match(await page.textContent('.max-meta'), /Max 25 kg\/arm × 12 reps/);
 
     assert.deepStrictEqual(errors, []);
     await context.close();
@@ -207,6 +335,7 @@ test('fitness: all personal maxes can be imported from pasted text at once', asy
     assert.strictEqual(stored['lateral raise'].reps, 12);
     assert.match(await page.textContent('#maxList'), /Bench Press/);
     assert.match(await page.textContent('#maxList'), /Max 80 kg × 10 reps/);
+    assert.match(await page.textContent('#maxList'), /Max 8 kg\/arm × 12 reps/);
 
     await page.click('#toastAction');
     await page.waitForFunction(() => document.querySelectorAll('.max-item').length === 0);
@@ -373,9 +502,9 @@ test('fitness: AI workout parsing, file upload, progress charts and habit memory
     await page.click('label:has(input[name="fitnessTab"][value="progress"])');
     await page.waitForSelector('#fitnessProgress:not([hidden])');
     assert.strictEqual(await page.locator('#progressExercise option').count(), 2);
+    assert.strictEqual(await page.locator('#progressPrChart svg').count(), 1);
     assert.strictEqual(await page.locator('#progressWeightChart svg').count(), 1);
-    assert.strictEqual(await page.locator('#progressRepsChart svg').count(), 1);
-    assert.match(await page.textContent('#progressSummary'), /Best weight 45 kg/);
+    assert.match(await page.textContent('#progressSummary'), /Max weight all time 45 kg/);
 
     assert.deepStrictEqual(errors, []);
     await context.close();

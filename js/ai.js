@@ -22,6 +22,7 @@ const WORKOUT_PROMPT = [
   'Parse the workout description or uploaded workout file into separate exercises grouped by body part.',
   'Body parts are exactly: arms, legs, back, shoulders, chest.',
   'For each exercise list its sets with reps and weight in kilograms (use 0 for bodyweight or unknown weight).',
+  'For two-arm dumbbell exercises (for example Lateral Raise, Front Raise, Hammer Curl), weight_kg is the weight of one dumbbell per arm, not the combined total.',
   'Respond with ONLY a valid JSON object, no markdown, no commentary, using exactly this shape:',
   '{"exercises":[{"name": string, "body_part": "arms"|"legs"|"back"|"shoulders"|"chest", "sets":[{"reps": number, "weight_kg": number}]}]}',
   'If the user gives reps without separate sets, return one set. Do not invent exercises that were not mentioned. Keep exercise names short (for example "Bench Press", "Squat", "Bicep Curl").',

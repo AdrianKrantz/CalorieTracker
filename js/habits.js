@@ -147,7 +147,8 @@ function habitMemoryPrompt() {
     .map((item) => item.name)
     .filter(Boolean);
   const exercises = memory.exercises.slice(0, 6).map((item) => {
-    const weight = item.lastWeight ? `, last ${item.lastWeight} kg` : '';
+    const perArm = typeof exerciseUsesPerArmWeight === 'function' && exerciseUsesPerArmWeight(item.name);
+    const weight = item.lastWeight ? `, last ${item.lastWeight} ${perArm ? 'kg per arm' : 'kg'}` : '';
     return `${item.name}${weight}`;
   });
   const maxesList = memory.maxes.slice(0, 10).map((item) => `${item.name} ${item.weight} kg × ${item.reps} reps`);

@@ -86,6 +86,7 @@ test('home screen lets you choose calories or workout and the logo returns home'
     assert.strictEqual((await page.textContent('.brand-name')).trim(), 'FitnessTracker');
     assert.strictEqual(await page.isVisible('#homeCalorieBtn'), true);
     assert.strictEqual(await page.isVisible('#homeFitnessBtn'), true);
+    assert.strictEqual(await page.locator('input[name="profileSex"]').count(), 0, 'profile sex option removed');
 
     await page.click('#homeCalorieBtn');
     await page.waitForSelector('#dayView:not([hidden])');

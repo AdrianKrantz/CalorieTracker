@@ -37,8 +37,10 @@ const fitEl = {
   progressExercise: document.getElementById('progressExercise'),
   progressSummary: document.getElementById('progressSummary'),
   progressCharts: document.getElementById('progressCharts'),
+  progressPrTitle: document.getElementById('progressPrTitle'),
+  progressPrChart: document.getElementById('progressPrChart'),
+  progressWeightTitle: document.getElementById('progressWeightTitle'),
   progressWeightChart: document.getElementById('progressWeightChart'),
-  progressRepsChart: document.getElementById('progressRepsChart'),
   progressEmpty: document.getElementById('progressEmpty'),
   weightDate: document.getElementById('weightDate'),
   weightInput: document.getElementById('weightInput'),
@@ -68,6 +70,7 @@ const fitEl = {
   maxClose: document.getElementById('maxClose'),
   maxCancel: document.getElementById('maxCancel'),
   maxName: document.getElementById('maxName'),
+  maxWeightLabel: document.getElementById('maxWeightLabel'),
   maxWeight: document.getElementById('maxWeight'),
   maxReps: document.getElementById('maxReps'),
   exerciseDialog: document.getElementById('exerciseDialog'),
@@ -76,6 +79,7 @@ const fitEl = {
   exerciseClose: document.getElementById('exerciseClose'),
   exerciseCancel: document.getElementById('exerciseCancel'),
   exerciseName: document.getElementById('exerciseName'),
+  exerciseWeightHint: document.getElementById('exerciseWeightHint'),
   exerciseLastHint: document.getElementById('exerciseLastHint'),
   setList: document.getElementById('setList'),
   addSetBtn: document.getElementById('addSetBtn'),
@@ -148,10 +152,14 @@ function maxForExercise(name) {
   return maxes[key] || null;
 }
 
+function weightUnit(name, separator = '/') {
+  return exerciseUsesPerArmWeight(name) ? `kg${separator}arm` : 'kg';
+}
+
 function maxLabel(entry) {
   if (!entry) return '';
   const bits = [];
-  if (entry.weight) bits.push(`${formatNumber(entry.weight, entry.weight % 1 ? 1 : 0)} kg`);
+  if (entry.weight) bits.push(`${formatNumber(entry.weight, entry.weight % 1 ? 1 : 0)} ${weightUnit(entry.name)}`);
   if (entry.reps) bits.push(`${Math.round(entry.reps)} reps`);
   return bits.join(' × ');
 }
@@ -167,7 +175,7 @@ function renderMaxList() {
       const key = String(entry.name).toLowerCase();
       return (
         `<li class="max-item">` +
-        `<div class="max-art">${exerciseArt(entry.bodyPart, settings.profileSex, entry.name)}</div>` +
+        `<div class="max-art">${exerciseArt(entry.bodyPart, entry.name)}</div>` +
         `<div class="max-main"><div class="max-name">${escapeHtml(entry.name)}</div>` +
         `<div class="max-meta">Max ${escapeHtml(maxLabel(entry) || '—')}</div></div>` +
         `<div class="max-tools">` +
@@ -183,14 +191,15 @@ function renderMaxList() {
     .join('');
 }
 
-function formatSets(sets) {
+function formatSets(sets, name) {
   const list = Array.isArray(sets) ? sets : [];
   if (!list.length) return 'No sets yet';
+  const unit = weightUnit(name);
   return list
     .map((set) => {
       const reps = Math.round(clampWorkoutNumber(set && set.reps, 0, 500));
       const weight = clampWorkoutNumber(set && set.weight, 0, 500);
-      if (weight > 0) return `${reps}×${formatNumber(weight, weight % 1 ? 1 : 0)} kg`;
+      if (weight > 0) return `${reps}×${formatNumber(weight, weight % 1 ? 1 : 0)} ${unit}`;
       return `${reps} reps`;
     })
     .join(' · ');
@@ -216,15 +225,19 @@ function sanitizeWeightValue(value) {
   return Math.round(num * 10) / 10;
 }
 
+function estimateExerciseBurn(exercise) {
+  const sets = Array.isArray(exercise && exercise.sets) ? exercise.sets.length : 0;
+  if (!sets) return 0;
+  const heavy = ['legs', 'back', 'chest'].includes(exercise.bodyPart);
+  const met = heavy ? 6 : 4.5;
+  const minutes = Math.max(10, sets * 3.5);
+  const kg = latestWeightKg() || 65;
+  return Math.round(met * kg * (minutes / 60));
+}
+
 function estimateWorkoutBurn(exercises) {
   const list = Array.isArray(exercises) ? exercises : [];
-  const totalSets = list.reduce((sum, ex) => sum + (Array.isArray(ex.sets) ? ex.sets.length : 0), 0);
-  if (!totalSets) return 0;
-  const heavy = list.some((ex) => ['legs', 'back', 'chest'].includes(ex.bodyPart));
-  const met = heavy ? 6 : 4.5;
-  const minutes = Math.max(10, totalSets * 3.5);
-  const kg = latestWeightKg() || (settings.profileSex === 'man' ? 80 : 65);
-  return Math.round(met * kg * (minutes / 60));
+  return list.reduce((sum, exercise) => sum + estimateExerciseBurn(exercise), 0);
 }
 
 function updateWorkoutBonusHint() {
@@ -265,12 +278,15 @@ function renderWorkoutPanel() {
   list.forEach((exercise, index) => {
     const li = document.createElement('li');
     li.className = 'workout-item';
-    const meta = `${BODY_PART_LABELS[exercise.bodyPart] || 'Exercise'} · ${formatSets(exercise.sets)}`;
+    const meta = `${BODY_PART_LABELS[exercise.bodyPart] || 'Exercise'} · ${formatSets(exercise.sets, exercise.name)}`;
+    const burn = estimateExerciseBurn(exercise);
+    const burnHtml = burn > 0 ? `<div class="workout-burn">≈ ${formatNumber(burn, 0)} kcal burned</div>` : '';
     li.innerHTML =
-      `<div class="workout-art">${exerciseArt(exercise.bodyPart, settings.profileSex, exercise.name)}</div>` +
+      `<div class="workout-art">${exerciseArt(exercise.bodyPart, exercise.name)}</div>` +
       `<div class="workout-main">` +
       `<div class="workout-name">${escapeHtml(exercise.name || 'Exercise')}</div>` +
       `<div class="workout-meta">${escapeHtml(meta)}</div>` +
+      burnHtml +
       `</div>` +
       `<div class="meal-tools">` +
       `<button class="meal-edit" type="button" data-workout-edit="${index}" aria-label="Edit ${escapeHtml(exercise.name || 'exercise')}">${PENCIL_ICON}</button>` +
@@ -296,6 +312,49 @@ function progressExerciseNames() {
   return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).map((item) => item.name);
 }
 
+function estimatedOneRepMax(weight, reps) {
+  const w = Math.max(0, safeNumber(weight, 500));
+  const r = Math.max(0, Math.round(safeNumber(reps, 500)));
+  if (!w || !r) return 0;
+  return r === 1 ? w : w * (1 + r / 30);
+}
+
+function bestSetFromSets(sets) {
+  const valid = [];
+  (Array.isArray(sets) ? sets : []).forEach((set) => {
+    const reps = Math.max(0, Math.round(safeNumber(set && set.reps, 500)));
+    const weight = Math.max(0, safeNumber(set && set.weight, 500));
+    if (reps || weight) valid.push({ reps, weight });
+  });
+  if (!valid.length) return null;
+  const weighted = valid.filter((set) => set.weight > 0);
+  if (weighted.length) {
+    return weighted.reduce((best, set) => {
+      const e1rm = estimatedOneRepMax(set.weight, set.reps);
+      const candidate = { ...set, e1rm, score: e1rm, weighted: true };
+      if (!best) return candidate;
+      if (
+        candidate.score > best.score ||
+        (candidate.score === best.score &&
+          (candidate.weight > best.weight || (candidate.weight === best.weight && candidate.reps > best.reps)))
+      ) {
+        return candidate;
+      }
+      return best;
+    }, null);
+  }
+  return valid.reduce((best, set) => {
+    const candidate = { ...set, e1rm: 0, score: set.reps, weighted: false };
+    return !best || candidate.score > best.score ? candidate : best;
+  }, null);
+}
+
+function formatBestSet(best, unit) {
+  if (!best) return 'No sets yet';
+  if (!best.weighted) return `${best.reps} reps`;
+  return `${best.reps} × ${formatNumber(best.weight, best.weight % 1 ? 1 : 0)} ${unit}`;
+}
+
 function exerciseProgressSeries(name) {
   const target = String(name || '')
     .trim()
@@ -313,15 +372,27 @@ function exerciseProgressSeries(name) {
       );
       if (!matches.length) return;
       let maxWeight = 0;
-      let totalReps = 0;
+      let maxWeightReps = 0;
+      const allSets = [];
       matches.forEach((exercise) => {
-        (exercise.sets || []).forEach((set) => {
-          maxWeight = Math.max(maxWeight, safeNumber(set && set.weight, 500));
-          totalReps += safeNumber(set && set.reps, 500);
+        (Array.isArray(exercise.sets) ? exercise.sets : []).forEach((set) => {
+          allSets.push(set);
+          const weight = Math.max(0, safeNumber(set && set.weight, 500));
+          const reps = Math.max(0, Math.round(safeNumber(set && set.reps, 500)));
+          if (weight > maxWeight || (weight > 0 && weight === maxWeight && reps > maxWeightReps)) {
+            maxWeight = weight;
+            maxWeightReps = reps;
+          }
         });
       });
-      series.push({ dateKey, maxWeight, totalReps });
+      series.push({ dateKey, maxWeight, maxWeightReps, bestSet: bestSetFromSets(allSets), pr: false });
     });
+  let bestScore = 0;
+  series.forEach((item) => {
+    const score = item.bestSet ? item.bestSet.score : 0;
+    item.pr = score > 0 && score > bestScore + 1e-6;
+    if (item.pr) bestScore = score;
+  });
   return series;
 }
 
@@ -335,7 +406,7 @@ function renderLineChart(container, points, unit) {
   const height = 150;
   const padL = 36;
   const padR = 12;
-  const padT = 12;
+  const padT = 16;
   const padB = 24;
   const values = points.map((point) => point.value);
   let min = Math.min(...values);
@@ -344,6 +415,7 @@ function renderLineChart(container, points, unit) {
     min = Math.max(0, min - (min ? Math.abs(min) * 0.1 : 1));
     max += max ? Math.abs(max) * 0.1 : 1;
   }
+  const decimals = max - min < 10 ? 1 : 0;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
   const xAt = (index) => padL + (points.length === 1 ? plotW / 2 : (index / (points.length - 1)) * plotW);
@@ -356,18 +428,28 @@ function renderLineChart(container, points, unit) {
       return (
         `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${width - padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1"/>` +
         `<text x="${padL - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" class="chart-label">${escapeHtml(
-          formatNumber(value, 0)
+          formatNumber(value, decimals)
         )}</text>`
       );
     })
     .join('');
   const dots = coords
-    .map(
-      ([x, y], index) =>
-        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6" fill="var(--accent)"><title>${escapeHtml(
-          points[index].label
-        )}: ${escapeHtml(formatNumber(points[index].value, points[index].value % 1 ? 1 : 0))} ${escapeHtml(unit)}</title></circle>`
-    )
+    .map(([x, y], index) => {
+      const point = points[index];
+      const highlighted = Boolean(point.highlight);
+      const title = point.tooltip || `${point.label}: ${formatNumber(point.value, point.value % 1 ? 1 : 0)} ${unit}`;
+      const badge = point.badge
+        ? `<text x="${x.toFixed(1)}" y="${Math.max(9, y - 8).toFixed(1)}" text-anchor="middle" class="chart-badge">${escapeHtml(
+            point.badge
+          )}</text>`
+        : '';
+      return (
+        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${highlighted ? 5 : 3.6}" fill="${
+          highlighted ? 'var(--accent)' : 'var(--card)'
+        }" stroke="var(--accent)" stroke-width="${highlighted ? 0 : 1.8}"><title>${escapeHtml(title)}</title></circle>` +
+        badge
+      );
+    })
     .join('');
   const labels = [points[0], points[points.length - 1]]
     .filter((point, index, arr) => point && (index === 0 || arr.length > 1))
@@ -392,8 +474,13 @@ function renderProgressPanel() {
   if (!fitEl.progressExercise) return;
   const names = progressExerciseNames();
   if (!names.length) {
+    progressExerciseSelection = '';
     fitEl.progressExercise.innerHTML = '';
     fitEl.progressSummary.textContent = '';
+    if (fitEl.progressPrTitle) fitEl.progressPrTitle.textContent = 'Max set PR (reps + weight)';
+    if (fitEl.progressWeightTitle) fitEl.progressWeightTitle.textContent = 'Max weight (kg)';
+    fitEl.progressPrChart.innerHTML = '';
+    fitEl.progressWeightChart.innerHTML = '';
     fitEl.progressCharts.hidden = true;
     fitEl.progressEmpty.hidden = false;
     return;
@@ -410,22 +497,71 @@ function renderProgressPanel() {
   const series = exerciseProgressSeries(progressExerciseSelection);
   fitEl.progressEmpty.hidden = true;
   fitEl.progressCharts.hidden = false;
-  const bestWeight = series.reduce((max, item) => Math.max(max, item.maxWeight), 0);
-  const bestReps = series.reduce((max, item) => Math.max(max, item.totalReps), 0);
+
+  const perArm = exerciseUsesPerArmWeight(progressExerciseSelection);
+  const unit = perArm ? 'kg per arm' : 'kg';
+  const shortUnit = perArm ? 'kg/arm' : 'kg';
+  const hasWeighted = series.some((item) => item.bestSet && item.bestSet.weighted);
+  const maxWeightAllTime = series.reduce((max, item) => Math.max(max, item.maxWeight), 0);
+  const bestPrSession = series.reduce(
+    (best, item) => (item.bestSet && (!best || item.bestSet.score > best.bestSet.score) ? item : best),
+    null
+  );
+  const prSet = bestPrSession ? bestPrSession.bestSet : null;
+  const prText = formatBestSet(prSet, shortUnit);
+  const prE1rm =
+    prSet && prSet.weighted ? ` · ${formatNumber(prSet.e1rm, prSet.e1rm % 1 ? 1 : 0)} ${shortUnit} e1RM` : '';
+  const maxWeightText =
+    maxWeightAllTime > 0 ? `${formatNumber(maxWeightAllTime, maxWeightAllTime % 1 ? 1 : 0)} ${unit}` : '—';
+
+  if (fitEl.progressPrTitle) {
+    fitEl.progressPrTitle.textContent = hasWeighted ? 'Max set PR (reps + weight)' : 'Max set PR (reps)';
+  }
+  if (fitEl.progressWeightTitle) {
+    fitEl.progressWeightTitle.textContent = perArm ? 'Max weight (kg per arm)' : 'Max weight (kg)';
+  }
   fitEl.progressSummary.innerHTML =
     `<span><strong>${series.length}</strong> sessions</span>` +
-    `<span>Best weight <strong>${escapeHtml(formatNumber(bestWeight, bestWeight % 1 ? 1 : 0))} kg</strong></span>` +
-    `<span>Best reps <strong>${escapeHtml(formatNumber(bestReps, 0))}</strong></span>`;
+    `<span>PR set <strong>${escapeHtml(prText)}</strong>${escapeHtml(prE1rm)}</span>` +
+    `<span>Max weight all time <strong>${escapeHtml(maxWeightText)}</strong></span>`;
+
   renderLineChart(
-    fitEl.progressWeightChart,
-    series.map((item) => ({ label: item.dateKey.slice(5), value: item.maxWeight })),
-    'kg'
+    fitEl.progressPrChart,
+    series.map((item) => {
+      const best = item.bestSet;
+      const value = best ? best.score : 0;
+      const tooltip =
+        `${item.dateKey}: ${formatBestSet(best, shortUnit)}` +
+        (best && best.weighted ? ` · e1RM ${formatNumber(best.e1rm, best.e1rm % 1 ? 1 : 0)} ${shortUnit}` : '') +
+        (item.pr ? ' · PR' : '');
+      return {
+        label: item.dateKey.slice(5),
+        value,
+        tooltip,
+        highlight: item.pr,
+        badge: item.pr ? 'PR' : '',
+      };
+    }),
+    hasWeighted ? shortUnit : 'reps'
   );
-  renderLineChart(
-    fitEl.progressRepsChart,
-    series.map((item) => ({ label: item.dateKey.slice(5), value: item.totalReps })),
-    'reps'
-  );
+  if (maxWeightAllTime > 0) {
+    renderLineChart(
+      fitEl.progressWeightChart,
+      series.map((item) => ({
+        label: item.dateKey.slice(5),
+        value: item.maxWeight,
+        tooltip:
+          `${item.dateKey}: ${formatNumber(item.maxWeight, item.maxWeight % 1 ? 1 : 0)} ${shortUnit}` +
+          (item.maxWeightReps ? ` × ${item.maxWeightReps} reps` : '') +
+          (item.maxWeight === maxWeightAllTime ? ' · all-time max' : ''),
+        highlight: item.maxWeight === maxWeightAllTime,
+        badge: item.maxWeight === maxWeightAllTime ? 'MAX' : '',
+      })),
+      shortUnit
+    );
+  } else {
+    fitEl.progressWeightChart.innerHTML = '<p class="hint">No weighted sets yet.</p>';
+  }
 }
 
 /* ---------- rendering: weight ---------- */
@@ -783,12 +919,15 @@ function renderExerciseGrid() {
     .map((exercise, index) => {
       const history = exerciseHistory(exercise.name);
       const max = maxForExercise(exercise.name);
-      const meta = [max ? `Max: ${maxLabel(max)}` : '', history ? `Last: ${formatSets(history.exercise.sets)}` : '']
+      const meta = [
+        max ? `Max: ${maxLabel(max)}` : '',
+        history ? `Last: ${formatSets(history.exercise.sets, exercise.name)}` : '',
+      ]
         .filter(Boolean)
         .join(' · ');
       return (
         `<button type="button" class="exercise-card" data-pick-index="${index}">` +
-        `${exerciseArt(exercise.bodyPart, settings.profileSex, exercise.name)}` +
+        `${exerciseArt(exercise.bodyPart, exercise.name)}` +
         `<span class="exercise-card-name">${escapeHtml(exercise.name)}</span>` +
         (meta ? `<span class="exercise-card-last">${escapeHtml(meta)}</span>` : '') +
         `</button>`
@@ -817,11 +956,19 @@ function getMaxPart() {
   return checked && BODY_PARTS.includes(checked.value) ? checked.value : 'arms';
 }
 
+function refreshMaxWeightLabel() {
+  if (!fitEl.maxWeightLabel) return;
+  fitEl.maxWeightLabel.textContent = exerciseUsesPerArmWeight(fitEl.maxName.value)
+    ? 'Max weight per arm (kg)'
+    : 'Max weight (kg)';
+}
+
 function openMaxEditor({ key = null, name = '', bodyPart = 'arms' } = {}) {
   const existing = key ? maxes[key] : name ? maxForExercise(name) : null;
   maxEditor = { key: existing ? String(existing.name).toLowerCase() : null };
   fitEl.maxTitle.textContent = existing ? 'Edit max' : 'Add max';
   fitEl.maxName.value = existing ? existing.name : name;
+  refreshMaxWeightLabel();
   setMaxPart(existing ? existing.bodyPart : bodyPart);
   fitEl.maxWeight.value = existing && existing.weight ? String(existing.weight) : '';
   fitEl.maxReps.value = existing && existing.reps ? String(existing.reps) : '';
@@ -924,6 +1071,22 @@ function getExerciseEditorPart() {
   return checked && BODY_PARTS.includes(checked.value) ? checked.value : 'arms';
 }
 
+function setWeightLabelText() {
+  return exerciseUsesPerArmWeight(fitEl.exerciseName.value) ? 'kg / arm' : 'kg total';
+}
+
+function refreshExerciseWeightLabels() {
+  const perArm = exerciseUsesPerArmWeight(fitEl.exerciseName.value);
+  fitEl.setList.querySelectorAll('.set-weight-label').forEach((label) => {
+    label.textContent = perArm ? 'kg / arm' : 'kg total';
+  });
+  if (fitEl.exerciseWeightHint) {
+    fitEl.exerciseWeightHint.textContent = perArm
+      ? 'Two-arm exercise: enter the weight of ONE dumbbell per arm, not the combined total.'
+      : 'Enter the total weight for the set (bar, machine, or single weight).';
+  }
+}
+
 function setRowHtml(set, index) {
   const reps = Math.round(clampWorkoutNumber(set && set.reps, 0, 500));
   const weight = clampWorkoutNumber(set && set.weight, 0, 500);
@@ -931,7 +1094,7 @@ function setRowHtml(set, index) {
     `<div class="set-row" data-set-row>` +
     `<span class="set-index">${index + 1}</span>` +
     `<label class="set-field"><span>Reps</span><input type="number" inputmode="numeric" min="0" max="500" step="1" data-set-reps value="${reps}"></label>` +
-    `<label class="set-field"><span>kg</span><input type="number" inputmode="decimal" min="0" max="500" step="0.5" data-set-weight value="${weight}"></label>` +
+    `<label class="set-field"><span class="set-weight-label">${setWeightLabelText()}</span><input type="number" inputmode="decimal" min="0" max="500" step="0.5" data-set-weight value="${weight}"></label>` +
     `<button class="meal-delete set-remove" type="button" data-remove-set aria-label="Remove set">${TRASH_ICON}</button>` +
     `</div>`
   );
@@ -948,6 +1111,7 @@ function renderSetRows(sets) {
   const list = Array.isArray(sets) && sets.length ? sets : [{ reps: 10, weight: 0 }];
   fitEl.setList.innerHTML = list.map((set, index) => setRowHtml(set, index)).join('');
   renumberSetRows();
+  refreshExerciseWeightLabels();
 }
 
 function readSetRows() {
@@ -984,9 +1148,13 @@ function openExerciseEditor({ dateKey = workoutDate, index = null, name = '', bo
   fitEl.exerciseSave.textContent = existing ? 'Save changes' : 'Add to workout';
   setExerciseEditorPart(existing ? existing.bodyPart : bodyPart);
   renderSetRows(sets);
+  refreshExerciseWeightLabels();
   if (history) {
     fitEl.exerciseLastHint.hidden = false;
-    fitEl.exerciseLastHint.textContent = `Last time (${dateLabel(history.dateKey)}): ${formatSets(history.exercise.sets)}. Try to beat it!`;
+    fitEl.exerciseLastHint.textContent = `Last time (${dateLabel(history.dateKey)}): ${formatSets(
+      history.exercise.sets,
+      history.exercise.name
+    )}. Try to beat it!`;
   } else if (max) {
     fitEl.exerciseLastHint.hidden = false;
     fitEl.exerciseLastHint.textContent = `Your max: ${maxLabel(max)}. Prefilled — try to beat it!`;
@@ -1160,6 +1328,7 @@ function renderFitness() {
       });
     }
   }
+  if (fitnessTab !== 'progress') renderProgressPanel();
   updateWorkoutBonusHint();
 }
 
@@ -1292,6 +1461,7 @@ function setupFitness() {
   fitEl.maxDialog.addEventListener('close', () => {
     maxEditor = null;
   });
+  fitEl.maxName.addEventListener('input', refreshMaxWeightLabel);
   fitEl.maxForm.addEventListener('submit', (event) => {
     event.preventDefault();
     saveMaxEditor();
@@ -1302,6 +1472,7 @@ function setupFitness() {
   fitEl.exerciseDialog.addEventListener('close', () => {
     exerciseEditor = null;
   });
+  fitEl.exerciseName.addEventListener('input', refreshExerciseWeightLabels);
   fitEl.addSetBtn.addEventListener('click', () => {
     const rows = fitEl.setList.querySelectorAll('[data-set-row]');
     const lastRow = rows[rows.length - 1];
@@ -1312,6 +1483,7 @@ function setupFitness() {
       setRowHtml({ reps: lastReps || 10, weight: lastWeight || 0 }, rows.length)
     );
     renumberSetRows();
+    refreshExerciseWeightLabels();
   });
   fitEl.setList.addEventListener('click', (event) => {
     const button = event.target.closest('[data-remove-set]');

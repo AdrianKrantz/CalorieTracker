@@ -37,7 +37,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=50">
+  <link rel="stylesheet" href="styles.css?v=52">
 </head>
 <body>
   <div id="seasonBackdrop" class="season-backdrop" hidden aria-hidden="true"></div>
@@ -278,12 +278,14 @@
             <div id="progressSummary" class="progress-summary"></div>
             <div id="progressCharts" class="progress-charts">
               <div class="chart-card">
-                <h3 class="chart-title">Max weight (kg)</h3>
-                <div id="progressWeightChart" class="chart-box"></div>
+                <h3 id="progressPrTitle" class="chart-title">Max set PR (reps + weight)</h3>
+                <div id="progressPrChart" class="chart-box"></div>
+                <p class="hint chart-hint">PR score combines weight and reps using estimated 1-rep max. Marked points are new PRs.</p>
               </div>
               <div class="chart-card">
-                <h3 class="chart-title">Total reps</h3>
-                <div id="progressRepsChart" class="chart-box"></div>
+                <h3 id="progressWeightTitle" class="chart-title">Max weight (kg)</h3>
+                <div id="progressWeightChart" class="chart-box"></div>
+                <p class="hint chart-hint">Highest single-set weight, regardless of reps. Marked points are the all-time max.</p>
               </div>
             </div>
             <p id="progressEmpty" class="empty-state" hidden>Log a workout to see progress graphs.</p>
@@ -458,15 +460,6 @@
       </div>
       <p id="themeLockHint" class="hint" hidden>🧡 King's Day: everything is orange today — your theme comes back afterwards.</p>
 
-      <h3 class="group-title">Profile</h3>
-      <div class="field">
-        <span>Exercise illustrations</span>
-        <div class="segment segment-2" role="radiogroup" aria-label="Exercise illustrations">
-          <label><input class="sr-only" type="radio" name="profileSex" value="woman" checked><span>Woman</span></label>
-          <label><input class="sr-only" type="radio" name="profileSex" value="man"><span>Man</span></label>
-        </div>
-      </div>
-
       <h3 class="group-title">Display</h3>
       <div class="toggle-group">
         <label class="toggle-row" for="sSeasonalThemes">
@@ -578,7 +571,7 @@
         </div>
       </div>
       <div class="field-grid">
-        <label class="field"><span>Max weight (kg)</span>
+        <label class="field"><span id="maxWeightLabel">Max weight (kg)</span>
           <input id="maxWeight" type="number" inputmode="decimal" min="0" max="500" step="0.5" placeholder="0">
         </label>
         <label class="field"><span>Max reps</span>
@@ -601,7 +594,7 @@
       <label class="field"><span>Paste all your maxes</span>
         <textarea id="maxBulkInput" rows="7" maxlength="4000" placeholder="Bench Press: 60 kg x 8&#10;Squat: 80 kg x 10&#10;Bicep Curl: 12 kg x 12"></textarea>
       </label>
-      <p id="maxBulkHint" class="hint">One exercise per line: name, max weight (kg) and max reps. Examples: “Bench Press: 60 kg x 8”, “Squat 80kg 10 reps”, “Pull-Up: 12 reps”, or CSV “Bench Press, 60, 8”. Existing maxes with the same name are updated.</p>
+      <p id="maxBulkHint" class="hint">One exercise per line: name, max weight (kg) and max reps. Examples: “Bench Press: 60 kg x 8”, “Squat 80kg 10 reps”, “Pull-Up: 12 reps”, or CSV “Bench Press, 60, 8”. For two-arm dumbbell exercises, enter the weight of one dumbbell (per arm). Existing maxes with the same name are updated.</p>
       <div id="maxBulkError" class="inline-error" hidden><p id="maxBulkErrorText"></p></div>
       <div class="sheet-actions">
         <button id="maxBulkCancel" class="btn secondary" type="button">Cancel</button>
@@ -635,6 +628,7 @@
           <span>Sets (reps × kg)</span>
           <button id="addSetBtn" class="btn small secondary" type="button">+ Add set</button>
         </div>
+        <p id="exerciseWeightHint" class="hint"></p>
         <div id="setList" class="set-list"></div>
       </div>
       <div class="sheet-actions">
@@ -687,38 +681,38 @@
     <button id="toastAction" class="toast-action" type="button" hidden></button>
   </div>
 
-  <script src="js/utils.js?v=50" defer></script>
-  <script src="js/calendar.js?v=50" defer></script>
-  <script src="js/content.js?v=50" defer></script>
-  <script src="js/seasons/registry.js?v=50" defer></script>
-  <script src="js/seasons/christmas.js?v=50" defer></script>
-  <script src="js/seasons/new-year.js?v=50" defer></script>
-  <script src="js/seasons/kings-day.js?v=50" defer></script>
-  <script src="js/seasons/easter.js?v=50" defer></script>
-  <script src="js/seasons/lente.js?v=50" defer></script>
-  <script src="js/seasons/zomer.js?v=50" defer></script>
-  <script src="js/seasons/chaharshanbe-suri.js?v=50" defer></script>
-  <script src="js/seasons/nowruz.js?v=50" defer></script>
-  <script src="js/seasons/sizdah-bedar.js?v=50" defer></script>
-  <script src="js/seasons/yalda.js?v=50" defer></script>
-  <script src="js/seasons/sadeh.js?v=50" defer></script>
-  <script src="js/seasons/sepandarmazgan.js?v=50" defer></script>
-  <script src="js/seasons/mehregan.js?v=50" defer></script>
-  <script src="js/seasons/index.js?v=50" defer></script>
-  <script src="js/icons.js?v=50" defer></script>
-<script src="js/workout-catalog.js?v=50" defer></script>
-  <script src="js/backup.js?v=50" defer></script>
-  <script src="js/theme.js?v=50" defer></script>
-  <script src="js/state.js?v=50" defer></script>
-  <script src="js/habits.js?v=50" defer></script>
-  <script src="js/decor.js?v=50" defer></script>
-  <script src="js/ui.js?v=50" defer></script>
-  <script src="js/voice.js?v=50" defer></script>
-  <script src="js/celebrate.js?v=50" defer></script>
-  <script src="js/ai.js?v=50" defer></script>
-  <script src="js/editor.js?v=50" defer></script>
-  <script src="js/settings.js?v=50" defer></script>
-  <script src="js/fitness.js?v=50" defer></script>
-  <script src="js/app.js?v=50" defer></script>
+  <script src="js/utils.js?v=52" defer></script>
+  <script src="js/calendar.js?v=52" defer></script>
+  <script src="js/content.js?v=52" defer></script>
+  <script src="js/seasons/registry.js?v=52" defer></script>
+  <script src="js/seasons/christmas.js?v=52" defer></script>
+  <script src="js/seasons/new-year.js?v=52" defer></script>
+  <script src="js/seasons/kings-day.js?v=52" defer></script>
+  <script src="js/seasons/easter.js?v=52" defer></script>
+  <script src="js/seasons/lente.js?v=52" defer></script>
+  <script src="js/seasons/zomer.js?v=52" defer></script>
+  <script src="js/seasons/chaharshanbe-suri.js?v=52" defer></script>
+  <script src="js/seasons/nowruz.js?v=52" defer></script>
+  <script src="js/seasons/sizdah-bedar.js?v=52" defer></script>
+  <script src="js/seasons/yalda.js?v=52" defer></script>
+  <script src="js/seasons/sadeh.js?v=52" defer></script>
+  <script src="js/seasons/sepandarmazgan.js?v=52" defer></script>
+  <script src="js/seasons/mehregan.js?v=52" defer></script>
+  <script src="js/seasons/index.js?v=52" defer></script>
+  <script src="js/icons.js?v=52" defer></script>
+<script src="js/workout-catalog.js?v=52" defer></script>
+  <script src="js/backup.js?v=52" defer></script>
+  <script src="js/theme.js?v=52" defer></script>
+  <script src="js/state.js?v=52" defer></script>
+  <script src="js/habits.js?v=52" defer></script>
+  <script src="js/decor.js?v=52" defer></script>
+  <script src="js/ui.js?v=52" defer></script>
+  <script src="js/voice.js?v=52" defer></script>
+  <script src="js/celebrate.js?v=52" defer></script>
+  <script src="js/ai.js?v=52" defer></script>
+  <script src="js/editor.js?v=52" defer></script>
+  <script src="js/settings.js?v=52" defer></script>
+  <script src="js/fitness.js?v=52" defer></script>
+  <script src="js/app.js?v=52" defer></script>
 </body>
 </html>

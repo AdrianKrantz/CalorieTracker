@@ -13,7 +13,6 @@ const DEFAULT_SETTINGS = {
   baseUrl: 'https://api.deepseek.com/v1',
   model: 'deepseek-chat',
   theme: 'princess',
-  profileSex: 'woman',
   showFavourites: true,
   showSeasonalThemes: true,
   targets: { calories: 2000, protein: 120, carbs: 250, fat: 70 },
@@ -194,14 +193,13 @@ function loadSettings() {
   try {
     const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {};
     const targets = raw.targets && typeof raw.targets === 'object' ? raw.targets : {};
-    return {
+    const loaded = {
       ...clone(DEFAULT_SETTINGS),
       ...raw,
       apiKey: String(raw.apiKey || '').slice(0, LIMITS.apiKey),
       baseUrl: String(raw.baseUrl || '').slice(0, LIMITS.baseUrl),
       model: String(raw.model || '').slice(0, LIMITS.model),
       theme: normalizeTheme(raw.theme),
-      profileSex: raw.profileSex === 'man' ? 'man' : 'woman',
       showFavourites: raw.showFavourites !== false,
       showSeasonalThemes: raw.showSeasonalThemes !== false,
       targets: {
@@ -211,6 +209,8 @@ function loadSettings() {
         fat: positiveOr(targets.fat, DEFAULT_SETTINGS.targets.fat, LIMITS.targetMacro),
       },
     };
+    delete loaded.profileSex;
+    return loaded;
   } catch {
     return clone(DEFAULT_SETTINGS);
   }
